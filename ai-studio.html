@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>cloud-7</title>
+  <style>
+    /* Tokens follow cloud-5: black viewport, Verdana, sand text, light-green hover. */
+    :root {
+      --sand: #fdf5e6;
+      --sand-dim: rgb(255 255 200 / 67%);
+      --green: #4caf50;
+      --light-green: #8bc34a;
+      --log: rgba(0, 255, 17, 0.904);
+      --field: rgba(0, 0, 0, 0.3);
+      --line: rgba(253, 245, 230, 0.35);
+      --top-inset: 3rem;
+      --bottom-inset: 2.25rem;
+      --left-inset: 0px;
+      --right-inset: 0px;
+      --sidebar: min(20rem, 40vw);
+      --shade: min(42vh, 22rem);
+      --log-shade: min(36vh, 18rem);
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: var(--sand);
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    input,
+    textarea {
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    /* Menu bar. Same controls on every platform; the bar wraps instead of hiding items. */
+    #chrome {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: transparent;
+    }
+
+    .w3-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .w3-btn {
+      border: none;
+      display: inline-block;
+      padding: 8px 16px;
+      vertical-align: middle;
+      overflow: hidden;
+      background-color: transparent;
+      color: var(--sand);
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    #chrome .w3-btn:hover,
+    .w3-hover-text-light-green:hover {
+      color: var(--light-green);
+      box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+    }
+
+    .w3-btn.is-on {
+      color: var(--light-green);
+    }
+
+    .w3-btn:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 1px solid var(--light-green);
+      outline-offset: -2px;
+    }
+
+    .sub-menu {
+      border-top: 1px solid var(--line);
+    }
+
+    .sub-menu[aria-hidden="true"] {
+      display: none;
+    }
+
+    /* Status bar */
+    #status_bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.2rem 1rem;
+      padding: 0.4rem 0.85rem;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.18));
+      font-size: 12px;
+    }
+
+    .status-left,
+    .status-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.9rem;
+      min-width: 0;
+    }
+
+    #status_title {
+      color: var(--sand);
+    }
+
+    #status_message {
+      color: var(--green);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    #status_time,
+    .meter {
+      font-variant-numeric: tabular-nums;
+      color: var(--light-green);
+    }
+
+    .meter i {
+      display: inline-block;
+      width: 2.5rem;
+      height: 0.35rem;
+      margin-right: 0.35rem;
+      vertical-align: middle;
+      background: rgba(139, 195, 74, 0.28);
+    }
+
+    /* Overlays. Transparent so the shader shows through. */
+    .cloud7-overlay {
+      position: fixed;
+      top: var(--top-inset);
+      bottom: var(--bottom-inset);
+      left: var(--left-inset);
+      right: var(--right-inset);
+      z-index: 10;
+      transition: left 0.28s ease, right 0.28s ease;
+      /* Dark enough to read when overlays overlap; the shader still shows through. */
+      background: rgba(0, 0, 0, 0.5);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .cloud7-overlay.is-open {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    #shader_canvas.cloud7-overlay {
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    #shader_canvas.cloud7-overlay:not(.is-open) {
+      visibility: hidden;
+    }
+
+    .sidebar,
+    .shade {
+      visibility: visible;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease;
+    }
+
+    .sidebar:not(.is-open),
+    .shade:not(.is-open) {
+      visibility: hidden;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease, visibility 0s linear 0.28s;
+    }
+
+    .sidebar.is-open,
+    .shade.is-open {
+      visibility: visible;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease;
+    }
+
+    .sidebar {
+      width: var(--sidebar);
+      background: #000;
+    }
+
+    .sidebar-right {
+      left: auto;
+      right: 0;
+      border-left: 1px solid var(--line);
+      transform: translateX(100%);
+      z-index: 30;
+    }
+
+    .sidebar-left {
+      left: 0;
+      right: auto;
+      border-right: 1px solid var(--line);
+      transform: translateX(-100%);
+      z-index: 30;
+    }
+
+    .sidebar-right.is-open,
+    .sidebar-left.is-open {
+      transform: translateX(0);
+    }
+
+    .sidebar-body,
+    .about {
+      height: 100%;
+      overflow: auto;
+      padding: 0.9rem 1rem 1.2rem;
+      color: var(--sand-dim);
+      font-size: 13px;
+    }
+
+    .sidebar h2,
+    .about h1 {
+      margin: 0 0 0.6rem;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      color: var(--sand);
+    }
+
+    .piece-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .piece-empty {
+      margin: 0;
+      color: var(--sand-dim);
+    }
+
+    .piece-item {
+      display: block;
+      width: 100%;
+      padding: 8px 0;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .name-dialog {
+      position: fixed;
+      z-index: 45;
+      left: 50%;
+      top: 50%;
+      width: min(22rem, 88vw);
+      transform: translate(-50%, -50%);
+      padding: 1rem 1.1rem 0.85rem;
+      background: #000;
+      border: 1px solid var(--line);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .name-dialog.is-open {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .name-dialog h2 {
+      margin: 0 0 0.75rem;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      color: var(--sand);
+    }
+
+    .name-dialog label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      color: var(--sand);
+      font-size: 13px;
+    }
+
+    .name-dialog input {
+      width: 100%;
+      background: var(--field);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 200, 0.28);
+      padding: 0.35rem 0.5rem;
+    }
+
+    .name-dialog input:focus {
+      border-color: rgba(0, 255, 128, 0.8);
+    }
+
+    .name-dialog p {
+      min-height: 1.4em;
+      margin: 0.6rem 0 0.2rem;
+      color: var(--sand-dim);
+      font-size: 13px;
+    }
+
+    .shade {
+      left: var(--left-inset);
+      right: var(--right-inset);
+      z-index: 20;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease;
+      background: transparent;
+    }
+
+    #prompt_overlay,
+    #editor_overlay {
+      background: #000;
+    }
+
+    .shade-down {
+      bottom: auto;
+      height: var(--shade);
+      border-bottom: 1px solid var(--line);
+      transform: translateY(-100%);
+    }
+
+    .shade-up {
+      top: auto;
+      height: var(--log-shade);
+      border-top: 1px solid var(--line);
+      transform: translateY(100%);
+    }
+
+    .shade.is-open {
+      transform: translateY(0);
+    }
+
+    .shade textarea,
+    #editor_text {
+      display: block;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0.9rem 1rem;
+      border: none;
+      resize: none;
+      background: #000;
+      color: var(--sand);
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    #editor_overlay {
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .editor-menu {
+      flex: none;
+      border-bottom: 1px solid var(--line);
+      background: #000;
+    }
+
+    .editor-menu label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--sand);
+    }
+
+    .editor-menu input,
+    .settings input {
+      background: var(--field);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 200, 0.28);
+      padding: 0.35rem 0.5rem;
+      min-width: 0;
+    }
+
+    .editor-menu input {
+      width: 9rem;
+      max-width: 40vw;
+    }
+
+    .settings input:focus,
+    .editor-menu input:focus {
+      border-color: rgba(0, 255, 128, 0.8);
+    }
+
+    #editor_text {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .settings label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin: 0 0 0.85rem;
+      color: var(--sand);
+      font-size: 13px;
+    }
+
+    .settings input {
+      width: 100%;
+    }
+
+    .about {
+      font-size: 11px;
+      overflow-wrap: break-word;
+    }
+
+    .about p {
+      margin: 0 0 0.8rem;
+    }
+
+    .about a {
+      color: inherit;
+    }
+
+    #score_overlay,
+    #strudel_overlay {
+      color: var(--sand-dim);
+      font-size: 11px;
+    }
+
+    .overlay-label {
+      margin: 0;
+      padding: 0.8rem 1rem;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--sand);
+    }
+
+    #score_canvas {
+      display: block;
+      width: 100%;
+      height: calc(100% - 2.6rem);
+      background: transparent;
+    }
+
+    #log_view {
+      height: 100%;
+      margin: 0;
+      padding: 0.8rem 1rem 0.8rem 1.2rem;
+      overflow: auto;
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--log);
+      white-space: pre-wrap;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cloud7-overlay,
+      .sidebar,
+      .shade {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body class="cloud7-body w3-text-sand">
+  <canvas id="shader_canvas" class="cloud7-overlay is-open" aria-hidden="true"></canvas>
+
+  <section id="editor_overlay" class="cloud7-overlay" aria-labelledby="editor_label" aria-hidden="true" inert>
+    <div class="editor-menu w3-bar" role="toolbar" aria-label="Editor">
+      <label>Search <input id="editor_search" type="text" autocomplete="off"></label>
+      <button type="button" id="editor_find" class="w3-btn w3-hover-text-light-green">Search</button>
+      <label>Replace <input id="editor_replace" type="text" autocomplete="off"></label>
+      <button type="button" id="editor_replace_btn" class="w3-btn w3-hover-text-light-green">Replace</button>
+    </div>
+    <h2 id="editor_label" class="visually-hidden">Edit</h2>
+    <textarea id="editor_text" spellcheck="false" aria-label="Piece"></textarea>
+  </section>
+
+  <section id="score_overlay" class="cloud7-overlay" aria-labelledby="score_label" aria-hidden="true" inert>
+    <h2 id="score_label" class="overlay-label">Score</h2>
+    <canvas id="score_canvas"></canvas>
+  </section>
+
+  <section id="strudel_overlay" class="cloud7-overlay" aria-labelledby="strudel_label" aria-hidden="true" inert>
+    <h2 id="strudel_label" class="overlay-label">Strudel</h2>
+  </section>
+
+  <section id="about_overlay" class="cloud7-overlay about" aria-labelledby="about_label" aria-hidden="true" inert>
+    <h1 id="about_label">cloud-7</h1>
+    <p>A static page for algorithmic composition. Served locally or from GitHub Pages, this page works the same way on every platform.</p>
+    <p>A piece is a Csound <code>.csd</code> file. This shell is the menu bar, overlays, and status bar. Csound, MIDI, and the filesystem are not connected yet.</p>
+    <p><a href="README.md">Design notes</a></p>
+  </section>
+
+  <section id="prompt_overlay" class="cloud7-overlay shade shade-down" aria-label="Prompt" aria-hidden="true" inert>
+    <textarea id="prompt_text" spellcheck="true" aria-label="Prompt" placeholder="Prompt"></textarea>
+  </section>
+
+  <section id="log_overlay" class="cloud7-overlay shade shade-up" aria-label="Log" aria-hidden="true" inert>
+    <div id="log_view"></div>
+  </section>
+
+  <aside id="pieces_overlay" class="cloud7-overlay sidebar sidebar-left" aria-labelledby="pieces_label" aria-hidden="true" inert>
+    <div class="sidebar-body">
+      <h2 id="pieces_label">Pieces</h2>
+      <ul id="piece_list" class="piece-list"></ul>
+      <p id="piece_empty" class="piece-empty">No pieces in the root directory.</p>
+    </div>
+  </aside>
+
+  <aside id="settings_overlay" class="cloud7-overlay sidebar sidebar-right settings" aria-labelledby="settings_label" aria-hidden="true" inert>
+    <div class="sidebar-body">
+      <h2 id="settings_label">Settings</h2>
+      <label>Device ID <input id="setting_device" type="text" autocomplete="off" placeholder="This device"></label>
+      <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="Root directory"></label>
+      <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
+      <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
+    </div>
+  </aside>
+
+  <div id="new_piece_dialog" class="name-dialog" role="dialog" aria-labelledby="new_piece_heading" aria-hidden="true" inert>
+    <form id="new_piece_form">
+      <h2 id="new_piece_heading">New piece</h2>
+      <label>Title <input id="new_piece_title" type="text" autocomplete="off" spellcheck="true"></label>
+      <p id="new_piece_filename"></p>
+      <button type="submit" class="w3-btn w3-hover-text-light-green">Create</button>
+      <button type="button" id="new_piece_cancel" class="w3-btn w3-hover-text-light-green">Cancel</button>
+    </form>
+  </div>
+
+  <header id="chrome">
+    <nav class="w3-bar" id="main_menu" aria-label="Main">
+      <button type="button" id="menu_item_pieces" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="pieces_menu pieces_overlay">Pieces</button>
+      <button type="button" id="menu_item_prompt" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="prompt_overlay">Prompt</button>
+      <button type="button" id="menu_item_edit" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="editor_overlay">Edit</button>
+      <button type="button" id="menu_item_render" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="render_menu">Render</button>
+      <button type="button" id="menu_item_score" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="score_overlay">Score</button>
+      <button type="button" id="menu_item_strudel" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="strudel_overlay">Strudel</button>
+      <button type="button" id="menu_item_shader" class="w3-btn w3-hover-text-light-green is-on" aria-pressed="true">Shader</button>
+      <button type="button" id="menu_item_log" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="log_overlay">Log</button>
+      <button type="button" id="menu_item_about" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="about_overlay">About</button>
+    </nav>
+    <div class="w3-bar sub-menu" id="pieces_menu" aria-label="Pieces" aria-hidden="true">
+      <button type="button" id="menu_item_new_piece" class="w3-btn w3-hover-text-light-green">New piece</button>
+      <button type="button" id="menu_item_new_version" class="w3-btn w3-hover-text-light-green">New version</button>
+      <button type="button" id="menu_item_delete_piece" class="w3-btn w3-hover-text-light-green">Delete piece</button>
+      <button type="button" id="menu_item_settings" class="w3-btn w3-hover-text-light-green" aria-expanded="false" aria-controls="settings_overlay">Settings</button>
+    </div>
+    <div class="w3-bar sub-menu" id="render_menu" aria-label="Render" aria-hidden="true">
+      <button type="button" id="menu_item_play" class="w3-btn w3-hover-text-light-green" aria-pressed="false">Play/Pause</button>
+      <button type="button" id="menu_item_record" class="w3-btn w3-hover-text-light-green" aria-pressed="false">Record</button>
+      <button type="button" id="menu_item_midi" class="w3-btn w3-hover-text-light-green" aria-pressed="false">MIDI</button>
+      <button type="button" id="menu_item_stop" class="w3-btn w3-hover-text-light-green">Stop</button>
+    </div>
+  </header>
+
+  <footer id="status_bar" aria-label="Status">
+    <div class="status-left">
+      <span id="status_title">cloud-7</span>
+      <span id="status_message" role="status">Ready</span>
+    </div>
+    <div class="status-right">
+      <span id="status_time">0:00.000</span>
+      <span class="meter" id="status_level_left"><i></i>L −100.0</span>
+      <span class="meter" id="status_level_right"><i></i>R −100.0</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const chrome = $("chrome");
+      const statusBar = $("status_bar");
+      const shaderCanvas = $("shader_canvas");
+      const statusMessage = $("status_message");
+      const statusTime = $("status_time");
+      const logView = $("log_view");
+      const editor = $("editor_text");
+
+      const panels = {
+        pieces: $("pieces_overlay"),
+        prompt: $("prompt_overlay"),
+        editor: $("editor_overlay"),
+        score: $("score_overlay"),
+        strudel: $("strudel_overlay"),
+        shader: shaderCanvas,
+        log: $("log_overlay"),
+        about: $("about_overlay"),
+        settings: $("settings_overlay")
+      };
+
+      const buttons = {
+        pieces: $("menu_item_pieces"),
+        prompt: $("menu_item_prompt"),
+        editor: $("menu_item_edit"),
+        render: $("menu_item_render"),
+        score: $("menu_item_score"),
+        strudel: $("menu_item_strudel"),
+        shader: $("menu_item_shader"),
+        log: $("menu_item_log"),
+        about: $("menu_item_about"),
+        settings: $("menu_item_settings"),
+        play: $("menu_item_play"),
+        record: $("menu_item_record"),
+        midi: $("menu_item_midi")
+      };
+
+      function syncInsets() {
+        document.documentElement.style.setProperty("--top-inset", chrome.offsetHeight + "px");
+        document.documentElement.style.setProperty("--bottom-inset", statusBar.offsetHeight + "px");
+        const left = panels.pieces.classList.contains("is-open") ? panels.pieces.offsetWidth : 0;
+        const right = panels.settings.classList.contains("is-open") ? panels.settings.offsetWidth : 0;
+        document.documentElement.style.setProperty("--left-inset", left + "px");
+        document.documentElement.style.setProperty("--right-inset", right + "px");
+      }
+
+      new ResizeObserver(syncInsets).observe(chrome);
+      new ResizeObserver(syncInsets).observe(statusBar);
+      syncInsets();
+
+      function setOpen(panel, open) {
+        panel.classList.toggle("is-open", open);
+        panel.setAttribute("aria-hidden", open ? "false" : "true");
+        if (open) panel.removeAttribute("inert");
+        else panel.setAttribute("inert", "");
+        syncInsets();
+      }
+
+      function mark(button, open, expanded) {
+        button.classList.toggle("is-on", open);
+        if (expanded) button.setAttribute("aria-expanded", open ? "true" : "false");
+        else button.setAttribute("aria-pressed", open ? "true" : "false");
+      }
+
+      function toggleOverlay(name, focusSelector) {
+        const panel = panels[name];
+        const open = !panel.classList.contains("is-open");
+        setOpen(panel, open);
+        mark(buttons[name], open, true);
+        if (open && focusSelector) {
+          const field = panel.querySelector(focusSelector);
+          if (field) field.focus();
+        }
+      }
+
+      function hideOtherSubmenus(except) {
+        document.querySelectorAll("#chrome .sub-menu").forEach((menu) => {
+          if (menu === except) return;
+          menu.setAttribute("aria-hidden", "true");
+          document.querySelectorAll("#main_menu [aria-controls]").forEach((button) => {
+            const controls = button.getAttribute("aria-controls").split(/\s+/);
+            if (!controls.includes(menu.id)) return;
+            const overlayOpen = controls.some((id) => {
+              const panel = $(id);
+              return panel && panel !== menu && panel.classList.contains("is-open");
+            });
+            if (!overlayOpen) mark(button, false, true);
+          });
+        });
+      }
+
+      function setPieces(open) {
+        setOpen(panels.pieces, open);
+        $("pieces_menu").setAttribute("aria-hidden", open ? "false" : "true");
+        mark(buttons.pieces, open, true);
+        if (open) hideOtherSubmenus($("pieces_menu"));
+        syncInsets();
+      }
+
+      function setRenderMenu(open) {
+        $("render_menu").setAttribute("aria-hidden", open ? "false" : "true");
+        mark(buttons.render, open, true);
+        if (open) hideOtherSubmenus($("render_menu"));
+        syncInsets();
+      }
+
+      buttons.pieces.addEventListener("click", () => {
+        const menuOpen = $("pieces_menu").getAttribute("aria-hidden") === "false";
+        setPieces(!menuOpen);
+      });
+      buttons.prompt.addEventListener("click", () => toggleOverlay("prompt", "textarea"));
+      buttons.editor.addEventListener("click", () => toggleOverlay("editor", "#editor_text"));
+      buttons.render.addEventListener("click", () => setRenderMenu($("render_menu").getAttribute("aria-hidden") !== "false"));
+      buttons.score.addEventListener("click", () => toggleOverlay("score"));
+      buttons.strudel.addEventListener("click", () => toggleOverlay("strudel"));
+      buttons.log.addEventListener("click", () => toggleOverlay("log"));
+      buttons.about.addEventListener("click", () => toggleOverlay("about"));
+      buttons.settings.addEventListener("click", () => toggleOverlay("settings", "input"));
+
+      function log(message) {
+        const line = document.createElement("div");
+        line.textContent = message;
+        logView.appendChild(line);
+        logView.scrollTop = logView.scrollHeight;
+        statusMessage.textContent = message;
+      }
+
+      const pieces = [];
+      const FIRST_VERSION = 1;
+      let selectedPiece = null;
+
+      function pieceTitle(raw) {
+        return raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+      }
+
+      function pieceFilename(title, version) {
+        return title + "." + version + ".csd";
+      }
+
+      function showNewPieceFilename() {
+        const title = pieceTitle($("new_piece_title").value);
+        $("new_piece_filename").textContent = title ? pieceFilename(title, FIRST_VERSION) : "";
+      }
+
+      function openNewPiece() {
+        const dialog = $("new_piece_dialog");
+        $("new_piece_title").value = "";
+        $("new_piece_filename").textContent = "";
+        setOpen(dialog, true);
+        $("new_piece_title").focus();
+      }
+
+      function closeNewPiece() {
+        setOpen($("new_piece_dialog"), false);
+        $("menu_item_new_piece").focus();
+      }
+
+      function selectPiece(piece, button) {
+        selectedPiece = piece;
+        document.querySelectorAll(".piece-item").forEach((item) => item.classList.remove("is-on"));
+        button.classList.add("is-on");
+        $("status_title").textContent = piece.title;
+      }
+
+      function createPiece(title) {
+        if (pieces.some((piece) => piece.title === title)) {
+          log("A piece named " + title + " already exists");
+          return false;
+        }
+        const piece = { title: title, version: FIRST_VERSION, filename: pieceFilename(title, FIRST_VERSION) };
+        pieces.push(piece);
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "piece-item w3-btn w3-hover-text-light-green";
+        button.textContent = piece.filename;
+        button.addEventListener("click", () => selectPiece(piece, button));
+        item.appendChild(button);
+        $("piece_list").appendChild(item);
+        $("piece_empty").hidden = true;
+        if (!panels.pieces.classList.contains("is-open")) setPieces(true);
+        selectPiece(piece, button);
+        log(piece.filename);
+        return true;
+      }
+
+      $("menu_item_new_piece").addEventListener("click", openNewPiece);
+      $("new_piece_title").addEventListener("input", showNewPieceFilename);
+      $("new_piece_cancel").addEventListener("click", closeNewPiece);
+      $("new_piece_dialog").addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeNewPiece();
+        }
+      });
+      $("new_piece_form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const title = pieceTitle($("new_piece_title").value);
+        if (!title) {
+          log("Title is empty");
+          $("new_piece_title").focus();
+          return;
+        }
+        if (createPiece(title)) closeNewPiece();
+      });
+      $("menu_item_new_version").addEventListener("click", () => log("New version"));
+      $("menu_item_delete_piece").addEventListener("click", () => log("Delete piece"));
+
+      let playing = false;
+      let recording = false;
+      let elapsed = 0;
+      let startedAt = 0;
+      let timer = 0;
+
+      function formatTime(ms) {
+        const clamped = Math.max(0, ms);
+        const total = Math.floor(clamped / 1000);
+        const minutes = Math.floor(total / 60);
+        const seconds = total % 60;
+        const frac = Math.floor(clamped % 1000);
+        return minutes + ":" + String(seconds).padStart(2, "0") + "." + String(frac).padStart(3, "0");
+      }
+
+      function shownMs() {
+        return playing ? elapsed + (performance.now() - startedAt) : elapsed;
+      }
+
+      function tick() {
+        statusTime.textContent = formatTime(shownMs());
+      }
+
+      function setPlaying(next) {
+        if (next === playing) return;
+        if (next) {
+          startedAt = performance.now();
+          timer = setInterval(tick, 100);
+        } else {
+          elapsed += performance.now() - startedAt;
+          clearInterval(timer);
+        }
+        playing = next;
+        mark(buttons.play, playing, false);
+        tick();
+      }
+
+      buttons.play.addEventListener("click", () => {
+        setPlaying(!playing);
+        log(playing ? "Playing" : "Paused");
+      });
+
+      buttons.record.addEventListener("click", () => {
+        recording = !recording;
+        mark(buttons.record, recording, false);
+        if (recording) setPlaying(true);
+        log(recording ? "Recording" : "Record off");
+      });
+
+      buttons.midi.addEventListener("click", () => {
+        const on = buttons.midi.getAttribute("aria-pressed") !== "true";
+        mark(buttons.midi, on, false);
+        log(on ? "MIDI on" : "MIDI off");
+      });
+
+      $("menu_item_stop").addEventListener("click", () => {
+        setPlaying(false);
+        elapsed = 0;
+        recording = false;
+        mark(buttons.record, false, false);
+        tick();
+        log("Stopped");
+      });
+
+      function otherOverlaysOpen() {
+        return ["pieces", "prompt", "editor", "score", "strudel", "log", "about", "settings"]
+          .some((name) => panels[name].classList.contains("is-open"));
+      }
+
+      function closeOthers() {
+        ["prompt", "editor", "score", "strudel", "log", "about", "settings"].forEach((name) => {
+          setOpen(panels[name], false);
+          mark(buttons[name], false, true);
+        });
+        setPieces(false);
+      }
+
+      buttons.shader.addEventListener("click", () => {
+        const visible = panels.shader.classList.contains("is-open");
+        if (!visible) {
+          setOpen(panels.shader, true);
+          mark(buttons.shader, true, false);
+          startShader();
+          log("Shader on");
+        } else if (otherOverlaysOpen()) {
+          closeOthers();
+          log("Shader");
+        } else {
+          setOpen(panels.shader, false);
+          mark(buttons.shader, false, false);
+          stopShader();
+          log("Shader off");
+        }
+      });
+
+      $("editor_find").addEventListener("click", findInEditor);
+      $("editor_search").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          findInEditor();
+        }
+      });
+      $("editor_replace_btn").addEventListener("click", replaceInEditor);
+      $("editor_replace").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          replaceInEditor();
+        }
+      });
+
+      function findInEditor() {
+        const needle = $("editor_search").value;
+        if (!needle) {
+          log("Search text is empty");
+          return;
+        }
+        const hay = editor.value;
+        let at = hay.indexOf(needle, editor.selectionEnd);
+        if (at < 0) at = hay.indexOf(needle);
+        if (at < 0) {
+          log("No match");
+          return;
+        }
+        editor.focus();
+        editor.setSelectionRange(at, at + needle.length);
+        log("Match");
+      }
+
+      function replaceInEditor() {
+        const needle = $("editor_search").value;
+        const replacement = $("editor_replace").value;
+        if (!needle) {
+          log("Search text is empty");
+          return;
+        }
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        if (editor.value.slice(start, end) === needle) {
+          editor.setRangeText(replacement, start, end, "end");
+          log("Replaced");
+          return;
+        }
+        const at = editor.value.indexOf(needle);
+        if (at < 0) {
+          log("No match");
+          return;
+        }
+        editor.focus();
+        editor.setRangeText(replacement, at, at + needle.length, "end");
+        log("Replaced");
+      }
+
+      let shaderFrame = 0;
+      let shaderDraw = null;
+
+      function fitCanvas(canvas) {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
+        const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+          return true;
+        }
+        return false;
+      }
+
+      function startShader() {
+        if (shaderDraw) return;
+        shaderDraw = createShader(shaderCanvas) || createFallback(shaderCanvas);
+        const loop = (time) => {
+          if (!panels.shader.classList.contains("is-open")) {
+            shaderDraw = null;
+            return;
+          }
+          shaderDraw(time);
+          shaderFrame = requestAnimationFrame(loop);
+        };
+        shaderFrame = requestAnimationFrame(loop);
+      }
+
+      function stopShader() {
+        cancelAnimationFrame(shaderFrame);
+        shaderDraw = null;
+      }
+
+      function createShader(canvas) {
+        const gl = canvas.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: false });
+        if (!gl) return null;
+        let gpu = null;
+
+        function upload() {
+          const vertex = gl.createShader(gl.VERTEX_SHADER);
+          gl.shaderSource(vertex, "attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}");
+          gl.compileShader(vertex);
+          const fragment = gl.createShader(gl.FRAGMENT_SHADER);
+          gl.shaderSource(fragment, [
+            "precision mediump float;",
+            "uniform vec2 uResolution;",
+            "uniform float uTime;",
+            "void main(){",
+            "  vec2 uv=gl_FragCoord.xy/uResolution;",
+            "  float v=0.05+0.045*sin(uv.x*6.0+uTime*0.15)*cos(uv.y*4.0-uTime*0.11);",
+            "  gl_FragColor=vec4(v*0.35,v*0.5,v*0.7,1.0);",
+            "}"
+          ].join("\n"));
+          gl.compileShader(fragment);
+          if (!gl.getShaderParameter(vertex, gl.COMPILE_STATUS) || !gl.getShaderParameter(fragment, gl.COMPILE_STATUS)) {
+            return null;
+          }
+          const program = gl.createProgram();
+          gl.attachShader(program, vertex);
+          gl.attachShader(program, fragment);
+          gl.linkProgram(program);
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+          const buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+          const location = gl.getAttribLocation(program, "aPos");
+          gl.enableVertexAttribArray(location);
+          gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+          gl.useProgram(program);
+          return {
+            program,
+            uResolution: gl.getUniformLocation(program, "uResolution"),
+            uTime: gl.getUniformLocation(program, "uTime")
+          };
+        }
+
+        return (time) => {
+          /* Resizing the canvas resets the WebGL context, so the program is rebuilt after a size change. */
+          if (!gpu) {
+            fitCanvas(canvas);
+            gpu = upload();
+          } else if (fitCanvas(canvas)) {
+            gpu = upload();
+          }
+          if (!gpu) return;
+          gl.useProgram(gpu.program);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.uniform2f(gpu.uResolution, canvas.width, canvas.height);
+          gl.uniform1f(gpu.uTime, time * 0.001);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+      }
+
+      function createFallback(canvas) {
+        const context = canvas.getContext("2d");
+        return (time) => {
+          fitCanvas(canvas);
+          const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+          const shift = 0.5 + 0.5 * Math.sin(time * 0.00015);
+          gradient.addColorStop(0, "rgb(" + (8 + shift * 12) + "," + (14 + shift * 18) + "," + (24 + shift * 16) + ")");
+          gradient.addColorStop(1, "rgb(4,8,14)");
+          context.fillStyle = gradient;
+          context.fillRect(0, 0, canvas.width, canvas.height);
+        };
+      }
+
+      window.addEventListener("resize", syncInsets);
+      log("Ready");
+      startShader();
+    }());
+  </script>
+</body>
+</html>
