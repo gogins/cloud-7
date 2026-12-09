@@ -37,6 +37,7 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
   - Root directory
   - Open MIDI with: helper
   - Open soundfile with: helper
+  - **Apply** saves these fields in `localStorage`. Opening Settings shows the saved values.
 - **Runtime messages** (Csound and other; a windowshade pulling up).
 
 ## Status bar
