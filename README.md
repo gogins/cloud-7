@@ -6,7 +6,7 @@ A **piece** is a Csound `.csd` file that embeds dependencies such as JavaScript,
 
 Pieces are stored in the user’s local filesystem. There is one **root directory**, and each piece has its own subdirectory. The piece file is named `<title>.<version>.csd`. **New piece** asks for the title and starts at version 1. Later versions use the next number, and the highest number is the current version.
 
-The same static page is served locally or from GitHub Pages, and it works the same way on every platform. Layout, menus, overlays, and editing do not change between desktop, smartphone, and similar devices. Text edit fields should accept voice input. Filesystem synchronization (Syncthing, Dropbox, GitHub, etc.) can be used to work on the same piece from those platforms.
+The same static page is served locally or from GitHub Pages, and it works the same way on every platform. Layout, menus, overlays, and editing do not change between desktop, smartphone, and similar devices. Text edit fields should accept voice input. Piece files are ordinary files, so any copy or sync tool can be used to work on the same piece from those platforms.
 
 ## Menu bar
 
@@ -14,26 +14,29 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
 
 | Item | Behavior |
 | --- | --- |
-| **Pieces** | Toggles a sub-menu bar: New piece, New version, Delete piece, Settings |
+| **Controls** | Rightmost, after About. Toggles a dat.gui popup |
+| **Pieces** | Toggles a sub-menu bar: New, New version, Open, Save, Save as, Delete |
 | **Prompt** | Toggles the prompt overlay |
 | **Edit** | Toggles the text editor overlay |
 | **Render** | Toggles a sub-menu bar: Play/Pause, Record, MIDI, Stop |
 | **Score** | Toggles the score display |
 | **Strudel** | Toggles the Strudel overlay |
-| **Shader** | Toggles / focuses the shader overlay |
+| **Shader** | Toggles the shader. It stays on the bottom and does not take focus |
 | **Log** | Toggles runtime messages |
+| **Full screen** | Follows Log. Toggles full screen for the shader canvas and score display |
+| **Settings** | Sits at the right, before About. Toggles the settings overlay |
 | **About** | Toggles about |
 
 ## Overlays
 
-- **Shader** (default background). Pieces, Settings, Prompt, and Edit have opaque backgrounds. Score, Strudel, Log, and About stay transparent so the shader shows through.
+- **Shader** stays on the bottom, never takes focus, and shows through Prompt, Edit, Score, Log, About, and Strudel.
+- The active overlay is on top, takes focus, and hides the other content overlays. Pieces and Settings stay up and resize whatever else is open.
 - **List of pieces** (left sidebar, folding out). Pieces and Settings take their own width so Prompt, Edit, Score, Strudel, Log, and About stay fully visible beside them.
-- **Prompt** (text editor, windowshade pulling down).
-- **Text editor** with its own sub-menu bar (search, search and replace, etc.).
+- **Prompt** (text editor, windowshade pulling down, with Send).
+- **Text editor** with its own sub-menu bar (search, search and replace, etc.). Strudel, Prompt, and Edit share one border and margin, and that border stays while the overlay is visible.
 - **Score** display.
-- **Strudel**.
+- **Strudel**. The overlay holds a `strudel-editor`. `strudel`, `csound`, and `CsoundAC` are properties of the page global scope.
 - **Settings** (right sidebar, folding out):
-  - Device ID
   - Root directory
   - Open MIDI with: helper
   - Open soundfile with: helper
@@ -53,12 +56,12 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
 
 Rather than a toolkit with “addons,” cloud-7 should be a **fixed web app** with a flexible layout and some extensibility. What used to be addons are now **embedded in the `.csd` file** and applied to one or more overlays.
 
-Dependencies of cloud-7 should be obtained from CDNs or other online sources at run time, and thereafter be available from the user’s filesystem. **No changes should be made to the code of dependencies**; if that results in a roadblock, identify it.
+Dependencies of cloud-7 should be obtained from CDNs or other online sources the first time, and thereafter served with the page from its cache. **No changes should be made to the code of dependencies**; if that results in a roadblock, identify it.
 
 ## Development milestones (proposed)
 
 1. **Shell UI (first milestone)** — One static HTML page (+ CSS modeled on cloud-5) with menu bar, overlay chrome (empty panels), and status bar. No Csound yet. Served locally or from GitHub Pages, the page works the same way on every platform.
-2. **Editor + filesystem** — Open/save `.csd` against a chosen root; piece list sidebar; New piece / New version / Delete; Settings (device ID, root) in `localStorage`.
+2. **Editor + filesystem** — Open/save `.csd` against a chosen root; piece list sidebar; New piece / New version / Delete; Settings (root) in `localStorage`.
 3. **Csound 7 play** — `@csound/browser`: Play/Pause/Stop; runtime log; status time and levels.
 4. **MIDI** — Companion `.mid` from score notes; download required; optional in-page preview; the same “Open MIDI with” helper on every platform, whether the page is served locally or from GitHub Pages.
 5. **Prompt + AI** — Prompt overlay; API key in Settings/`localStorage`; apply model output into the `.csd` / prompt store.
@@ -91,15 +94,14 @@ Dependencies of cloud-7 should be obtained from CDNs or other online sources at 
 - Fixed menu; overlays show/hide only—no dynamic addon loading.
 - Piece format: directory containing `<title>.<version>.csd` (a new piece is `<title>.1.csd`), plus a `.mid` when MIDI is written. Prompts live in `CsFileB` or `prompt.md` packed on export.
 - Dependencies: pin CDN URLs in one `deps.json`; cache in Cache Storage or the root directory’s `.cloud-7/cache/` if File System Access allows.
-- Voice input: use the platform’s existing dictation on `textarea` / `contenteditable` first; don’t build a custom speech stack in v1.
+- Voice input: each text field has a microphone button. Dictation uses the browser’s speech recognition and is written into that field.
 
 **Other suggestions**
 
-- Keep **Cursor and the web UI** on the same Syncthing tree (same as SIMPLER).
+- Keep **Cursor and the web UI** on the same directory of piece files.
 - Use stylesheet tokens/classes close to cloud-5 so existing users recognize the chrome, but drop toolkit/addon APIs.
 - Put **Play and MIDI** on the Render sub-menu early; that loop matters more than Score/Strudel/Shader for daily composing.
 - Document one reference `.csd` that embeds a prompt + tiny sample via `CsFileB` and proves round-trip in `@csound/browser` before promising full embedding.
-- Rename typos in ops docs: Syncthing (not “syncthify”); Dropbox spelling as you prefer in UI strings.
 
 ## Related
 

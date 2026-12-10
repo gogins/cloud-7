@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="cache-control" content="no-cache">
+  <meta http-equiv="expires" content="0">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>cloud-7</title>
+  <style>
+    /* Tokens follow cloud-5: black viewport, Verdana, sand text, light-green hover. */
+    :root {
+      --sand: #fdf5e6;
+      --sand-dim: rgb(255 255 200 / 67%);
+      --green: #4caf50;
+      --light-green: #8bc34a;
+      --log: rgba(0, 255, 17, 0.904);
+      --field: rgba(0, 0, 0, 0.3);
+      --top-inset: 3rem;
+      --bottom-inset: 2.25rem;
+      --left-inset: 0px;
+      --right-inset: 0px;
+      --sidebar: min(20rem, 40vw);
+      --shade: min(42vh, 22rem);
+      --log-shade: min(36vh, 18rem);
+      --frame: 8px;
+      --frame-line: rgba(255, 255, 200, 0.28);
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: var(--sand);
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    input,
+    textarea {
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    /* Menu bar. Same controls on every platform; the bar wraps instead of hiding items. */
+    #chrome {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: transparent;
+    }
+
+    .w3-bar {
+      width: 100%;
+      overflow: visible;
+    }
+
+    .menu {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+
+    #main_menu_list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    /* Same rules as cloud-5's w3-btn and w3-hover-text-light-green. */
+    .w3-btn {
+      border: none;
+      display: inline-block;
+      margin: 4px;
+      padding: 8px 16px;
+      vertical-align: middle;
+      overflow: visible;
+      text-decoration: none;
+      color: #fdf5e6;
+      background-color: transparent;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+      appearance: none;
+      -webkit-appearance: none;
+      border-radius: 0;
+      font: inherit;
+      line-height: inherit;
+    }
+
+    #menu_item_settings {
+      margin-left: auto;
+    }
+
+    .w3-btn.is-on {
+      background-color: rgba(253, 245, 230, 0.14);
+      box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+      color: #8bc34a !important;
+    }
+
+    .w3-btn:hover {
+      background-color: rgba(253, 245, 230, 0.14);
+      box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+    }
+
+    .w3-btn:active {
+      background-color: rgba(253, 245, 230, 0.32);
+    }
+
+    .w3-hover-text-light-green:hover,
+    .w3-btn:active {
+      color: #8bc34a !important;
+    }
+
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 1px solid var(--light-green);
+      outline-offset: -2px;
+    }
+
+    .sub-menu {
+      border: none;
+    }
+
+    .sub-menu[aria-hidden="true"] {
+      display: none;
+    }
+
+    /* Status bar */
+    #status_bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.2rem 1rem;
+      padding: 0.4rem 0.85rem;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.18));
+      font-size: 12px;
+    }
+
+    .status-left,
+    .status-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.9rem;
+      min-width: 0;
+    }
+
+    #status_title {
+      color: var(--sand);
+    }
+
+    #status_message {
+      color: var(--green);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    #status_time,
+    .meter {
+      font-variant-numeric: tabular-nums;
+      color: var(--light-green);
+    }
+
+    .meter i {
+      display: inline-block;
+      width: 2.5rem;
+      height: 0.35rem;
+      margin-right: 0.35rem;
+      vertical-align: middle;
+      background: rgba(139, 195, 74, 0.28);
+    }
+
+    /* Overlays. Transparent so the shader shows through. */
+    .cloud7-overlay {
+      position: fixed;
+      top: var(--top-inset);
+      bottom: var(--bottom-inset);
+      left: var(--left-inset);
+      right: var(--right-inset);
+      z-index: 10;
+      transition: left 0.28s ease, right 0.28s ease;
+      /* Dark enough to read when overlays overlap; the shader still shows through. */
+      background: rgba(0, 0, 0, 0.5);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .cloud7-overlay.is-open {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    #display {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: #000;
+    }
+
+    #display .cloud7-overlay {
+      position: absolute;
+    }
+
+    #display:fullscreen .cloud7-overlay,
+    #display:-webkit-full-screen .cloud7-overlay {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+
+    #shader_canvas.cloud7-overlay {
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    #shader_canvas.cloud7-overlay:not(.is-open) {
+      visibility: hidden;
+    }
+
+    .sidebar,
+    .shade {
+      visibility: visible;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease;
+    }
+
+    .sidebar:not(.is-open),
+    .shade:not(.is-open) {
+      visibility: hidden;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease, visibility 0s linear 0.28s;
+    }
+
+    .sidebar.is-open,
+    .shade.is-open {
+      visibility: visible;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease;
+    }
+
+    .sidebar {
+      width: var(--sidebar);
+      background: #000;
+    }
+
+    .sidebar-right {
+      left: auto;
+      right: 0;
+      border: none;
+      transform: translateX(100%);
+      z-index: 30;
+    }
+
+    .sidebar-left {
+      left: 0;
+      right: auto;
+      border: none;
+      transform: translateX(-100%);
+      z-index: 30;
+    }
+
+    .sidebar-right.is-open,
+    .sidebar-left.is-open {
+      transform: translateX(0);
+    }
+
+    .sidebar-body,
+    .about {
+      height: 100%;
+      overflow: auto;
+      padding: 0.9rem 1rem 1.2rem;
+      color: var(--sand-dim);
+      font-size: 13px;
+    }
+
+    .sidebar h2,
+    .about h1 {
+      margin: 0 0 0.6rem;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      color: var(--sand);
+    }
+
+    .piece-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .piece-empty {
+      margin: 0;
+      color: var(--sand-dim);
+    }
+
+    .piece-item {
+      display: block;
+      width: auto;
+      padding: 8px 16px;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .name-dialog {
+      position: fixed;
+      z-index: 45;
+      left: 50%;
+      top: 50%;
+      width: min(22rem, 88vw);
+      transform: translate(-50%, -50%);
+      padding: 1rem 1.1rem 0.85rem;
+      background: #000;
+      border: none;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .name-dialog.is-open {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .name-dialog h2 {
+      margin: 0 0 0.75rem;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      color: var(--sand);
+    }
+
+    .name-dialog label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      color: var(--sand);
+      font-size: 13px;
+    }
+
+    .name-dialog input {
+      width: 100%;
+      background: var(--field);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 200, 0.28);
+      padding: 0.35rem 0.5rem;
+    }
+
+    .name-dialog input:focus {
+      border-color: rgba(0, 255, 128, 0.8);
+    }
+
+    .name-dialog p {
+      min-height: 1.4em;
+      margin: 0.6rem 0 0.2rem;
+      color: var(--sand-dim);
+      font-size: 13px;
+    }
+
+    .shade {
+      left: var(--left-inset);
+      right: var(--right-inset);
+      z-index: 20;
+      transition: transform 0.28s ease, left 0.28s ease, right 0.28s ease;
+      background: transparent;
+    }
+
+    #prompt_overlay,
+    #editor_overlay,
+    #strudel_overlay,
+    #score_overlay,
+    #log_overlay,
+    #about_overlay {
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .shade-down {
+      bottom: auto;
+      height: min(var(--shade), calc(100vh - var(--top-inset) - var(--bottom-inset) - 2 * var(--frame)));
+      border: none;
+      transform: translateY(-100%);
+    }
+
+    .shade-up {
+      top: auto;
+      height: var(--log-shade);
+      border: none;
+      transform: translateY(100%);
+    }
+
+    .shade.is-open {
+      transform: translateY(0);
+    }
+
+    .shade {
+      overflow: hidden;
+    }
+
+    .shade textarea,
+    #editor_text {
+      display: block;
+      width: 100%;
+      margin: 0;
+      padding: 0.9rem 1rem;
+      border: none;
+      resize: none;
+      overflow: auto;
+      box-sizing: border-box;
+      background: transparent;
+      color: var(--sand);
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .shade textarea {
+      height: 100%;
+    }
+
+    #prompt_overlay {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #prompt_text {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+    }
+
+    #editor_overlay {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #prompt_overlay,
+    #editor_overlay,
+    #strudel_overlay {
+      box-sizing: border-box;
+      margin: var(--frame);
+      border: 1px solid var(--frame-line);
+      overflow: hidden;
+    }
+
+    #prompt_overlay.is-open,
+    #editor_overlay.is-open,
+    #strudel_overlay.is-open,
+    #log_overlay.is-open,
+    #about_overlay.is-open {
+      z-index: 25;
+    }
+
+    .editor-menu {
+      flex: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      border: none;
+      background: transparent;
+    }
+
+    .editor-field {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .editor-menu input,
+    .settings input {
+      background: var(--field);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 200, 0.28);
+      padding: 0.35rem 0.5rem;
+      min-width: 0;
+    }
+
+    .editor-menu input {
+      width: 9rem;
+      max-width: 40vw;
+    }
+
+    .settings input:focus,
+    .editor-menu input:focus {
+      border-color: rgba(0, 255, 128, 0.8);
+    }
+
+    #editor_text {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .settings label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin: 0 0 0.85rem;
+      color: var(--sand);
+      font-size: 13px;
+    }
+
+    .settings input {
+      width: 100%;
+    }
+
+    .about {
+      font-size: 11px;
+      overflow-wrap: break-word;
+    }
+
+    .about p {
+      margin: 0 0 0.8rem;
+    }
+
+    .about a {
+      color: inherit;
+    }
+
+    #score_overlay {
+      color: var(--sand-dim);
+      font-size: 11px;
+    }
+
+    #strudel_overlay {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #strudel_overlay > div,
+    #strudel_overlay strudel-editor {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+      background: transparent !important;
+    }
+
+    .overlay-label {
+      margin: 0;
+      padding: 0.8rem 1rem;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--sand);
+    }
+
+    #score_canvas {
+      display: block;
+      width: 100%;
+      height: calc(100% - 2.6rem);
+      background: transparent;
+    }
+
+    #controls_popup {
+      position: fixed;
+      z-index: 50;
+    }
+
+    #controls_popup[hidden] {
+      display: none;
+    }
+
+    #controls_popup .close-button {
+      display: none;
+    }
+
+    #log_view {
+      height: 100%;
+      margin: 0;
+      padding: 0.8rem 1rem 0.8rem 1.2rem;
+      overflow: auto;
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--log);
+      white-space: pre-wrap;
+    }
+
+    .field-mic-row {
+      display: inline-flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .settings .field-mic-row,
+    .name-dialog .field-mic-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .settings .field-mic-row input,
+    .name-dialog .field-mic-row input {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+    }
+
+    .field-mic {
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .field-mic textarea {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+      padding-right: 2.8rem;
+    }
+
+    .mic {
+      flex: none;
+      margin: 4px;
+      padding: 4px 8px;
+      line-height: 0;
+    }
+
+    .field-mic .mic {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+    }
+
+    .mic svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+    }
+
+    .mic.is-on svg {
+      transform-origin: center;
+      animation: mic-pulse 0.9s ease-in-out infinite;
+    }
+
+    @keyframes mic-pulse {
+      50% {
+        opacity: 0.35;
+        transform: scale(1.16);
+      }
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cloud7-overlay,
+      .sidebar,
+      .shade {
+        transition: none;
+      }
+
+      .mic.is-on svg {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body class="cloud7-body w3-text-sand">
+  <div id="display">
+    <canvas id="shader_canvas" class="cloud7-overlay is-open" aria-hidden="true"></canvas>
+
+    <section id="score_overlay" class="cloud7-overlay" aria-labelledby="score_label" aria-hidden="true" inert tabindex="-1">
+      <h2 id="score_label" class="overlay-label">Score</h2>
+      <canvas id="score_canvas"></canvas>
+    </section>
+  </div>
+
+  <section id="editor_overlay" class="cloud7-overlay" aria-labelledby="editor_label" aria-hidden="true" inert>
+    <div class="editor-menu w3-bar" role="toolbar" aria-label="Editor">
+      <span class="editor-field">
+        <button type="button" id="editor_find" class="w3-btn w3-hover-text-light-green">Search</button>
+        <input id="editor_search" type="text" autocomplete="off" aria-label="Search" placeholder="Search">
+      </span>
+      <span class="editor-field">
+        <button type="button" id="editor_replace_btn" class="w3-btn w3-hover-text-light-green">Replace</button>
+        <input id="editor_replace" type="text" autocomplete="off" aria-label="Replace" placeholder="Replace">
+      </span>
+    </div>
+    <h2 id="editor_label" class="visually-hidden">Edit</h2>
+    <textarea id="editor_text" spellcheck="false" aria-label="Piece"></textarea>
+    <input id="open_file" class="visually-hidden" type="file" accept=".csd,text/plain">
+  </section>
+
+  <section id="strudel_overlay" class="cloud7-overlay" aria-label="Strudel" aria-hidden="true" inert tabindex="-1">
+    <strudel-editor id="strudel">
+      <!--
+note("c4 eb4 g4 c5").slow(2)
+      -->
+    </strudel-editor>
+  </section>
+
+  <section id="about_overlay" class="cloud7-overlay about" aria-labelledby="about_label" aria-hidden="true" inert tabindex="-1">
+    <h1 id="about_label">cloud-7</h1>
+    <p>A static page for algorithmic composition. Served locally or from GitHub Pages, this page works the same way on every platform.</p>
+    <p>A piece is a Csound <code>.csd</code> file. This shell is the menu bar, overlays, and status bar. Csound, MIDI, and the filesystem are not connected yet.</p>
+    <p><a href="README.md">Design notes</a></p>
+  </section>
+
+  <section id="prompt_overlay" class="cloud7-overlay shade shade-down" aria-label="Prompt" aria-hidden="true" inert>
+    <div class="editor-menu w3-bar" role="toolbar" aria-label="Prompt">
+      <button type="button" id="prompt_send" class="w3-btn w3-hover-text-light-green">Send</button>
+    </div>
+    <textarea id="prompt_text" spellcheck="true" aria-label="Prompt" placeholder="Prompt"></textarea>
+  </section>
+
+  <section id="log_overlay" class="cloud7-overlay shade shade-up" aria-label="Log" aria-hidden="true" inert tabindex="-1">
+    <div id="log_view"></div>
+  </section>
+
+  <aside id="pieces_overlay" class="cloud7-overlay sidebar sidebar-left" aria-label="Pieces" aria-hidden="true" inert>
+    <div class="sidebar-body">
+      <ul id="piece_list" class="piece-list"></ul>
+      <p id="piece_empty" class="piece-empty">No pieces in the root directory.</p>
+    </div>
+  </aside>
+
+  <aside id="settings_overlay" class="cloud7-overlay sidebar sidebar-right settings" aria-labelledby="settings_label" aria-hidden="true" inert>
+    <div class="sidebar-body">
+      <h2 id="settings_label">Settings</h2>
+      <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="Root directory"></label>
+      <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
+      <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
+      <button type="button" id="settings_apply" class="w3-btn w3-hover-text-light-green">Apply</button>
+    </div>
+  </aside>
+
+  <div id="new_piece_dialog" class="name-dialog" role="dialog" aria-labelledby="new_piece_heading" aria-hidden="true" inert>
+    <form id="new_piece_form">
+      <h2 id="new_piece_heading">New piece</h2>
+      <label>Title <input id="new_piece_title" type="text" autocomplete="off" spellcheck="true"></label>
+      <p id="new_piece_filename"></p>
+      <button type="submit" class="w3-btn w3-hover-text-light-green">Create</button>
+      <button type="button" id="new_piece_cancel" class="w3-btn w3-hover-text-light-green">Cancel</button>
+    </form>
+  </div>
+
+  <header id="chrome">
+    <div class="w3-bar" id="main_menu">
+      <ul class="menu" id="main_menu_list" aria-label="Main">
+        <li id="menu_item_pieces" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="pieces_menu pieces_overlay">Pieces</li>
+        <li id="menu_item_prompt" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="prompt_overlay">Prompt</li>
+        <li id="menu_item_edit" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="editor_overlay">Edit</li>
+        <li id="menu_item_render" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="render_menu">Render</li>
+        <li id="menu_item_score" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="score_overlay">Score</li>
+        <li id="menu_item_strudel" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="strudel_overlay">Strudel</li>
+        <li id="menu_item_shader" class="w3-btn w3-hover-text-light-green is-on" role="button" tabindex="0" aria-pressed="true">Shader</li>
+        <li id="menu_item_log" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="log_overlay">Log</li>
+        <li id="menu_item_fullscreen" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">Full screen</li>
+        <li id="menu_item_settings" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="settings_overlay">Settings</li>
+        <li id="menu_item_about" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="about_overlay">About</li>
+        <li id="menu_item_controls" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="controls_popup">Controls</li>
+      </ul>
+    </div>
+    <ul class="menu w3-bar sub-menu" id="pieces_menu" aria-label="Pieces" aria-hidden="true">
+      <li id="menu_item_new" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">New</li>
+      <li id="menu_item_new_version" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">New version</li>
+      <li id="menu_item_open" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Open</li>
+      <li id="menu_item_save" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Save</li>
+      <li id="menu_item_save_as" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Save as</li>
+      <li id="menu_item_delete_piece" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Delete</li>
+    </ul>
+    <ul class="menu w3-bar sub-menu" id="render_menu" aria-label="Render" aria-hidden="true">
+      <li id="menu_item_play" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">Play/Pause</li>
+      <li id="menu_item_record" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">Record</li>
+      <li id="menu_item_midi" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">MIDI</li>
+      <li id="menu_item_stop" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Stop</li>
+    </ul>
+    <div id="controls_popup" hidden></div>
+  </header>
+
+  <footer id="status_bar" aria-label="Status">
+    <div class="status-left">
+      <span id="status_title">cloud-7</span>
+      <span id="status_message" role="status">Ready</span>
+    </div>
+    <div class="status-right">
+      <span id="status_time">0:00.000</span>
+      <span class="meter" id="status_level_left"><i></i>L −100.0</span>
+      <span class="meter" id="status_level_right"><i></i>R −100.0</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.min.js"></script>
+  <script src="https://unpkg.com/@strudel/repl@1.4.0"></script>
+  <script src="deps/CsoundAC.js"></script>
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const chrome = $("chrome");
+      const statusBar = $("status_bar");
+      const shaderCanvas = $("shader_canvas");
+      const statusMessage = $("status_message");
+      const statusTime = $("status_time");
+      const logView = $("log_view");
+      const editor = $("editor_text");
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      }
+
+      const panels = {
+        pieces: $("pieces_overlay"),
+        prompt: $("prompt_overlay"),
+        editor: $("editor_overlay"),
+        score: $("score_overlay"),
+        strudel: $("strudel_overlay"),
+        shader: shaderCanvas,
+        log: $("log_overlay"),
+        about: $("about_overlay"),
+        settings: $("settings_overlay")
+      };
+
+      const buttons = {
+        controls: $("menu_item_controls"),
+        pieces: $("menu_item_pieces"),
+        prompt: $("menu_item_prompt"),
+        editor: $("menu_item_edit"),
+        render: $("menu_item_render"),
+        score: $("menu_item_score"),
+        strudel: $("menu_item_strudel"),
+        shader: $("menu_item_shader"),
+        log: $("menu_item_log"),
+        fullscreen: $("menu_item_fullscreen"),
+        about: $("menu_item_about"),
+        settings: $("menu_item_settings"),
+        play: $("menu_item_play"),
+        record: $("menu_item_record"),
+        midi: $("menu_item_midi")
+      };
+
+      function syncInsets() {
+        document.documentElement.style.setProperty("--top-inset", chrome.offsetHeight + "px");
+        document.documentElement.style.setProperty("--bottom-inset", statusBar.offsetHeight + "px");
+        const left = panels.pieces.classList.contains("is-open") ? panels.pieces.offsetWidth : 0;
+        const right = panels.settings.classList.contains("is-open") ? panels.settings.offsetWidth : 0;
+        document.documentElement.style.setProperty("--left-inset", left + "px");
+        document.documentElement.style.setProperty("--right-inset", right + "px");
+      }
+
+      new ResizeObserver(syncInsets).observe(chrome);
+      new ResizeObserver(syncInsets).observe(statusBar);
+      syncInsets();
+
+      function setOpen(panel, open) {
+        panel.classList.toggle("is-open", open);
+        panel.setAttribute("aria-hidden", open ? "false" : "true");
+        if (open) panel.removeAttribute("inert");
+        else panel.setAttribute("inert", "");
+        syncInsets();
+      }
+
+      function mark(button, open, expanded) {
+        button.classList.toggle("is-on", open);
+        if (expanded) button.setAttribute("aria-expanded", open ? "true" : "false");
+        else button.setAttribute("aria-pressed", open ? "true" : "false");
+      }
+
+      const contentOverlays = ["prompt", "editor", "score", "strudel", "log", "about"];
+
+      function focusOverlay(name, focusSelector) {
+        const panel = panels[name];
+        if (name === "strudel") {
+          const target = panel.querySelector("textarea, [contenteditable='true'], .cm-content");
+          if (target) {
+            target.focus();
+            return;
+          }
+        }
+        if (focusSelector) {
+          const field = panel.querySelector(focusSelector);
+          if (field) {
+            field.focus();
+            return;
+          }
+        }
+        panel.focus();
+      }
+
+      function concealContent(name, immediate) {
+        const panel = panels[name];
+        setOpen(panel, false);
+        mark(buttons[name], false, true);
+        panel.style.visibility = immediate ? "hidden" : "";
+      }
+
+      function showContent(name, focusSelector, force) {
+        const panel = panels[name];
+        const willOpen = force || !panel.classList.contains("is-open");
+        if (!willOpen) {
+          concealContent(name, false);
+          return;
+        }
+        contentOverlays.forEach((other) => {
+          if (other !== name && panels[other].classList.contains("is-open")) concealContent(other, true);
+        });
+        panel.style.visibility = "";
+        setOpen(panel, true);
+        mark(buttons[name], true, true);
+        focusOverlay(name, focusSelector);
+      }
+
+      function toggleOverlay(name, focusSelector) {
+        const panel = panels[name];
+        const open = !panel.classList.contains("is-open");
+        setOpen(panel, open);
+        mark(buttons[name], open, true);
+        if (open && focusSelector) {
+          const field = panel.querySelector(focusSelector);
+          if (field) field.focus();
+        }
+      }
+
+      function hideOtherSubmenus(except) {
+        document.querySelectorAll("#chrome .sub-menu").forEach((menu) => {
+          if (menu === except) return;
+          menu.setAttribute("aria-hidden", "true");
+          document.querySelectorAll("#main_menu [aria-controls]").forEach((button) => {
+            const controls = button.getAttribute("aria-controls").split(/\s+/);
+            if (!controls.includes(menu.id)) return;
+            const overlayOpen = controls.some((id) => {
+              const panel = $(id);
+              return panel && panel !== menu && panel.classList.contains("is-open");
+            });
+            if (!overlayOpen) mark(button, false, true);
+          });
+        });
+      }
+
+      function setPieces(open) {
+        setOpen(panels.pieces, open);
+        $("pieces_menu").setAttribute("aria-hidden", open ? "false" : "true");
+        mark(buttons.pieces, open, true);
+        if (open) hideOtherSubmenus($("pieces_menu"));
+        syncInsets();
+      }
+
+      function setRenderMenu(open) {
+        $("render_menu").setAttribute("aria-hidden", open ? "false" : "true");
+        mark(buttons.render, open, true);
+        if (open) hideOtherSubmenus($("render_menu"));
+        syncInsets();
+      }
+
+      function activateOnKey(event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.currentTarget.click();
+      }
+
+      document.querySelectorAll("#chrome .w3-btn").forEach((item) => {
+        item.addEventListener("keydown", activateOnKey);
+      });
+
+      buttons.pieces.addEventListener("click", () => {
+        const menuOpen = $("pieces_menu").getAttribute("aria-hidden") === "false";
+        setPieces(!menuOpen);
+      });
+      buttons.prompt.addEventListener("click", () => showContent("prompt", "textarea"));
+      $("prompt_send").addEventListener("click", () => log("Send"));
+      buttons.editor.addEventListener("click", () => showContent("editor", "#editor_text"));
+      buttons.render.addEventListener("click", () => setRenderMenu($("render_menu").getAttribute("aria-hidden") !== "false"));
+      buttons.score.addEventListener("click", () => showContent("score"));
+      buttons.strudel.addEventListener("click", () => showContent("strudel"));
+      buttons.log.addEventListener("click", () => showContent("log"));
+      buttons.about.addEventListener("click", () => showContent("about"));
+      const SETTINGS_KEY = "cloud-7-settings";
+
+      function showSavedSettings() {
+        let saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+        } catch (error) {
+          saved = {};
+        }
+        $("setting_root").value = saved.root || "";
+        $("setting_midi").value = saved.midi || "";
+        $("setting_soundfile").value = saved.soundfile || "";
+      }
+
+      function applySettings() {
+        const settings = {
+          root: $("setting_root").value,
+          midi: $("setting_midi").value,
+          soundfile: $("setting_soundfile").value
+        };
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+          log("Settings saved");
+        } catch (error) {
+          log("Settings could not be saved");
+        }
+      }
+
+      buttons.settings.addEventListener("click", () => {
+        const willOpen = !panels.settings.classList.contains("is-open");
+        if (willOpen) showSavedSettings();
+        toggleOverlay("settings", "input");
+      });
+      $("settings_apply").addEventListener("click", applySettings);
+
+      function log(message) {
+        const line = document.createElement("div");
+        line.textContent = message;
+        logView.appendChild(line);
+        logView.scrollTop = logView.scrollHeight;
+        statusMessage.textContent = message;
+      }
+
+      const pieces = [];
+      const FIRST_VERSION = 1;
+      const SAMPLE_URL = "pieces/Sample/Sample.1.csd";
+      let selectedPiece = null;
+      let templateText = "";
+      let savedText = "";
+
+      function titleFromFilename(name) {
+        const base = name.split(/[/\\]/).pop();
+        const match = /^(.*)\.(\d+)\.csd$/i.exec(base);
+        if (match) return { title: match[1], version: Number(match[2]), filename: base };
+        const title = base.replace(/\.csd$/i, "") || "Untitled";
+        return { title: title, version: FIRST_VERSION, filename: title + "." + FIRST_VERSION + ".csd" };
+      }
+
+      function dirty() {
+        return editor.value !== savedText;
+      }
+
+      function confirmDiscard() {
+        if (!dirty()) return true;
+        return window.confirm("Discard unsaved changes?");
+      }
+
+      async function ensureTemplate() {
+        if (templateText) return templateText;
+        const response = await fetch(SAMPLE_URL);
+        if (!response.ok) throw new Error("missing sample");
+        templateText = await response.text();
+        return templateText;
+      }
+
+      function openEditor() {
+        showContent("editor", "#editor_text", true);
+      }
+
+      function showPiece(piece, reveal) {
+        selectedPiece = piece;
+        document.querySelectorAll(".piece-item").forEach((item) => item.classList.remove("is-on"));
+        piece.button.classList.add("is-on");
+        editor.value = piece.text || "";
+        savedText = editor.value;
+        $("status_title").textContent = piece.title;
+        if (reveal) openEditor();
+      }
+
+      function rememberPiece(piece) {
+        const button = document.createElement("li");
+        button.className = "piece-item w3-btn w3-hover-text-light-green";
+        button.role = "button";
+        button.tabIndex = 0;
+        button.textContent = piece.filename;
+        button.addEventListener("click", () => selectPiece(piece));
+        button.addEventListener("keydown", activateOnKey);
+        piece.button = button;
+        pieces.push(piece);
+        $("piece_list").appendChild(button);
+        $("piece_empty").hidden = true;
+        return piece;
+      }
+
+      function adoptText(info, text, handle) {
+        const existing = pieces.find((piece) => piece.title === info.title);
+        if (existing) {
+          existing.version = info.version;
+          existing.filename = info.filename;
+          existing.text = text;
+          existing.handle = handle || null;
+          existing.button.textContent = info.filename;
+          showPiece(existing, true);
+          return existing;
+        }
+        const piece = rememberPiece({
+          title: info.title,
+          version: info.version,
+          filename: info.filename,
+          text: text,
+          handle: handle || null
+        });
+        showPiece(piece, true);
+        return piece;
+      }
+
+      function downloadPiece(name, text) {
+        const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+
+      async function writeHandle(handle, text) {
+        if (handle.queryPermission) {
+          let permission = await handle.queryPermission({ mode: "readwrite" });
+          if (permission !== "granted" && handle.requestPermission) {
+            permission = await handle.requestPermission({ mode: "readwrite" });
+          }
+          if (permission !== "granted") throw new Error("denied");
+        }
+        const writable = await handle.createWritable();
+        await writable.write(text);
+        await writable.close();
+      }
+
+      const CSD_TYPE = [{ description: "Csound piece", accept: { "text/plain": [".csd"] } }];
+
+      function pieceTitle(raw) {
+        return raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+      }
+
+      function pieceFilename(title, version) {
+        return title + "." + version + ".csd";
+      }
+
+      function showNewPieceFilename() {
+        const title = pieceTitle($("new_piece_title").value);
+        $("new_piece_filename").textContent = title ? pieceFilename(title, FIRST_VERSION) : "";
+      }
+
+      function openNewPiece() {
+        const dialog = $("new_piece_dialog");
+        $("new_piece_title").value = "";
+        $("new_piece_filename").textContent = "";
+        setOpen(dialog, true);
+        $("new_piece_title").focus();
+      }
+
+      function closeNewPiece() {
+        setOpen($("new_piece_dialog"), false);
+        $("menu_item_new").focus();
+      }
+
+      function selectPiece(piece) {
+        if (piece === selectedPiece) {
+          showPiece(piece, true);
+          return;
+        }
+        if (!confirmDiscard()) return;
+        showPiece(piece, true);
+      }
+
+      function createPiece(title) {
+        if (pieces.some((piece) => piece.title === title)) {
+          log("A piece named " + title + " already exists");
+          return false;
+        }
+        const filename = pieceFilename(title, FIRST_VERSION);
+        const piece = rememberPiece({
+          title: title,
+          version: FIRST_VERSION,
+          filename: filename,
+          text: templateText,
+          handle: null
+        });
+        if (!panels.pieces.classList.contains("is-open")) setPieces(true);
+        showPiece(piece, true);
+        log(filename);
+        return true;
+      }
+
+      async function openPieceFromFile(file, handle) {
+        if (!confirmDiscard()) return;
+        adoptText(titleFromFilename(file.name), await file.text(), handle);
+        if (!panels.pieces.classList.contains("is-open")) setPieces(true);
+        log("Opened " + file.name);
+      }
+
+      async function openPiece() {
+        try {
+          if (window.showOpenFilePicker) {
+            const [handle] = await window.showOpenFilePicker({ multiple: false, types: CSD_TYPE });
+            await openPieceFromFile(await handle.getFile(), handle);
+            return;
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          log("Could not open the piece");
+          return;
+        }
+        $("open_file").click();
+      }
+
+      async function savePieceAs() {
+        if (!selectedPiece) {
+          log("No piece to save");
+          return;
+        }
+        const text = editor.value;
+        selectedPiece.text = text;
+        try {
+          if (window.showSaveFilePicker) {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: selectedPiece.filename,
+              types: CSD_TYPE
+            });
+            await writeHandle(handle, text);
+            const info = titleFromFilename(handle.name);
+            selectedPiece.handle = handle;
+            selectedPiece.filename = info.filename;
+            selectedPiece.title = info.title;
+            selectedPiece.version = info.version;
+            selectedPiece.button.textContent = info.filename;
+            savedText = text;
+            $("status_title").textContent = info.title;
+            log("Saved " + info.filename);
+            return;
+          }
+          downloadPiece(selectedPiece.filename, text);
+          savedText = text;
+          log("Saved " + selectedPiece.filename);
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          log("Could not save " + selectedPiece.filename);
+        }
+      }
+
+      async function savePiece() {
+        if (!selectedPiece) {
+          log("No piece to save");
+          return;
+        }
+        selectedPiece.text = editor.value;
+        if (!selectedPiece.handle) {
+          await savePieceAs();
+          return;
+        }
+        try {
+          await writeHandle(selectedPiece.handle, selectedPiece.text);
+          savedText = selectedPiece.text;
+          log("Saved " + selectedPiece.filename);
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          log("Could not save " + selectedPiece.filename);
+        }
+      }
+
+      $("menu_item_new").addEventListener("click", openNewPiece);
+      $("menu_item_open").addEventListener("click", () => {
+        openPiece();
+      });
+      $("menu_item_save").addEventListener("click", () => {
+        savePiece();
+      });
+      $("menu_item_save_as").addEventListener("click", () => {
+        savePieceAs();
+      });
+      $("open_file").addEventListener("change", () => {
+        const file = $("open_file").files && $("open_file").files[0];
+        $("open_file").value = "";
+        if (file) openPieceFromFile(file, null);
+      });
+      $("new_piece_title").addEventListener("input", showNewPieceFilename);
+      $("new_piece_cancel").addEventListener("click", closeNewPiece);
+      $("new_piece_dialog").addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeNewPiece();
+        }
+      });
+      $("new_piece_form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const title = pieceTitle($("new_piece_title").value);
+        if (!title) {
+          log("Title is empty");
+          $("new_piece_title").focus();
+          return;
+        }
+        try {
+          await ensureTemplate();
+        } catch (error) {
+          log("Sample could not be loaded");
+          return;
+        }
+        if (!confirmDiscard()) return;
+        if (createPiece(title)) closeNewPiece();
+      });
+      $("menu_item_new_version").addEventListener("click", () => log("New version"));
+      $("menu_item_delete_piece").addEventListener("click", () => log("Delete"));
+      const display = $("display");
+
+      buttons.fullscreen.addEventListener("click", async () => {
+        try {
+          if (document.fullscreenElement === display) await document.exitFullscreen();
+          else await display.requestFullscreen();
+        } catch (error) {
+          log("Full screen is unavailable");
+        }
+      });
+      document.addEventListener("fullscreenchange", () => {
+        const on = document.fullscreenElement === display;
+        mark(buttons.fullscreen, on, false);
+        log(on ? "Full screen" : "Window");
+      });
+
+      let controlsGui = null;
+      const controlsState = { shader: true };
+
+      function placeControls() {
+        const popup = $("controls_popup");
+        const rect = buttons.controls.getBoundingClientRect();
+        const width = popup.offsetWidth || 280;
+        const left = Math.max(4, Math.min(rect.left, window.innerWidth - width - 4));
+        popup.style.left = left + "px";
+        popup.style.top = rect.bottom + "px";
+      }
+
+      function syncControls() {
+        if (!controlsGui) return;
+        controlsState.shader = panels.shader.classList.contains("is-open");
+        controlsGui.updateDisplay();
+      }
+
+      function setupControls() {
+        if (!window.dat || !window.dat.GUI) return false;
+        controlsGui = new dat.GUI({ autoPlace: false, width: 280 });
+        controlsGui.add(controlsState, "shader").name("Shader").onChange((on) => {
+          setOpen(panels.shader, on);
+          mark(buttons.shader, on, false);
+          if (on) startShader();
+          else stopShader();
+          log(on ? "Shader on" : "Shader off");
+        });
+        $("controls_popup").appendChild(controlsGui.domElement);
+        return true;
+      }
+
+      buttons.controls.addEventListener("click", () => {
+        const popup = $("controls_popup");
+        if (!controlsGui && !setupControls()) {
+          log("Controls could not be loaded");
+          return;
+        }
+        const open = popup.hidden;
+        if (open) {
+          syncControls();
+          placeControls();
+        }
+        popup.hidden = !open;
+        mark(buttons.controls, open, true);
+      });
+      window.addEventListener("resize", placeControls);
+
+      let playing = false;
+      let recording = false;
+      let elapsed = 0;
+      let startedAt = 0;
+      let timer = 0;
+
+      function formatTime(ms) {
+        const clamped = Math.max(0, ms);
+        const total = Math.floor(clamped / 1000);
+        const minutes = Math.floor(total / 60);
+        const seconds = total % 60;
+        const frac = Math.floor(clamped % 1000);
+        return minutes + ":" + String(seconds).padStart(2, "0") + "." + String(frac).padStart(3, "0");
+      }
+
+      function shownMs() {
+        return playing ? elapsed + (performance.now() - startedAt) : elapsed;
+      }
+
+      function tick() {
+        statusTime.textContent = formatTime(shownMs());
+      }
+
+      function setPlaying(next) {
+        if (next === playing) return;
+        if (next) {
+          startedAt = performance.now();
+          timer = setInterval(tick, 100);
+        } else {
+          elapsed += performance.now() - startedAt;
+          clearInterval(timer);
+        }
+        playing = next;
+        mark(buttons.play, playing, false);
+        tick();
+      }
+
+      buttons.play.addEventListener("click", () => {
+        setPlaying(!playing);
+        log(playing ? "Playing" : "Paused");
+      });
+
+      buttons.record.addEventListener("click", () => {
+        recording = !recording;
+        mark(buttons.record, recording, false);
+        if (recording) setPlaying(true);
+        log(recording ? "Recording" : "Record off");
+      });
+
+      buttons.midi.addEventListener("click", () => {
+        const on = buttons.midi.getAttribute("aria-pressed") !== "true";
+        mark(buttons.midi, on, false);
+        log(on ? "MIDI on" : "MIDI off");
+      });
+
+      $("menu_item_stop").addEventListener("click", () => {
+        setPlaying(false);
+        elapsed = 0;
+        recording = false;
+        mark(buttons.record, false, false);
+        tick();
+        log("Stopped");
+      });
+
+      buttons.shader.addEventListener("click", () => {
+        const on = !panels.shader.classList.contains("is-open");
+        setOpen(panels.shader, on);
+        mark(buttons.shader, on, false);
+        if (on) startShader();
+        else stopShader();
+        log(on ? "Shader on" : "Shader off");
+        syncControls();
+      });
+
+      const micMarkup = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm-1 1.93V20H9v2h6v-2h-2v-3.07A7 7 0 0 0 19 11h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93z"/></svg>';
+      let listening = null;
+
+      function addSpeechButtons() {
+        document.querySelectorAll("textarea, input[type='text']").forEach((field) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "mic w3-btn w3-hover-text-light-green";
+          button.setAttribute("aria-label", "Speech");
+          button.setAttribute("aria-pressed", "false");
+          button.innerHTML = micMarkup;
+          if (field.tagName === "TEXTAREA") {
+            const wrap = document.createElement("div");
+            wrap.className = "field-mic";
+            field.parentNode.insertBefore(wrap, field);
+            wrap.appendChild(field);
+            wrap.appendChild(button);
+          } else {
+            const row = document.createElement("span");
+            row.className = "field-mic-row";
+            field.parentNode.insertBefore(row, field);
+            row.appendChild(field);
+            row.appendChild(button);
+          }
+          button.addEventListener("click", () => dictate(field, button));
+        });
+      }
+
+      function stopListening() {
+        if (!listening) return;
+        const current = listening;
+        listening = null;
+        current.button.classList.remove("is-on");
+        current.button.setAttribute("aria-pressed", "false");
+        try {
+          current.recognition.stop();
+        } catch (error) {
+          /* already stopped */
+        }
+      }
+
+      function dictate(field, button) {
+        if (listening && listening.button === button) {
+          stopListening();
+          log("Speech off");
+          return;
+        }
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) {
+          log("Speech input is unavailable");
+          return;
+        }
+        stopListening();
+        const recognition = new Speech();
+        recognition.lang = navigator.language || "en-US";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        const start = field.selectionStart == null ? field.value.length : field.selectionStart;
+        const end = field.selectionEnd == null ? field.value.length : field.selectionEnd;
+        const prefix = field.value.slice(0, start);
+        const suffix = field.value.slice(end);
+        recognition.onresult = (event) => {
+          let said = "";
+          for (let i = 0; i < event.results.length; i++) said += event.results[i][0].transcript;
+          if (prefix && said && !/\s$/.test(prefix) && !/^\s/.test(said)) said = " " + said;
+          field.value = prefix + said + suffix;
+          const caret = prefix.length + said.length;
+          if (field.setSelectionRange) field.setSelectionRange(caret, caret);
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        recognition.onstart = () => log("Listening");
+        recognition.onerror = (event) => {
+          if (listening && listening.recognition === recognition) stopListening();
+          if (event.error === "aborted" || event.error === "no-speech") return;
+          log(event.error === "not-allowed" ? "Speech input was blocked" : "Speech input is unavailable");
+        };
+        recognition.onend = () => {
+          if (listening && listening.recognition === recognition) stopListening();
+        };
+        listening = { recognition, button };
+        button.classList.add("is-on");
+        button.setAttribute("aria-pressed", "true");
+        field.focus();
+        try {
+          recognition.start();
+        } catch (error) {
+          stopListening();
+          log("Speech input is unavailable");
+        }
+      }
+
+      addSpeechButtons();
+
+      editor.addEventListener("input", () => {
+        if (selectedPiece) selectedPiece.text = editor.value;
+      });
+      editor.addEventListener("keydown", (event) => {
+        if (event.key !== "Tab") return;
+        event.preventDefault();
+        editor.setRangeText("  ", editor.selectionStart, editor.selectionEnd, "end");
+      });
+      document.addEventListener("keydown", (event) => {
+        if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
+        if (event.target && event.target.form && event.target.form.id === "new_piece_form") return;
+        event.preventDefault();
+        if (event.shiftKey) savePieceAs();
+        else savePiece();
+      });
+
+      $("editor_find").addEventListener("click", findInEditor);
+      $("editor_search").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          findInEditor();
+        }
+      });
+      $("editor_replace_btn").addEventListener("click", replaceInEditor);
+      $("editor_replace").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          replaceInEditor();
+        }
+      });
+
+      function findInEditor() {
+        const needle = $("editor_search").value;
+        if (!needle) {
+          log("Search text is empty");
+          return;
+        }
+        const hay = editor.value;
+        let at = hay.indexOf(needle, editor.selectionEnd);
+        if (at < 0) at = hay.indexOf(needle);
+        if (at < 0) {
+          log("No match");
+          return;
+        }
+        editor.focus();
+        editor.setSelectionRange(at, at + needle.length);
+        log("Match");
+      }
+
+      function replaceInEditor() {
+        const needle = $("editor_search").value;
+        const replacement = $("editor_replace").value;
+        if (!needle) {
+          log("Search text is empty");
+          return;
+        }
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        if (editor.value.slice(start, end) === needle) {
+          editor.setRangeText(replacement, start, end, "end");
+          log("Replaced");
+          return;
+        }
+        const at = editor.value.indexOf(needle);
+        if (at < 0) {
+          log("No match");
+          return;
+        }
+        editor.focus();
+        editor.setRangeText(replacement, at, at + needle.length, "end");
+        log("Replaced");
+      }
+
+      let shaderFrame = 0;
+      let shaderDraw = null;
+
+      function fitCanvas(canvas) {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
+        const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+          return true;
+        }
+        return false;
+      }
+
+      function startShader() {
+        if (shaderDraw) return;
+        shaderDraw = createShader(shaderCanvas) || createFallback(shaderCanvas);
+        const loop = (time) => {
+          if (!panels.shader.classList.contains("is-open")) {
+            shaderDraw = null;
+            return;
+          }
+          shaderDraw(time);
+          shaderFrame = requestAnimationFrame(loop);
+        };
+        shaderFrame = requestAnimationFrame(loop);
+      }
+
+      function stopShader() {
+        cancelAnimationFrame(shaderFrame);
+        shaderDraw = null;
+      }
+
+      function createShader(canvas) {
+        const gl = canvas.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: false });
+        if (!gl) return null;
+        let gpu = null;
+
+        function upload() {
+          const vertex = gl.createShader(gl.VERTEX_SHADER);
+          gl.shaderSource(vertex, "attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}");
+          gl.compileShader(vertex);
+          const fragment = gl.createShader(gl.FRAGMENT_SHADER);
+          gl.shaderSource(fragment, [
+            "precision mediump float;",
+            "uniform vec2 uResolution;",
+            "uniform float uTime;",
+            "void main(){",
+            "  vec2 uv=gl_FragCoord.xy/uResolution;",
+            "  float v=0.05+0.045*sin(uv.x*6.0+uTime*0.15)*cos(uv.y*4.0-uTime*0.11);",
+            "  gl_FragColor=vec4(v*0.35,v*0.5,v*0.7,1.0);",
+            "}"
+          ].join("\n"));
+          gl.compileShader(fragment);
+          if (!gl.getShaderParameter(vertex, gl.COMPILE_STATUS) || !gl.getShaderParameter(fragment, gl.COMPILE_STATUS)) {
+            return null;
+          }
+          const program = gl.createProgram();
+          gl.attachShader(program, vertex);
+          gl.attachShader(program, fragment);
+          gl.linkProgram(program);
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+          const buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+          const location = gl.getAttribLocation(program, "aPos");
+          gl.enableVertexAttribArray(location);
+          gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+          gl.useProgram(program);
+          return {
+            program,
+            uResolution: gl.getUniformLocation(program, "uResolution"),
+            uTime: gl.getUniformLocation(program, "uTime")
+          };
+        }
+
+        return (time) => {
+          /* Resizing the canvas resets the WebGL context, so the program is rebuilt after a size change. */
+          if (!gpu) {
+            fitCanvas(canvas);
+            gpu = upload();
+          } else if (fitCanvas(canvas)) {
+            gpu = upload();
+          }
+          if (!gpu) return;
+          gl.useProgram(gpu.program);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.uniform2f(gpu.uResolution, canvas.width, canvas.height);
+          gl.uniform1f(gpu.uTime, time * 0.001);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+      }
+
+      function createFallback(canvas) {
+        const context = canvas.getContext("2d");
+        return (time) => {
+          fitCanvas(canvas);
+          const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+          const shift = 0.5 + 0.5 * Math.sin(time * 0.00015);
+          gradient.addColorStop(0, "rgb(" + (8 + shift * 12) + "," + (14 + shift * 18) + "," + (24 + shift * 16) + ")");
+          gradient.addColorStop(1, "rgb(4,8,14)");
+          context.fillStyle = gradient;
+          context.fillRect(0, 0, canvas.width, canvas.height);
+        };
+      }
+
+      window.addEventListener("resize", syncInsets);
+      log("Ready");
+      startShader();
+      ensureTemplate().then((text) => {
+        const piece = rememberPiece({
+          title: "Sample",
+          version: FIRST_VERSION,
+          filename: "Sample.1.csd",
+          text: text,
+          handle: null
+        });
+        showPiece(piece, false);
+        log("Sample.1.csd");
+      }).catch(() => {
+        log("Sample could not be loaded");
+      });
+
+      function publishStrudel() {
+        const element = $("strudel");
+        if (!element) {
+          log("Strudel could not be loaded");
+          return;
+        }
+        globalThis.strudel = element;
+        const started = Date.now();
+        const watch = () => {
+          if (element.editor) {
+            globalThis.strudel = element;
+            log("Strudel");
+            return;
+          }
+          if (Date.now() - started > 15000) {
+            log("Strudel could not be loaded");
+            return;
+          }
+          setTimeout(watch, 50);
+        };
+        watch();
+      }
+
+      async function embedCsound() {
+        try {
+          const module = await import("https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js");
+          const Csound = module.Csound || module.default;
+          globalThis.csound = await Csound();
+          log("Csound");
+        } catch (error) {
+          log("Csound could not be loaded");
+        }
+      }
+
+      async function embedCsoundAC() {
+        try {
+          if (typeof createCsoundAC !== "function") throw new Error("missing");
+          const csoundac = await createCsoundAC();
+          globalThis.csoundac = csoundac;
+          globalThis.CsoundAC = csoundac;
+          log("CsoundAC");
+        } catch (error) {
+          log("CsoundAC could not be loaded");
+        }
+      }
+
+      publishStrudel();
+      embedCsound();
+      embedCsoundAC();
+    }());
+  </script>
+</body>
+</html>
