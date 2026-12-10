@@ -40,7 +40,7 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
   - Root directory
   - Open MIDI with: helper
   - Open soundfile with: helper
-  - **Apply** saves these fields in `localStorage`. Opening Settings shows the saved values.
+  - **Apply** replaces `settings.json` on the local filesystem. Loading the page reads that file.
 - **Runtime messages** (Csound and other; a windowshade pulling up).
 
 ## Status bar
@@ -61,7 +61,7 @@ Dependencies of cloud-7 should be obtained from CDNs or other online sources the
 ## Development milestones (proposed)
 
 1. **Shell UI (first milestone)** — One static HTML page (+ CSS modeled on cloud-5) with menu bar, overlay chrome (empty panels), and status bar. No Csound yet. Served locally or from GitHub Pages, the page works the same way on every platform.
-2. **Editor + filesystem** — Open/save `.csd` against a chosen root; piece list sidebar; New piece / New version / Delete; Settings (root) in `localStorage`.
+2. **Editor + filesystem** — Open/save `.csd` against a chosen root; piece list sidebar; New piece / New version / Delete; settings in `settings.json` on the local filesystem.
 3. **Csound 7 play** — `@csound/browser`: Play/Pause/Stop; runtime log; status time and levels.
 4. **MIDI** — Companion `.mid` from score notes; download required; optional in-page preview; the same “Open MIDI with” helper on every platform, whether the page is served locally or from GitHub Pages.
 5. **Prompt + AI** — Prompt overlay; API key in Settings/`localStorage`; apply model output into the `.csd` / prompt store.

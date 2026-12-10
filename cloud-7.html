@@ -557,12 +557,43 @@
       flex-direction: column;
     }
 
-    #strudel_overlay > div,
     #strudel_overlay strudel-editor {
+      flex: 0 0 0;
+      height: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #strudel_overlay > div {
+      flex: 1 1 auto;
+      align-self: stretch;
+      min-height: 0;
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      box-sizing: border-box;
+      padding: 0.9rem 1rem;
+      background: transparent !important;
+      color: var(--sand);
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace !important;
+      font-size: 13px !important;
+      line-height: 1.45;
+    }
+
+    #strudel_overlay .cm-editor {
       flex: 1 1 auto;
       min-height: 0;
       height: 100%;
       background: transparent !important;
+    }
+
+    #strudel_overlay .cm-scroller,
+    #strudel_overlay .cm-content {
+      font-size: 13px;
+      line-height: 1.45;
+      align-items: flex-start;
+      justify-content: flex-start;
     }
 
     .overlay-label {
@@ -1003,37 +1034,125 @@ note("c4 eb4 g4 c5").slow(2)
       buttons.strudel.addEventListener("click", () => showContent("strudel"));
       buttons.log.addEventListener("click", () => showContent("log"));
       buttons.about.addEventListener("click", () => showContent("about"));
-      const SETTINGS_KEY = "cloud-7-settings";
+      const SETTINGS_FILE = "settings.json";
+      let settingsHandle = null;
+      let settings = { root: "", midi: "", soundfile: "" };
 
-      function showSavedSettings() {
-        let saved = {};
-        try {
-          saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-        } catch (error) {
-          saved = {};
-        }
-        $("setting_root").value = saved.root || "";
-        $("setting_midi").value = saved.midi || "";
-        $("setting_soundfile").value = saved.soundfile || "";
+      function showSettings(data) {
+        settings = {
+          root: data && data.root || "",
+          midi: data && data.midi || "",
+          soundfile: data && data.soundfile || ""
+        };
+        $("setting_root").value = settings.root;
+        $("setting_midi").value = settings.midi;
+        $("setting_soundfile").value = settings.soundfile;
       }
 
-      function applySettings() {
-        const settings = {
+      function settingsDb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("cloud-7", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("files");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function storedSettingsHandle() {
+        const db = await settingsDb();
+        return new Promise((resolve, reject) => {
+          const request = db.transaction("files").objectStore("files").get("settings");
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function rememberSettingsHandle(handle) {
+        const db = await settingsDb();
+        return new Promise((resolve, reject) => {
+          const request = db.transaction("files", "readwrite").objectStore("files").put(handle, "settings");
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function readSettingsFile(handle) {
+        const file = await handle.getFile();
+        return JSON.parse(await file.text() || "{}");
+      }
+
+      async function loadSettings() {
+        try {
+          localStorage.removeItem("cloud-7-settings");
+        } catch (error) {
+          /* The file is the copy that is kept. */
+        }
+        try {
+          const handle = await storedSettingsHandle();
+          if (handle) {
+            settingsHandle = handle;
+            if (await handle.queryPermission({ mode: "read" }) === "granted") {
+              showSettings(await readSettingsFile(handle));
+              log("Settings");
+              return;
+            }
+          }
+        } catch (error) {
+          settingsHandle = null;
+        }
+        try {
+          const response = await fetch(SETTINGS_FILE, { cache: "no-store" });
+          if (!response.ok) throw new Error("missing");
+          showSettings(await response.json());
+          log("Settings");
+        } catch (error) {
+          showSettings({});
+        }
+      }
+
+      async function refreshSettings() {
+        if (!settingsHandle || !settingsHandle.queryPermission) return;
+        try {
+          let permission = await settingsHandle.queryPermission({ mode: "read" });
+          if (permission !== "granted" && settingsHandle.requestPermission) {
+            permission = await settingsHandle.requestPermission({ mode: "read" });
+          }
+          if (permission !== "granted") return;
+          showSettings(await readSettingsFile(settingsHandle));
+        } catch (error) {
+          /* Keep the settings already loaded. */
+        }
+      }
+
+      async function applySettings() {
+        const next = {
           root: $("setting_root").value,
           midi: $("setting_midi").value,
           soundfile: $("setting_soundfile").value
         };
+        const text = JSON.stringify(next, null, 2) + "\n";
         try {
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+          if (!settingsHandle) {
+            if (!window.showSaveFilePicker) throw new Error("unavailable");
+            settingsHandle = await window.showSaveFilePicker({
+              id: "cloud-7-settings",
+              suggestedName: SETTINGS_FILE,
+              types: [{ description: "Settings", accept: { "application/json": [".json"] } }]
+            });
+            await rememberSettingsHandle(settingsHandle);
+          }
+          await writeHandle(settingsHandle, text);
+          settings = next;
           log("Settings saved");
         } catch (error) {
+          if (error && error.name === "AbortError") return;
           log("Settings could not be saved");
         }
       }
 
-      buttons.settings.addEventListener("click", () => {
+      buttons.settings.addEventListener("click", async () => {
         const willOpen = !panels.settings.classList.contains("is-open");
-        if (willOpen) showSavedSettings();
+        if (willOpen) await refreshSettings();
         toggleOverlay("settings", "input");
       });
       $("settings_apply").addEventListener("click", applySettings);
@@ -1800,6 +1919,7 @@ note("c4 eb4 g4 c5").slow(2)
       }
 
       publishStrudel();
+      loadSettings();
       embedCsound();
       embedCsoundAC();
     }());
