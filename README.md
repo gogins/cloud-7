@@ -4,7 +4,7 @@ A static web app for algorithmic composition that integrates artificial intellig
 
 A **piece** is a Csound `.csd` file that embeds dependencies such as JavaScript, WebGL, AI prompts, and other assets for reproducible rendering to Web Audio, MIDI, or soundfile.
 
-Pieces are stored in the user’s local filesystem. There is one **root directory**, and each piece has its own subdirectory. The piece file is named `<title>.<version>.csd`. **New piece** asks for the title and starts at version 1. Later versions use the next number, and the highest number is the current version.
+Pieces are stored in the user’s local filesystem. There is one **root directory**, and each piece has its own subdirectory. The piece file is named `<title>.<version>.csd`. **New piece** asks for the title and starts at version 1. Later versions use the next number, and the highest number is the current version. Opening a `.csd` saves it into that root as a piece, starting at version 1.
 
 The same static page is served locally or from GitHub Pages, and it works the same way on every platform. Layout, menus, overlays, and editing do not change between desktop, smartphone, and similar devices. Text edit fields should accept voice input. Piece files are ordinary files, so any copy or sync tool can be used to work on the same piece from those platforms.
 

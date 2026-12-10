@@ -1058,19 +1058,19 @@ note("c4 eb4 g4 c5").slow(2)
         });
       }
 
-      async function storedSettingsHandle() {
+      async function storedHandle(key) {
         const db = await settingsDb();
         return new Promise((resolve, reject) => {
-          const request = db.transaction("files").objectStore("files").get("settings");
+          const request = db.transaction("files").objectStore("files").get(key);
           request.onsuccess = () => resolve(request.result || null);
           request.onerror = () => reject(request.error);
         });
       }
 
-      async function rememberSettingsHandle(handle) {
+      async function rememberHandle(key, handle) {
         const db = await settingsDb();
         return new Promise((resolve, reject) => {
-          const request = db.transaction("files", "readwrite").objectStore("files").put(handle, "settings");
+          const request = db.transaction("files", "readwrite").objectStore("files").put(handle, key);
           request.onsuccess = () => resolve();
           request.onerror = () => reject(request.error);
         });
@@ -1088,7 +1088,7 @@ note("c4 eb4 g4 c5").slow(2)
           /* The file is the copy that is kept. */
         }
         try {
-          const handle = await storedSettingsHandle();
+          const handle = await storedHandle("settings");
           if (handle) {
             settingsHandle = handle;
             if (await handle.queryPermission({ mode: "read" }) === "granted") {
@@ -1139,7 +1139,7 @@ note("c4 eb4 g4 c5").slow(2)
               suggestedName: SETTINGS_FILE,
               types: [{ description: "Settings", accept: { "application/json": [".json"] } }]
             });
-            await rememberSettingsHandle(settingsHandle);
+            await rememberHandle("settings", settingsHandle);
           }
           await writeHandle(settingsHandle, text);
           settings = next;
@@ -1167,6 +1167,7 @@ note("c4 eb4 g4 c5").slow(2)
 
       const pieces = [];
       const FIRST_VERSION = 1;
+      let rootHandle = null;
       const SAMPLE_URL = "pieces/Sample/Sample.1.csd";
       let selectedPiece = null;
       let templateText = "";
@@ -1326,18 +1327,66 @@ note("c4 eb4 g4 c5").slow(2)
         return true;
       }
 
-      async function openPieceFromFile(file, handle) {
+      function nextVersion(title) {
+        const versions = pieces.filter((piece) => piece.title === title).map((piece) => piece.version);
+        if (!versions.length) return FIRST_VERSION;
+        return Math.max.apply(null, versions) + 1;
+      }
+
+      async function loadRoot() {
+        try {
+          rootHandle = await storedHandle("root");
+        } catch (error) {
+          rootHandle = null;
+        }
+      }
+
+      async function ensurePiecesRoot() {
+        if (rootHandle && rootHandle.queryPermission) {
+          let permission = await rootHandle.queryPermission({ mode: "readwrite" });
+          if (permission !== "granted" && rootHandle.requestPermission) {
+            permission = await rootHandle.requestPermission({ mode: "readwrite" });
+          }
+          if (permission === "granted") return rootHandle;
+        }
+        if (!window.showDirectoryPicker) throw new Error("unavailable");
+        rootHandle = await window.showDirectoryPicker({ id: "cloud-7-pieces", mode: "readwrite" });
+        await rememberHandle("root", rootHandle);
+        return rootHandle;
+      }
+
+      async function saveIntoRoot(title, filename, text) {
+        const root = await ensurePiecesRoot();
+        const dir = await root.getDirectoryHandle(title, { create: true });
+        const handle = await dir.getFileHandle(filename, { create: true });
+        await writeHandle(handle, text);
+        return handle;
+      }
+
+      async function openPieceFromFile(file) {
         if (!confirmDiscard()) return;
-        adoptText(titleFromFilename(file.name), await file.text(), handle);
+        const text = await file.text();
+        const parsed = titleFromFilename(file.name);
+        const title = pieceTitle(parsed.title) || "Untitled";
+        const version = nextVersion(title);
+        const filename = pieceFilename(title, version);
+        const handle = await saveIntoRoot(title, filename, text);
+        adoptText({ title: title, version: version, filename: filename }, text, handle);
         if (!panels.pieces.classList.contains("is-open")) setPieces(true);
-        log("Opened " + file.name);
+        log(filename);
       }
 
       async function openPiece() {
         try {
+          const knownRoot = rootHandle;
+          const root = await ensurePiecesRoot();
+          if (root !== knownRoot) {
+            log(root.name);
+            return;
+          }
           if (window.showOpenFilePicker) {
             const [handle] = await window.showOpenFilePicker({ multiple: false, types: CSD_TYPE });
-            await openPieceFromFile(await handle.getFile(), handle);
+            await openPieceFromFile(await handle.getFile());
             return;
           }
         } catch (error) {
@@ -1415,7 +1464,12 @@ note("c4 eb4 g4 c5").slow(2)
       $("open_file").addEventListener("change", () => {
         const file = $("open_file").files && $("open_file").files[0];
         $("open_file").value = "";
-        if (file) openPieceFromFile(file, null);
+        if (file) {
+          openPieceFromFile(file).catch((error) => {
+            if (error && error.name === "AbortError") return;
+            log("Could not save the piece");
+          });
+        }
       });
       $("new_piece_title").addEventListener("input", showNewPieceFilename);
       $("new_piece_cancel").addEventListener("click", closeNewPiece);
@@ -1920,6 +1974,7 @@ note("c4 eb4 g4 c5").slow(2)
 
       publishStrudel();
       loadSettings();
+      loadRoot();
       embedCsound();
       embedCsoundAC();
     }());
