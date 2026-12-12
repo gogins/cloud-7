@@ -23,7 +23,6 @@
       --right-inset: 0px;
       --sidebar: min(20rem, 40vw);
       --shade: min(42vh, 22rem);
-      --log-shade: min(36vh, 18rem);
       --frame: 8px;
       --frame-line: rgba(255, 255, 200, 0.28);
     }
@@ -127,6 +126,17 @@
 
     .w3-btn:active {
       background-color: rgba(253, 245, 230, 0.32);
+    }
+
+    .w3-btn kbd {
+      margin-left: 0.4rem;
+      font-family: inherit;
+      font-size: 0.75em;
+      font-weight: inherit;
+      color: inherit;
+      opacity: 0.72;
+      background: none;
+      border: none;
     }
 
     .w3-hover-text-light-green:hover,
@@ -399,7 +409,6 @@
     #editor_overlay,
     #strudel_overlay,
     #score_overlay,
-    #log_overlay,
     #about_overlay {
       background: rgba(0, 0, 0, 0.5);
     }
@@ -411,13 +420,6 @@
       transform: translateY(-100%);
     }
 
-    .shade-up {
-      top: auto;
-      height: var(--log-shade);
-      border: none;
-      transform: translateY(100%);
-    }
-
     .shade.is-open {
       transform: translateY(0);
     }
@@ -426,8 +428,7 @@
       overflow: hidden;
     }
 
-    .shade textarea,
-    #editor_text {
+    .shade textarea {
       display: block;
       width: 100%;
       margin: 0;
@@ -452,21 +453,18 @@
       flex-direction: column;
     }
 
-    #prompt_text {
-      flex: 1 1 auto;
-      height: auto;
-      min-height: 0;
-    }
-
-    #editor_overlay {
+    #editor_overlay,
+    #log_overlay {
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      background: rgba(0, 0, 0, 0.5);
     }
 
     #prompt_overlay,
     #editor_overlay,
-    #strudel_overlay {
+    #strudel_overlay,
+    #log_overlay {
       box-sizing: border-box;
       margin: var(--frame);
       border: 1px solid var(--frame-line);
@@ -475,6 +473,7 @@
 
     #prompt_overlay.is-open,
     #editor_overlay.is-open,
+    #score_overlay.is-open,
     #strudel_overlay.is-open,
     #log_overlay.is-open,
     #about_overlay.is-open {
@@ -514,11 +513,47 @@
       border-color: rgba(0, 255, 128, 0.8);
     }
 
-    #editor_text {
+    #editor_text,
+    #prompt_text {
+      position: relative;
       flex: 1 1 auto;
+      width: auto;
       height: auto;
       min-height: 0;
-      overflow: auto;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .ace_editor {
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace !important;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--sand);
+      background: transparent;
+    }
+
+    .ace_scroller,
+    .ace_content,
+    .ace_gutter {
+      background: transparent !important;
+    }
+
+    .ace_gutter-cell,
+    .ace_placeholder {
+      color: var(--sand-dim);
+    }
+
+    .ace_cursor {
+      border-left-color: var(--light-green);
+    }
+
+    .ace_marker-layer .ace_selection {
+      background: rgba(139, 195, 74, 0.35);
+    }
+
+    .ace_active-line,
+    .ace_gutter-active-line {
+      background: rgba(253, 245, 230, 0.06);
     }
 
     .settings label {
@@ -548,8 +583,9 @@
     }
 
     #score_overlay {
-      color: var(--sand-dim);
-      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
 
     #strudel_overlay {
@@ -607,9 +643,12 @@
 
     #score_canvas {
       display: block;
+      flex: 1 1 auto;
       width: 100%;
-      height: calc(100% - 2.6rem);
+      height: 100%;
+      min-height: 0;
       background: transparent;
+      touch-action: none;
     }
 
     #controls_popup {
@@ -625,49 +664,34 @@
       display: none;
     }
 
-    #log_view {
-      height: 100%;
-      margin: 0;
-      padding: 0.8rem 1rem 0.8rem 1.2rem;
+    #controls_popup .dg.main {
+      max-height: min(70vh, 36rem);
       overflow: auto;
+    }
+
+    #display > [data-piece-element] {
+      position: absolute;
+      top: var(--top-inset, 0px);
+      right: 0;
+      bottom: var(--bottom-inset, 0px);
+      left: 0;
+      z-index: 2;
+      display: block;
+    }
+
+    #log_view {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+      margin: 0;
+      padding: 0.9rem 1rem;
+      overflow: auto;
+      box-sizing: border-box;
       font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
-      font-size: 11px;
+      font-size: 13px;
       line-height: 1.45;
       color: var(--log);
       white-space: pre-wrap;
-    }
-
-    .field-mic-row {
-      display: inline-flex;
-      align-items: center;
-      min-width: 0;
-    }
-
-    .settings .field-mic-row,
-    .name-dialog .field-mic-row {
-      display: flex;
-      width: 100%;
-    }
-
-    .settings .field-mic-row input,
-    .name-dialog .field-mic-row input {
-      flex: 1 1 auto;
-      width: auto;
-      min-width: 0;
-    }
-
-    .field-mic {
-      position: relative;
-      display: flex;
-      flex: 1 1 auto;
-      min-height: 0;
-    }
-
-    .field-mic textarea {
-      flex: 1 1 auto;
-      min-height: 0;
-      height: 100%;
-      padding-right: 2.8rem;
     }
 
     .mic {
@@ -675,12 +699,6 @@
       margin: 4px;
       padding: 4px 8px;
       line-height: 0;
-    }
-
-    .field-mic .mic {
-      position: absolute;
-      top: 4px;
-      right: 4px;
     }
 
     .mic svg {
@@ -731,8 +749,8 @@
     <canvas id="shader_canvas" class="cloud7-overlay is-open" aria-hidden="true"></canvas>
 
     <section id="score_overlay" class="cloud7-overlay" aria-labelledby="score_label" aria-hidden="true" inert tabindex="-1">
-      <h2 id="score_label" class="overlay-label">Score</h2>
-      <canvas id="score_canvas"></canvas>
+      <h2 id="score_label" class="visually-hidden">Score</h2>
+      <canvas id="score_canvas" aria-label="Piano roll"></canvas>
     </section>
   </div>
 
@@ -748,7 +766,7 @@
       </span>
     </div>
     <h2 id="editor_label" class="visually-hidden">Edit</h2>
-    <textarea id="editor_text" spellcheck="false" aria-label="Piece"></textarea>
+    <div id="editor_text" role="textbox" aria-multiline="true" aria-label="Piece"></div>
     <input id="open_file" class="visually-hidden" type="file" accept=".csd,text/plain">
   </section>
 
@@ -763,7 +781,7 @@ note("c4 eb4 g4 c5").slow(2)
   <section id="about_overlay" class="cloud7-overlay about" aria-labelledby="about_label" aria-hidden="true" inert tabindex="-1">
     <h1 id="about_label">cloud-7</h1>
     <p>A static page for algorithmic composition. Served locally or from GitHub Pages, this page works the same way on every platform.</p>
-    <p>A piece is a Csound <code>.csd</code> file. This shell is the menu bar, overlays, and status bar. Csound, MIDI, and the filesystem are not connected yet.</p>
+    <p>A piece is a Csound <code>.csd</code> file stored as <code>&lt;title&gt;/&lt;title&gt;.&lt;version&gt;.csd</code> in the pieces root from Settings. That directory defaults to <code>~/cloud-7</code>. Loading the page reads those files. Save writes the current one. New version adds the next number and keeps the earlier file.</p>
     <p><a href="README.md">Design notes</a></p>
   </section>
 
@@ -771,10 +789,10 @@ note("c4 eb4 g4 c5").slow(2)
     <div class="editor-menu w3-bar" role="toolbar" aria-label="Prompt">
       <button type="button" id="prompt_send" class="w3-btn w3-hover-text-light-green">Send</button>
     </div>
-    <textarea id="prompt_text" spellcheck="true" aria-label="Prompt" placeholder="Prompt"></textarea>
+    <div id="prompt_text" role="textbox" aria-multiline="true" aria-label="Prompt"></div>
   </section>
 
-  <section id="log_overlay" class="cloud7-overlay shade shade-up" aria-label="Log" aria-hidden="true" inert tabindex="-1">
+  <section id="log_overlay" class="cloud7-overlay" aria-label="Log" aria-hidden="true" inert tabindex="-1">
     <div id="log_view"></div>
   </section>
 
@@ -788,7 +806,7 @@ note("c4 eb4 g4 c5").slow(2)
   <aside id="settings_overlay" class="cloud7-overlay sidebar sidebar-right settings" aria-labelledby="settings_label" aria-hidden="true" inert>
     <div class="sidebar-body">
       <h2 id="settings_label">Settings</h2>
-      <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="Root directory"></label>
+      <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="~/cloud-7" value="~/cloud-7"></label>
       <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
       <button type="button" id="settings_apply" class="w3-btn w3-hover-text-light-green">Apply</button>
@@ -814,7 +832,6 @@ note("c4 eb4 g4 c5").slow(2)
         <li id="menu_item_render" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="render_menu">Render</li>
         <li id="menu_item_score" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="score_overlay">Score</li>
         <li id="menu_item_strudel" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="strudel_overlay">Strudel</li>
-        <li id="menu_item_shader" class="w3-btn w3-hover-text-light-green is-on" role="button" tabindex="0" aria-pressed="true">Shader</li>
         <li id="menu_item_log" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="log_overlay">Log</li>
         <li id="menu_item_fullscreen" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">Full screen</li>
         <li id="menu_item_settings" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="settings_overlay">Settings</li>
@@ -851,9 +868,13 @@ note("c4 eb4 g4 c5").slow(2)
     </div>
   </footer>
 
+  <script src="deps/ace/ace.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.min.js"></script>
   <script src="https://unpkg.com/@strudel/repl@1.4.0"></script>
   <script src="deps/CsoundAC.js"></script>
+  <script src="deps/PLSystem.js"></script>
+  <script src="deps/three/three.js"></script>
+  <script src="deps/three/TrackballControls.js"></script>
   <script>
     (function () {
       const $ = (id) => document.getElementById(id);
@@ -863,7 +884,76 @@ note("c4 eb4 g4 c5").slow(2)
       const statusMessage = $("status_message");
       const statusTime = $("status_time");
       const logView = $("log_view");
-      const editor = $("editor_text");
+      const ACE_BASE = "deps/ace";
+      let pieceEditor = null;
+      let promptEditor = null;
+
+      function createAce(id, mode, spell, placeholder) {
+        const ed = ace.edit(id, {
+          theme: "ace/theme/tomorrow_night",
+          mode: mode,
+          fontSize: "13px",
+          fontFamily: "ui-monospace, \"Cascadia Code\", \"Source Code Pro\", monospace",
+          showPrintMargin: false,
+          displayIndentGuides: false,
+          useWorker: false,
+          wrap: false,
+          behavioursEnabled: false,
+          highlightActiveLine: true,
+          showFoldWidgets: true,
+          tabSize: 2,
+          useSoftTabs: true,
+          placeholder: placeholder,
+          scrollPastEnd: 0
+        });
+        ed.setOption("mergeUndoDeltas", "always");
+        ed.renderer.setPadding(16);
+        ed.renderer.setScrollMargin(14, 14, 0, 0);
+        const input = ed.textInput && ed.textInput.getElement();
+        if (input) input.spellcheck = spell;
+        return ed;
+      }
+
+      function mountEditors() {
+        if (!window.ace) {
+          log("Editor could not be loaded");
+          return;
+        }
+        ace.config.set("basePath", ACE_BASE);
+        pieceEditor = createAce("editor_text", "ace/mode/csound_document", false, "");
+        promptEditor = createAce("prompt_text", "ace/mode/text", true, "Prompt");
+      }
+
+      function aceField(ed) {
+        const doc = () => ed.session.doc;
+        return {
+          get value() { return ed.getValue(); },
+          set value(text) { ed.session.setValue(text == null ? "" : String(text)); },
+          get selectionStart() { return doc().positionToIndex(ed.getSelectionRange().start); },
+          get selectionEnd() { return doc().positionToIndex(ed.getSelectionRange().end); },
+          setSelectionRange(start, end) {
+            ed.selection.setRange({
+              start: doc().indexToPosition(start),
+              end: doc().indexToPosition(end)
+            });
+          },
+          focus() { ed.focus(); },
+          dispatchEvent() {}
+        };
+      }
+
+      const editor = {
+        get value() { return pieceEditor ? pieceEditor.getValue() : ""; },
+        set value(text) {
+          if (!pieceEditor) return;
+          const next = text == null ? "" : String(text);
+          if (pieceEditor.getValue() === next) return;
+          pieceEditor.setValue(next, -1);
+        },
+        focus() { if (pieceEditor) pieceEditor.focus(); }
+      };
+
+      mountEditors();
 
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -889,7 +979,6 @@ note("c4 eb4 g4 c5").slow(2)
         render: $("menu_item_render"),
         score: $("menu_item_score"),
         strudel: $("menu_item_strudel"),
-        shader: $("menu_item_shader"),
         log: $("menu_item_log"),
         fullscreen: $("menu_item_fullscreen"),
         about: $("menu_item_about"),
@@ -968,6 +1057,15 @@ note("c4 eb4 g4 c5").slow(2)
         setOpen(panel, true);
         mark(buttons[name], true, true);
         focusOverlay(name, focusSelector);
+        if (name === "score") requestAnimationFrame(() => rollScene ? resizeRoll() : drawPianoRoll());
+        if (name === "editor" || name === "prompt") {
+          const ed = name === "editor" ? pieceEditor : promptEditor;
+          requestAnimationFrame(() => {
+            if (!ed) return;
+            ed.resize(true);
+            ed.focus();
+          });
+        }
       }
 
       function toggleOverlay(name, focusSelector) {
@@ -1024,23 +1122,25 @@ note("c4 eb4 g4 c5").slow(2)
 
       buttons.pieces.addEventListener("click", () => {
         const menuOpen = $("pieces_menu").getAttribute("aria-hidden") === "false";
-        setPieces(!menuOpen);
+        const opening = !menuOpen;
+        setPieces(opening);
+        if (opening) mergePiecesFromDisk();
       });
-      buttons.prompt.addEventListener("click", () => showContent("prompt", "textarea"));
+      buttons.prompt.addEventListener("click", () => showContent("prompt"));
       $("prompt_send").addEventListener("click", () => log("Send"));
-      buttons.editor.addEventListener("click", () => showContent("editor", "#editor_text"));
+      buttons.editor.addEventListener("click", () => showContent("editor"));
       buttons.render.addEventListener("click", () => setRenderMenu($("render_menu").getAttribute("aria-hidden") !== "false"));
       buttons.score.addEventListener("click", () => showContent("score"));
       buttons.strudel.addEventListener("click", () => showContent("strudel"));
       buttons.log.addEventListener("click", () => showContent("log"));
       buttons.about.addEventListener("click", () => showContent("about"));
       const SETTINGS_FILE = "settings.json";
-      let settingsHandle = null;
-      let settings = { root: "", midi: "", soundfile: "" };
+      const DEFAULT_ROOT = "~/cloud-7";
+      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "" };
 
       function showSettings(data) {
         settings = {
-          root: data && data.root || "",
+          root: (data && data.root || "").trim() || DEFAULT_ROOT,
           midi: data && data.midi || "",
           soundfile: data && data.soundfile || ""
         };
@@ -1049,56 +1149,11 @@ note("c4 eb4 g4 c5").slow(2)
         $("setting_soundfile").value = settings.soundfile;
       }
 
-      function settingsDb() {
-        return new Promise((resolve, reject) => {
-          const request = indexedDB.open("cloud-7", 1);
-          request.onupgradeneeded = () => request.result.createObjectStore("files");
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      }
-
-      async function storedHandle(key) {
-        const db = await settingsDb();
-        return new Promise((resolve, reject) => {
-          const request = db.transaction("files").objectStore("files").get(key);
-          request.onsuccess = () => resolve(request.result || null);
-          request.onerror = () => reject(request.error);
-        });
-      }
-
-      async function rememberHandle(key, handle) {
-        const db = await settingsDb();
-        return new Promise((resolve, reject) => {
-          const request = db.transaction("files", "readwrite").objectStore("files").put(handle, key);
-          request.onsuccess = () => resolve();
-          request.onerror = () => reject(request.error);
-        });
-      }
-
-      async function readSettingsFile(handle) {
-        const file = await handle.getFile();
-        return JSON.parse(await file.text() || "{}");
-      }
-
       async function loadSettings() {
         try {
           localStorage.removeItem("cloud-7-settings");
         } catch (error) {
           /* The file is the copy that is kept. */
-        }
-        try {
-          const handle = await storedHandle("settings");
-          if (handle) {
-            settingsHandle = handle;
-            if (await handle.queryPermission({ mode: "read" }) === "granted") {
-              showSettings(await readSettingsFile(handle));
-              log("Settings");
-              return;
-            }
-          }
-        } catch (error) {
-          settingsHandle = null;
         }
         try {
           const response = await fetch(SETTINGS_FILE, { cache: "no-store" });
@@ -1111,14 +1166,10 @@ note("c4 eb4 g4 c5").slow(2)
       }
 
       async function refreshSettings() {
-        if (!settingsHandle || !settingsHandle.queryPermission) return;
         try {
-          let permission = await settingsHandle.queryPermission({ mode: "read" });
-          if (permission !== "granted" && settingsHandle.requestPermission) {
-            permission = await settingsHandle.requestPermission({ mode: "read" });
-          }
-          if (permission !== "granted") return;
-          showSettings(await readSettingsFile(settingsHandle));
+          const response = await fetch(SETTINGS_FILE, { cache: "no-store" });
+          if (!response.ok) return;
+          showSettings(await response.json());
         } catch (error) {
           /* Keep the settings already loaded. */
         }
@@ -1126,26 +1177,22 @@ note("c4 eb4 g4 c5").slow(2)
 
       async function applySettings() {
         const next = {
-          root: $("setting_root").value,
+          root: $("setting_root").value.trim() || DEFAULT_ROOT,
           midi: $("setting_midi").value,
           soundfile: $("setting_soundfile").value
         };
+        $("setting_root").value = next.root;
         const text = JSON.stringify(next, null, 2) + "\n";
         try {
-          if (!settingsHandle) {
-            if (!window.showSaveFilePicker) throw new Error("unavailable");
-            settingsHandle = await window.showSaveFilePicker({
-              id: "cloud-7-settings",
-              suggestedName: SETTINGS_FILE,
-              types: [{ description: "Settings", accept: { "application/json": [".json"] } }]
-            });
-            await rememberHandle("settings", settingsHandle);
-          }
-          await writeHandle(settingsHandle, text);
+          const response = await fetch("/api/settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: text
+          });
+          if (!response.ok) throw new Error("unavailable");
           settings = next;
           log("Settings saved");
         } catch (error) {
-          if (error && error.name === "AbortError") return;
           log("Settings could not be saved");
         }
       }
@@ -1157,17 +1204,26 @@ note("c4 eb4 g4 c5").slow(2)
       });
       $("settings_apply").addEventListener("click", applySettings);
 
+      function clearLog() {
+        logView.replaceChildren();
+      }
+
       function log(message) {
-        const line = document.createElement("div");
-        line.textContent = message;
-        logView.appendChild(line);
+        const lines = String(message == null ? "" : message).split(/\r?\n/);
+        if (lines.length && lines[lines.length - 1] === "") lines.pop();
+        const kept = lines.filter((line) => line.length);
+        if (!kept.length) return;
+        for (const line of kept) {
+          const row = document.createElement("div");
+          row.textContent = line;
+          logView.appendChild(row);
+          statusMessage.textContent = line;
+        }
         logView.scrollTop = logView.scrollHeight;
-        statusMessage.textContent = message;
       }
 
       const pieces = [];
       const FIRST_VERSION = 1;
-      let rootHandle = null;
       const SAMPLE_URL = "pieces/Sample/Sample.1.csd";
       let selectedPiece = null;
       let templateText = "";
@@ -1199,7 +1255,7 @@ note("c4 eb4 g4 c5").slow(2)
       }
 
       function openEditor() {
-        showContent("editor", "#editor_text", true);
+        showContent("editor", null, true);
       }
 
       function showPiece(piece, reveal) {
@@ -1210,6 +1266,7 @@ note("c4 eb4 g4 c5").slow(2)
         savedText = editor.value;
         $("status_title").textContent = piece.title;
         if (reveal) openEditor();
+        syncFacilities(piece.text || "").catch(() => log("Piece facilities could not be loaded"));
       }
 
       function rememberPiece(piece) {
@@ -1308,59 +1365,143 @@ note("c4 eb4 g4 c5").slow(2)
         showPiece(piece, true);
       }
 
-      function createPiece(title) {
+      async function createPiece(title) {
         if (pieces.some((piece) => piece.title === title)) {
           log("A piece named " + title + " already exists");
           return false;
         }
         const filename = pieceFilename(title, FIRST_VERSION);
-        const piece = rememberPiece({
-          title: title,
-          version: FIRST_VERSION,
-          filename: filename,
-          text: templateText,
-          handle: null
-        });
-        if (!panels.pieces.classList.contains("is-open")) setPieces(true);
-        showPiece(piece, true);
-        log(filename);
-        return true;
-      }
-
-      function nextVersion(title) {
-        const versions = pieces.filter((piece) => piece.title === title).map((piece) => piece.version);
-        if (!versions.length) return FIRST_VERSION;
-        return Math.max.apply(null, versions) + 1;
-      }
-
-      async function loadRoot() {
         try {
-          rootHandle = await storedHandle("root");
+          await mergePiecesFromDisk();
+          if (pieces.some((piece) => piece.title === title) || await storedVersion(title) > 0) {
+            log("A piece named " + title + " already exists");
+            return false;
+          }
+          const handle = await saveIntoRoot(title, filename, templateText);
+          const piece = rememberPiece({
+            title: title,
+            version: FIRST_VERSION,
+            filename: filename,
+            text: templateText,
+            handle: handle
+          });
+          if (!panels.pieces.classList.contains("is-open")) setPieces(true);
+          showPiece(piece, true);
+          log(filename);
+          return true;
         } catch (error) {
-          rootHandle = null;
+          if (error && error.name === "AbortError") return false;
+          log("Could not save " + filename);
+          return false;
         }
       }
 
-      async function ensurePiecesRoot() {
-        if (rootHandle && rootHandle.queryPermission) {
-          let permission = await rootHandle.queryPermission({ mode: "readwrite" });
-          if (permission !== "granted" && rootHandle.requestPermission) {
-            permission = await rootHandle.requestPermission({ mode: "readwrite" });
-          }
-          if (permission === "granted") return rootHandle;
-        }
-        if (!window.showDirectoryPicker) throw new Error("unavailable");
-        rootHandle = await window.showDirectoryPicker({ id: "cloud-7-pieces", mode: "readwrite" });
-        await rememberHandle("root", rootHandle);
-        return rootHandle;
+      function piecesRoot() {
+        return (settings.root || "").trim() || DEFAULT_ROOT;
+      }
+
+      async function pieceFiles() {
+        const response = await fetch("/api/pieces", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ root: piecesRoot() })
+        });
+        if (!response.ok) throw new Error("unavailable");
+        const data = await response.json();
+        return data.files || [];
       }
 
       async function saveIntoRoot(title, filename, text) {
-        const root = await ensurePiecesRoot();
-        const dir = await root.getDirectoryHandle(title, { create: true });
-        const handle = await dir.getFileHandle(filename, { create: true });
-        await writeHandle(handle, text);
-        return handle;
+        const response = await fetch("/api/pieces/file", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            root: piecesRoot(),
+            title: title,
+            filename: filename,
+            text: text
+          })
+        });
+        if (!response.ok) throw new Error("unavailable");
+        return { stored: true };
+      }
+
+      function versionedName(name) {
+        const match = /^(.*)\.(\d+)\.csd$/i.exec(name);
+        if (!match) return null;
+        const title = pieceTitle(match[1]);
+        if (!title) return null;
+        return { title: title, version: Number(match[2]), filename: name };
+      }
+
+      async function filesInRoot() {
+        const found = new Map();
+        for (const file of await pieceFiles()) {
+          const info = versionedName(file.name);
+          if (!info) continue;
+          const prev = found.get(info.title);
+          if (!prev || info.version > prev.version) {
+            found.set(info.title, {
+              title: info.title,
+              version: info.version,
+              filename: info.filename,
+              text: file.text || "",
+              handle: { stored: true }
+            });
+          }
+        }
+        return Array.from(found.values()).sort((a, b) => a.title.localeCompare(b.title));
+      }
+
+      async function storedVersion(title) {
+        let max = 0;
+        for (const file of await pieceFiles()) {
+          const info = versionedName(file.name);
+          if (info && info.title === title && info.version > max) max = info.version;
+        }
+        return max;
+      }
+
+      async function nextVersion(title) {
+        const stored = await storedVersion(title);
+        const known = pieces.filter((piece) => piece.title === title).map((piece) => piece.version);
+        const highest = Math.max(stored, known.length ? Math.max.apply(null, known) : 0);
+        return highest + 1;
+      }
+
+      async function mergePiecesFromDisk() {
+        try {
+          const files = await filesInRoot();
+          for (const info of files) {
+            const text = info.text;
+            const existing = pieces.find((piece) => piece.title === info.title);
+            if (existing) {
+              if (existing === selectedPiece && dirty()) continue;
+              if (info.version < existing.version) continue;
+              existing.version = info.version;
+              existing.filename = info.filename;
+              existing.text = text;
+              existing.handle = info.handle;
+              existing.button.textContent = info.filename;
+              if (existing === selectedPiece) showPiece(existing, false);
+            } else {
+              rememberPiece({
+                title: info.title,
+                version: info.version,
+                filename: info.filename,
+                text: text,
+                handle: info.handle
+              });
+            }
+          }
+          if (!selectedPiece && pieces[0]) {
+            showPiece(pieces[0], false);
+            log(pieces[0].filename);
+          }
+          return true;
+        } catch (error) {
+          return false;
+        }
       }
 
       async function openPieceFromFile(file) {
@@ -1368,22 +1509,27 @@ note("c4 eb4 g4 c5").slow(2)
         const text = await file.text();
         const parsed = titleFromFilename(file.name);
         const title = pieceTitle(parsed.title) || "Untitled";
-        const version = nextVersion(title);
-        const filename = pieceFilename(title, version);
-        const handle = await saveIntoRoot(title, filename, text);
+        let handle = null;
+        let version = FIRST_VERSION;
+        let filename = pieceFilename(title, version);
+        try {
+          await mergePiecesFromDisk();
+          version = await nextVersion(title);
+          filename = pieceFilename(title, version);
+          handle = await saveIntoRoot(title, filename, text);
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          if (!error || error.message !== "unavailable") throw error;
+          version = await nextVersion(title);
+          filename = pieceFilename(title, version);
+        }
         adoptText({ title: title, version: version, filename: filename }, text, handle);
         if (!panels.pieces.classList.contains("is-open")) setPieces(true);
-        log(filename);
+        log(handle ? filename : "Could not save the piece");
       }
 
       async function openPiece() {
         try {
-          const knownRoot = rootHandle;
-          const root = await ensurePiecesRoot();
-          if (root !== knownRoot) {
-            log(root.name);
-            return;
-          }
           if (window.showOpenFilePicker) {
             const [handle] = await window.showOpenFilePicker({ multiple: false, types: CSD_TYPE });
             await openPieceFromFile(await handle.getFile());
@@ -1436,15 +1582,43 @@ note("c4 eb4 g4 c5").slow(2)
           log("No piece to save");
           return;
         }
-        selectedPiece.text = editor.value;
-        if (!selectedPiece.handle) {
-          await savePieceAs();
+        const text = editor.value;
+        selectedPiece.text = text;
+        try {
+          if (selectedPiece.handle && selectedPiece.handle.createWritable) await writeHandle(selectedPiece.handle, text);
+          else selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
+          savedText = text;
+          log("Saved " + selectedPiece.filename);
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          log("Could not save " + selectedPiece.filename);
+        }
+      }
+
+      async function newVersion() {
+        if (!selectedPiece) {
+          log("No piece");
           return;
         }
+        const title = selectedPiece.title;
+        const text = editor.value;
+        selectedPiece.text = text;
         try {
-          await writeHandle(selectedPiece.handle, selectedPiece.text);
-          savedText = selectedPiece.text;
-          log("Saved " + selectedPiece.filename);
+          const stored = await storedVersion(title);
+          if (!selectedPiece.handle && stored < selectedPiece.version) {
+            await saveIntoRoot(title, pieceFilename(title, selectedPiece.version), savedText);
+          }
+          const version = await nextVersion(title);
+          const filename = pieceFilename(title, version);
+          const handle = await saveIntoRoot(title, filename, text);
+          selectedPiece.version = version;
+          selectedPiece.filename = filename;
+          selectedPiece.text = text;
+          selectedPiece.handle = handle;
+          selectedPiece.button.textContent = filename;
+          savedText = text;
+          $("status_title").textContent = title;
+          log(filename);
         } catch (error) {
           if (error && error.name === "AbortError") return;
           log("Could not save " + selectedPiece.filename);
@@ -1494,9 +1668,11 @@ note("c4 eb4 g4 c5").slow(2)
           return;
         }
         if (!confirmDiscard()) return;
-        if (createPiece(title)) closeNewPiece();
+        if (await createPiece(title)) closeNewPiece();
       });
-      $("menu_item_new_version").addEventListener("click", () => log("New version"));
+      $("menu_item_new_version").addEventListener("click", () => {
+        newVersion();
+      });
       $("menu_item_delete_piece").addEventListener("click", () => log("Delete"));
       const display = $("display");
 
@@ -1537,7 +1713,6 @@ note("c4 eb4 g4 c5").slow(2)
         controlsGui = new dat.GUI({ autoPlace: false, width: 280 });
         controlsGui.add(controlsState, "shader").name("Shader").onChange((on) => {
           setOpen(panels.shader, on);
-          mark(buttons.shader, on, false);
           if (on) startShader();
           else stopShader();
           log(on ? "Shader on" : "Shader off");
@@ -1565,6 +1740,12 @@ note("c4 eb4 g4 c5").slow(2)
       let playing = false;
       let recording = false;
       let elapsed = 0;
+      let transport = "stopped";
+      let transportBusy = false;
+      let performanceToken = 0;
+      let clockBusy = false;
+      let outputContext = null;
+      let speakerGain = null;
       let startedAt = 0;
       let timer = 0;
 
@@ -1582,6 +1763,21 @@ note("c4 eb4 g4 c5").slow(2)
       }
 
       function tick() {
+        if (transport !== "stopped" && globalThis.csound) {
+          if (clockBusy) return;
+          clockBusy = true;
+          globalThis.csound.getScoreTime().then((seconds) => {
+            clockBusy = false;
+            if (transport === "stopped") return;
+            const time = Number(seconds);
+            statusTime.textContent = formatTime(time * 1000);
+            if (Number.isFinite(time)) rollTime = time;
+          }).catch(() => {
+            clockBusy = false;
+            statusTime.textContent = formatTime(shownMs());
+          });
+          return;
+        }
         statusTime.textContent = formatTime(shownMs());
       }
 
@@ -1599,9 +1795,815 @@ note("c4 eb4 g4 c5").slow(2)
         tick();
       }
 
+      function pieceForSpeakers(csd, rate) {
+        let text = csd.replace(/<CsOptions>([\s\S]*?)<\/CsOptions>/, (block, body) => {
+          let args = body.replace(/\bcsound\b/g, " ");
+          args = args.replace(/(^|\s)-o\s+\S+/g, " ");
+          args = args.replace(/(^|\s)-[WJAhfc8R3](?=\s|$)/g, " ");
+          args = args.replace(/\s+/g, " ").trim();
+          if (!/(^|\s)-odac\b/.test(" " + args)) args = (args + " -odac").trim();
+          return "<CsOptions>\n" + args + "\n</CsOptions>";
+        });
+        if (!/<CsOptions>/.test(text)) {
+          text = text.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n<CsOptions>\n-odac\n</CsOptions>");
+        }
+        if (!rate) return text;
+        let block = 1;
+        const ksmpsMatch = /^\s*ksmps\s*=\s*(\d+)/m.exec(text);
+        if (ksmpsMatch) block = Number(ksmpsMatch[1]);
+        if (rate % block !== 0) {
+          block = [100, 64, 50, 32, 25, 20, 16, 10, 8, 5, 4, 2, 1].find((size) => rate % size === 0) || 1;
+          if (/^\s*ksmps\s*=/m.test(text)) text = text.replace(/^(\s*ksmps\s*=\s*)\d+/m, "$1" + block);
+          else text = text.replace("<CsInstruments>", "<CsInstruments>\nksmps = " + block);
+        }
+        if (/^\s*sr\s*=/m.test(text)) text = text.replace(/^(\s*sr\s*=\s*)[\d.]+/m, "$1" + rate);
+        else text = text.replace("<CsInstruments>", "<CsInstruments>\nsr = " + rate);
+        if (/^\s*kr\s*=/m.test(text)) text = text.replace(/^(\s*kr\s*=\s*)[\d.]+/m, "$1" + (rate / block));
+        text = text.replace(/^\s*g[ki]_[A-Za-z0-9_]+\s+chnexport\s+"[^"]+"\s*,\s*\d+.*$/gm, "");
+        if (!/gi_cloud5_performance_mode\s+init/.test(text)) {
+          const values = controlNumbers();
+          const duration = values.gi_cloud5_duration != null ? values.gi_cloud5_duration : 2000000;
+          const fadeout = values.gi_cloud5_fadeout != null ? values.gi_cloud5_fadeout : 6;
+          const globals = [
+            "gi_cloud5_performance_mode init 1",
+            "gi_cloud5_duration init " + duration,
+            "gi_cloud5_fadeout init " + fadeout,
+            "gS_cloud5_soundfile_name init \"piece.wav\""
+          ].join("\n");
+          text = text.replace("<CsInstruments>", "<CsInstruments>\n" + globals + "\n");
+        }
+        if (/\bampmidid\b/.test(text) && !/\bopcode\s+ampmidid\b/.test(text)) {
+          const udo = "opcode ampmidid, i, ii\nivel, irange xin\nxout ampdbfs((ivel - 127) * irange / 127)\nendop\n";
+          text = text.replace("<CsInstruments>", "<CsInstruments>\n" + udo);
+        }
+        return text;
+      }
+
+      function openSpeakers() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!outputContext || outputContext.state === "closed") {
+          outputContext = new AudioContextClass();
+          speakerGain = null;
+        }
+        if (outputContext.resume) outputContext.resume();
+        return outputContext;
+      }
+
+      async function connectSpeakers(csound) {
+        const context = outputContext;
+        if (!context) return "missing";
+        if (context.resume) await context.resume();
+        const bound = await csound.getAudioContext();
+        if (bound && bound !== context) log("Csound is using a different audio context");
+        const node = await csound.getNode();
+        if (node && node.context === context) {
+          try { node.disconnect(); } catch (error) { /* The worklet had no output connection. */ }
+          if (!speakerGain || speakerGain.context !== context) {
+            speakerGain = context.createGain();
+            speakerGain.gain.value = 1;
+            speakerGain.connect(context.destination);
+          }
+          node.connect(speakerGain);
+        }
+        return context.state;
+      }
+
+      function onPerformanceEnded() {
+        if (transport === "stopped") return;
+        transport = "paused";
+        setPlaying(false);
+        transport = "stopped";
+        log("End of performance");
+      }
+
+      const scoreCanvas = $("score_canvas");
+      let rollNotes = [];
+      let rollTime = 0;
+      let rollScene = null;
+
+      function pchMidi(token) {
+        if (!/^\d+\.\d+$/.test(token)) return null;
+        const pch = Number(token);
+        const octave = Math.floor(pch + 1e-8);
+        if (octave < 1 || octave > 12) return null;
+        const cents = (pch - octave) * 100;
+        const step = Math.round(cents);
+        if (step < 0 || step > 11 || Math.abs(cents - step) > 0.05) return null;
+        return (octave - 3) * 12 + step;
+      }
+
+      function readPianoRoll(csd) {
+        const found = String(csd).match(/<CsScore>([\s\S]*?)<\/CsScore>/);
+        if (!found) return { notes: [], follows: true };
+        const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+        const notes = [];
+        const text = found[1].replace(/\/\*[\s\S]*?\*\//g, "");
+        for (const raw of text.split("\n")) {
+          const line = raw.replace(/;.*$/, "").replace(/\/\/.*$/, "").trim();
+          if (!line || line[0] !== "i") continue;
+          const rest = /^i[\d.]/.test(line) ? line.slice(1).trim() : line.replace(/^i\s+/, "");
+          const tokens = rest ? rest.split(/\s+/) : [];
+          const midi = tokens.length >= 4 ? pchMidi(tokens[3]) : null;
+          const plain = tokens.length >= 4 && tokens.every((token) => number.test(token));
+          const p1 = plain ? Number(tokens[0]) : NaN;
+          const p2 = plain ? Number(tokens[1]) : NaN;
+          const p3 = plain ? Number(tokens[2]) : NaN;
+          if (!plain || !(p1 > 0) || p2 < 0 || !(p3 > 0) || midi == null) return { notes: [], follows: false };
+          notes.push({ instr: Math.floor(p1), start: p2, dur: p3, midi });
+        }
+        return { notes, follows: true };
+      }
+
+      function rollBounds(notes) {
+        let keyMin = 60;
+        let keyMax = 72;
+        let end = 10;
+        notes.forEach((note) => {
+          keyMin = Math.min(keyMin, note.midi);
+          keyMax = Math.max(keyMax, note.midi);
+          end = Math.max(end, note.start + note.dur);
+        });
+        const key0 = Math.floor(keyMin / 12) * 12;
+        const key1 = Math.max(key0 + 12, Math.ceil((keyMax + 1) / 12) * 12);
+        return { time1: Math.max(10, Math.ceil(end / 10) * 10), key0, key1 };
+      }
+
+      function emptyRollScene(scene) {
+        while (scene.children.length) {
+          const child = scene.children[0];
+          scene.remove(child);
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) child.material.dispose();
+        }
+      }
+
+      function ensureRoll() {
+        if (rollScene) return rollScene;
+        if (!window.THREE || !THREE.TrackballControls) {
+          log("Piano roll could not be loaded");
+          return null;
+        }
+        const width = scoreCanvas.clientWidth;
+        const height = scoreCanvas.clientHeight;
+        if (width < 2 || height < 2) return null;
+        const renderer = new THREE.WebGLRenderer({ canvas: scoreCanvas, antialias: true, alpha: true });
+        renderer.setClearColor(0x000000, 0);
+        renderer.setPixelRatio(window.devicePixelRatio || 1);
+        renderer.setSize(width, height, false);
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, width / height, 1, 10000);
+        const controls = new THREE.TrackballControls(camera, scoreCanvas);
+        controls.rotateSpeed = 8;
+        controls.zoomSpeed = 8;
+        controls.panSpeed = 8;
+        controls.noZoom = false;
+        controls.noPan = false;
+        controls.staticMoving = true;
+        controls.dynamicDampingFactor = 0.3;
+        rollScene = { renderer, scene, camera, controls, cursor: null };
+        return rollScene;
+      }
+
+      function resizeRoll() {
+        if (!rollScene) return;
+        const width = scoreCanvas.clientWidth;
+        const height = scoreCanvas.clientHeight;
+        if (width < 2 || height < 2) return;
+        rollScene.renderer.setSize(width, height, false);
+        rollScene.camera.aspect = width / height;
+        rollScene.controls.handleResize();
+        rollScene.camera.updateProjectionMatrix();
+      }
+
+      function fitRoll() {
+        if (!rollScene) return;
+        const box = new THREE.Box3().setFromObject(rollScene.scene);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        if (size.x === 0) size.x = 1;
+        if (size.y === 0) size.y = 1;
+        if (size.z === 0) size.z = 1;
+        const margin = 1.1;
+        const halfWidth = size.x * margin / 2;
+        const halfHeight = size.y * margin / 2;
+        const halfDepth = size.z * margin / 2;
+        const camera = rollScene.camera;
+        const aspect = scoreCanvas.clientWidth / Math.max(1, scoreCanvas.clientHeight);
+        camera.aspect = aspect;
+        const vertical = camera.fov * Math.PI / 180;
+        const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
+        const distance = Math.max(halfHeight / Math.tan(vertical / 2), halfWidth / Math.tan(horizontal / 2));
+        camera.position.set(center.x, center.y, center.z + distance + halfDepth);
+        camera.lookAt(center);
+        rollScene.controls.target.copy(center);
+        camera.near = Math.max(0.1, distance / 100);
+        camera.far = Math.max(camera.near + 1, distance + halfDepth * 4);
+        rollScene.controls.target0.copy(rollScene.controls.target);
+        rollScene.controls.position0.copy(camera.position);
+        rollScene.controls.up0.copy(camera.up);
+        camera.updateProjectionMatrix();
+      }
+
+      function renderRoll() {
+        if (!rollScene) return;
+        if (rollScene.cursor) {
+          rollScene.cursor.position.x = rollTime;
+          rollScene.cursor.position.y = 60;
+          rollScene.cursor.position.z = 0.5;
+        }
+        rollScene.controls.update();
+        rollScene.camera.updateProjectionMatrix();
+        rollScene.renderer.render(rollScene.scene, rollScene.camera);
+      }
+
+      function drawPianoRoll() {
+        const view = ensureRoll();
+        if (!view) return;
+        emptyRollScene(view.scene);
+        view.cursor = null;
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1);
+        keyLight.position.set(1, 1, 1).normalize();
+        view.scene.add(keyLight);
+        view.scene.add(new THREE.AmbientLight(0x404040, 0.5));
+        if (!rollNotes.length) {
+          renderRoll();
+          return;
+        }
+        const instruments = [...new Set(rollNotes.map((note) => note.instr))].sort((a, b) => a - b);
+        const lowest = instruments[0];
+        const span = Math.max(1, instruments[instruments.length - 1] - lowest);
+        rollNotes.forEach((note) => {
+          const mesh = new THREE.Mesh(new THREE.BoxBufferGeometry(note.dur, 1, 1), new THREE.MeshLambertMaterial());
+          const hue = (note.instr - lowest) / span;
+          mesh.material.color.setHSL(hue, 1, 0.55);
+          mesh.material.opacity = 0.5;
+          mesh.material.transparent = true;
+          mesh.material.emissive = mesh.material.color;
+          mesh.material.emissiveIntensity = 2 / 3;
+          mesh.position.set(note.start + note.dur / 2, note.midi, note.instr - lowest);
+          view.scene.add(mesh);
+        });
+        const bounds = rollBounds(rollNotes);
+        const grid = new THREE.BoxBufferGeometry(10, 12, 1);
+        for (let time = 0; time <= bounds.time1 + 10; time += 10) {
+          for (let key = bounds.key0; key <= bounds.key1; key += 12) {
+            const material = new THREE.LineBasicMaterial();
+            const cell = new THREE.LineSegments(new THREE.EdgesGeometry(grid), material);
+            material.color.setRGB(0, 0.25, 0);
+            material.opacity = 0.25;
+            material.transparent = true;
+            cell.position.set(time + 5, key + 6, 0);
+            cell.scale.z = 0;
+            view.scene.add(cell);
+          }
+        }
+        grid.dispose();
+        const origin = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 10), new THREE.MeshLambertMaterial());
+        origin.material.color.setRGB(0, 255, 0);
+        origin.position.set(0, bounds.key0, 0);
+        view.scene.add(origin);
+        const cursor = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 10), new THREE.MeshLambertMaterial());
+        cursor.material.color.setRGB(255, 0, 0);
+        cursor.position.set(rollTime, 60, 0.5);
+        view.scene.add(cursor);
+        view.cursor = cursor;
+        fitRoll();
+        renderRoll();
+      }
+
+      function showPianoRoll(csd) {
+        const roll = readPianoRoll(csd);
+        rollNotes = roll.follows ? roll.notes : [];
+        rollTime = 0;
+        if (!roll.follows) log("Score is not a piano roll");
+        else if (roll.notes.length) log("Piano roll");
+        drawPianoRoll();
+      }
+
+      scoreCanvas.addEventListener("dblclick", () => {
+        if (!rollScene) return;
+        rollScene.controls.reset();
+        renderRoll();
+      });
+      new ResizeObserver(() => {
+        if (rollScene) resizeRoll();
+        else drawPianoRoll();
+      }).observe(scoreCanvas);
+      (function rollFrame() {
+        if (rollScene) {
+          const open = panels.score.classList.contains("is-open");
+          rollScene.controls.enabled = open;
+          if (open) renderRoll();
+        }
+        requestAnimationFrame(rollFrame);
+      })();
+
+      const KNOWN_META = new Set(["shader", "vertex", "before", "after", "controls", "strudel", "score", "about", "prompt", "element"]);
+      const aboutOverlay = $("about_overlay");
+      const defaultAbout = aboutOverlay.innerHTML;
+      let facilityQueue = Promise.resolve();
+      let facilityKey = "";
+      let pieceFragment = "";
+      let pieceVertex = "";
+      let pieceBeforeFn = null;
+      let pieceAfterFn = null;
+      let strudelActive = false;
+      let pieceElement = null;
+      let shaderGeneration = 0;
+
+      function csMetaMap(csd) {
+        const map = {};
+        const pattern = /<CsMeta\s+([A-Za-z0-9_-]+)\s*>([\s\S]*?)<\/CsMeta>/g;
+        let match;
+        while ((match = pattern.exec(String(csd)))) {
+          if (map[match[1]] == null) map[match[1]] = match[2].replace(/^\n/, "").replace(/\s+$/, "");
+        }
+        return map;
+      }
+
+      function controlNumbers() {
+        const values = {};
+        for (const [name, value] of Object.entries(controlsState)) {
+          if (name !== "shader" && typeof value === "number" && Number.isFinite(value)) values[name] = value;
+        }
+        return values;
+      }
+
+      function pieceHost() {
+        const values = controlNumbers();
+        return {
+          score: makeEventScore(),
+          control_parameters_addon: values,
+          log(message) { log(message); },
+          log_overlay: { log(message) { log(message); } },
+          csound_message_callback(message) { log(message); },
+          piano_roll_overlay: {
+            draw_csoundac_score() {},
+            show_score_time() {},
+            on_shown() {}
+          },
+          latest_score_time: 0,
+          total_duration: 0,
+          csound: globalThis.csound || null
+        };
+      }
+
+      function makeEventScore() {
+        const events = [];
+        return {
+          events,
+          clear() { events.length = 0; },
+          append(...args) { events.push(args); },
+          size() { return events.length; }
+        };
+      }
+
+      function eventsToScore(events) {
+        if (!events || !events.length) return "";
+        return events.map((event) => {
+          return "i " + [event[3], event[0], event[1], event[4], event[5]].join(" ");
+        }).join("\n");
+      }
+
+      function applyControlInits(csd, values) {
+        let inInstr = false;
+        return String(csd).split("\n").map((line) => {
+          const trimmed = line.trim();
+          if (/^instr\b/i.test(trimmed)) inInstr = true;
+          else if (/^endin\b/i.test(trimmed)) inInstr = false;
+          if (inInstr) return line;
+          const match = /^(\s*)(g[ki]_[A-Za-z0-9_]+)\s+init\s+.+$/.exec(line);
+          if (!match || values[match[2]] == null) return line;
+          return match[1] + match[2] + " init " + values[match[2]];
+        }).join("\n");
+      }
+
+      function replaceCsScore(csd, body) {
+        let score = String(body).replace(/^\s*<CsScore>/, "").replace(/<\/CsScore>\s*$/, "").trim();
+        if (!score) return csd;
+        if (!/(^|\n)\s*e\s*($|\n)/.test(score + "\n")) score += "\ne";
+        const block = "<CsScore>\n" + score + "\n</CsScore>";
+        if (/<CsScore>[\s\S]*?<\/CsScore>/.test(csd)) return csd.replace(/<CsScore>[\s\S]*?<\/CsScore>/, block);
+        return csd.replace("</CsoundSynthesizer>", block + "\n</CsoundSynthesizer>");
+      }
+
+      function scoreIsExecutable(body) {
+        const stripped = String(body || "")
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/^\s*\/\/.*$/gm, "")
+          .replace(/^\s*;.*$/gm, "")
+          .trim();
+        return /\bfunction\b|\bawait\b|\breturn\b/.test(stripped);
+      }
+
+      function csoundScoreText(result) {
+        if (result == null) return "";
+        if (typeof result === "string") return result.trim();
+        if (typeof result.getCsoundScore !== "function") return "";
+        const attempts = [
+          () => result.getCsoundScore(12, false),
+          () => result.getCsoundScore(12),
+          () => result.getCsoundScore()
+        ];
+        for (const attempt of attempts) {
+          try {
+            const text = attempt();
+            if (typeof text === "string" && text.trim()) return text.trim();
+          } catch (error) { /* The binding's arity differs between builds. */ }
+        }
+        return "";
+      }
+
+      async function runScoreTag(body) {
+        if (!scoreIsExecutable(body)) return "";
+        await embedCsoundAC();
+        const host = pieceHost();
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        try {
+          const runner = new AsyncFunction(
+            "host",
+            "const cloud5_piece = host; const dbg = function () {}; const alert = function (message) { host.log(String(message)); }; return await (" + body + ")();"
+          );
+          return csoundScoreText(await runner(host));
+        } catch (error) {
+          log("Score generator failed");
+          return "";
+        }
+      }
+
+      function parseControls(body) {
+        const rows = [];
+        for (const raw of String(body || "").split("\n")) {
+          const line = raw.trim();
+          if (!line || line[0] === "#") continue;
+          if (line.startsWith("folder ")) {
+            rows.push({ folder: line.slice(7).trim() });
+            continue;
+          }
+          const parts = line.split(/\s+/);
+          if (parts.length < 4) continue;
+          const step = parts.length > 4 ? Number(parts[4]) : null;
+          rows.push({
+            name: parts[0],
+            min: Number(parts[1]),
+            max: Number(parts[2]),
+            value: Number(parts[3]),
+            step: Number.isFinite(step) ? step : null
+          });
+        }
+        return rows;
+      }
+
+      function rebuildControls(body) {
+        if (controlsGui) {
+          try { controlsGui.destroy(); } catch (error) { /* The previous menu is already gone. */ }
+          controlsGui = null;
+        }
+        $("controls_popup").replaceChildren();
+        for (const key of Object.keys(controlsState)) {
+          if (key !== "shader") delete controlsState[key];
+        }
+        if (!setupControls()) return;
+        let pane = controlsGui;
+        let opened = false;
+        for (const row of parseControls(body)) {
+          if (!row.name) {
+            pane = controlsGui.addFolder(row.folder || "Controls");
+            if (opened) pane.close();
+            opened = true;
+            continue;
+          }
+          if (!Number.isFinite(row.min) || !Number.isFinite(row.max) || !Number.isFinite(row.value)) continue;
+          controlsState[row.name] = row.value;
+          const controller = row.step == null
+            ? pane.add(controlsState, row.name, row.min, row.max)
+            : pane.add(controlsState, row.name, row.min, row.max, row.step);
+          controller.name(row.name).onChange((value) => {
+            const number = Number(value);
+            controlsState[row.name] = number;
+            if (globalThis.csound && globalThis.csound.setControlChannel) {
+              globalThis.csound.setControlChannel(row.name, number);
+            }
+          });
+        }
+      }
+
+      function sendControls(csound) {
+        if (!csound || !csound.setControlChannel) return;
+        for (const [name, value] of Object.entries(controlNumbers())) {
+          csound.setControlChannel(name, value);
+        }
+      }
+
+      function compileHook(source) {
+        const body = String(source || "").trim();
+        if (!body) return null;
+        try {
+          const fn = new Function("return (" + body + ");")();
+          return typeof fn === "function" ? fn : null;
+        } catch (error) {
+          log("Shader hook did not compile");
+          return null;
+        }
+      }
+
+      function strudelEditor() {
+        const element = $("strudel");
+        return element && element.editor ? element.editor : null;
+      }
+
+      function strudelSource(code) {
+        const url = new URL("deps/csoundac/csoundac.mjs", document.baseURI).href;
+        let text = String(code).replace(
+          /import\(\s*(['"])(?:\.\.\/)+csoundac\.mjs\1\s*\)/g,
+          "import(" + JSON.stringify(url) + ")"
+        );
+        if (text.includes("csoundac.mjs") && !text.includes("globalThis.register")) {
+          text = [
+            "if (typeof register === \"function\") globalThis.register = register;",
+            "if (typeof logger === \"function\") globalThis.logger = logger;",
+            "if (typeof getAudioContext === \"function\") globalThis.getAudioContext = getAudioContext;",
+            text
+          ].join("\n");
+        }
+        return text;
+      }
+
+      function setStrudelCode(code) {
+        const element = $("strudel");
+        if (!element) return;
+        const apply = () => {
+          if (element.editor && typeof element.editor.setCode === "function") element.editor.setCode(code);
+        };
+        if (element.editor) apply();
+        else {
+          const started = Date.now();
+          const wait = () => {
+            if (element.editor) {
+              apply();
+              return;
+            }
+            if (Date.now() - started > 15000) return;
+            setTimeout(wait, 50);
+          };
+          wait();
+        }
+      }
+
+      function haltStrudel() {
+        const editor = strudelEditor();
+        if (editor && typeof editor.stop === "function") {
+          try { editor.stop(); } catch (error) { /* The pattern was not playing. */ }
+        }
+      }
+
+      async function startStrudelPattern() {
+        if (!strudelActive) return;
+        const editor = strudelEditor();
+        if (!editor || typeof editor.evaluate !== "function") {
+          log("Strudel could not play");
+          return;
+        }
+        globalThis.__csound__ = globalThis.csound || null;
+        globalThis.__csoundac__ = globalThis.csoundac || null;
+        if (typeof globalThis.logger !== "function") globalThis.logger = (message) => log(message);
+        if (typeof globalThis.getAudioContext !== "function") globalThis.getAudioContext = () => outputContext;
+        try {
+          await editor.evaluate(true);
+        } catch (error) {
+          log("Strudel could not play");
+        }
+      }
+
+      function pauseStrudel() {
+        const editor = strudelEditor();
+        const repl = editor && editor.repl;
+        if (strudelActive && repl && typeof repl.pause === "function") repl.pause();
+      }
+
+      function resumeStrudel() {
+        const editor = strudelEditor();
+        const repl = editor && editor.repl;
+        if (strudelActive && repl && typeof repl.start === "function") repl.start();
+      }
+
+      function ensureCloud5Host() {
+        if (globalThis.Cloud5Element) return;
+        globalThis.Cloud5Element = class Cloud5Element extends HTMLElement {
+          connectedCallback() {}
+          on_state_restored() {}
+          on_shown() {}
+          on_hidden() {}
+          on_stop() {}
+          on_clear() {}
+          on_generate() {}
+          on_play() {}
+        };
+        globalThis.cloud5_save_state_if_needed = function () { return Promise.resolve(); };
+        globalThis.cloud5_save_data = function () {};
+      }
+
+      const loadedScripts = new Set();
+
+      function loadScript(src) {
+        if (loadedScripts.has(src)) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.onload = () => {
+            loadedScripts.add(src);
+            resolve();
+          };
+          script.onerror = () => reject(new Error(src));
+          document.body.appendChild(script);
+        });
+      }
+
+      function clearPieceElement() {
+        const existing = $("display").querySelector("[data-piece-element]");
+        if (existing) existing.remove();
+        pieceElement = null;
+      }
+
+      async function mountElement(spec) {
+        const parts = String(spec || "").trim().split(/\s+/);
+        if (parts.length < 2) return;
+        const tagName = parts[0];
+        const src = parts.slice(1).join(" ");
+        ensureCloud5Host();
+        await loadScript(src);
+        const display = $("display");
+        const existing = display.querySelector("[data-piece-element]");
+        if (existing && existing.tagName.toLowerCase() === tagName) {
+          pieceElement = existing;
+          pieceElement.cloud5_piece = pieceHost();
+          return;
+        }
+        if (existing) existing.remove();
+        const element = document.createElement(tagName);
+        element.setAttribute("data-piece-element", "");
+        element.cloud5_piece = pieceHost();
+        display.appendChild(element);
+        pieceElement = element;
+      }
+
+      async function applyFacilities(meta) {
+        for (const name of Object.keys(meta)) {
+          if (!KNOWN_META.has(name)) log("Skipped CsMeta " + name);
+        }
+        pieceFragment = meta.shader || "";
+        pieceVertex = meta.vertex || "";
+        pieceBeforeFn = compileHook(meta.before || "");
+        pieceAfterFn = compileHook(meta.after || "");
+        shaderGeneration += 1;
+        rebuildControls(meta.controls || "");
+        aboutOverlay.innerHTML = meta.about ? meta.about : defaultAbout;
+        if (meta.prompt && promptEditor) promptEditor.setValue(meta.prompt, -1);
+        strudelActive = Boolean((meta.strudel || "").trim());
+        if (strudelActive) setStrudelCode(strudelSource(meta.strudel));
+        else haltStrudel();
+        if ((meta.element || "").trim()) await mountElement(meta.element);
+        else clearPieceElement();
+      }
+
+      function syncFacilities(text) {
+        const meta = csMetaMap(text);
+        const key = JSON.stringify(meta);
+        facilityQueue = facilityQueue.then(async () => {
+          if (key === facilityKey) return;
+          await applyFacilities(meta);
+          facilityKey = key;
+        }).catch(() => {
+          log("Piece facilities could not be loaded");
+        });
+        return facilityQueue;
+      }
+
+      async function generatedElementScore() {
+        if (!pieceElement || typeof pieceElement.on_generate !== "function") return "";
+        const host = pieceHost();
+        pieceElement.cloud5_piece = host;
+        try {
+          await pieceElement.on_generate();
+        } catch (error) {
+          log("Score generator failed");
+          return "";
+        }
+        return eventsToScore(host.score.events);
+      }
+
+      async function preparePerformanceScore(csd) {
+        await syncFacilities(csd);
+        let next = applyControlInits(csd, controlNumbers());
+        const meta = csMetaMap(csd);
+        const generated = await runScoreTag(meta.score || "");
+        if (generated.trim()) next = replaceCsScore(next, generated);
+        const live = await generatedElementScore();
+        if (live.trim()) next = replaceCsScore(next, live);
+        return next;
+      }
+
+      async function startPerformance() {
+        if (!selectedPiece) {
+          log("No piece");
+          return;
+        }
+        const token = ++performanceToken;
+        clearLog();
+        haltStrudel();
+        const prepared = await preparePerformanceScore(editor.value);
+        if (token !== performanceToken) return;
+        showPianoRoll(prepared);
+        showContent("log", null, true);
+        openSpeakers();
+        const csound = globalThis.csound || await embedCsound();
+        if (!csound || token !== performanceToken) {
+          if (!csound) log("Csound could not be loaded");
+          return;
+        }
+        if (transport !== "stopped") {
+          transport = "stopped";
+          try { await csound.stop(); } catch (error) { /* A new performance replaces this one. */ }
+        }
+        if (token !== performanceToken) return;
+        try { await csound.reset(); } catch (error) { /* The first performance has nothing to reset. */ }
+        await connectSpeakers(csound);
+        const csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate);
+        const compiled = await csound.compileCSD(csd);
+        if (token !== performanceToken) return;
+        if (compiled !== 0) {
+          log("Compile returned " + compiled);
+          return;
+        }
+        sendControls(csound);
+        const started = await csound.start();
+        if (token !== performanceToken) {
+          try { await csound.stop(); } catch (error) { /* Stop won the race. */ }
+          return;
+        }
+        if (started !== 0 && started != null) {
+          log("Csound could not play");
+          return;
+        }
+        elapsed = 0;
+        transport = "playing";
+        setPlaying(true);
+        const speakers = await connectSpeakers(csound);
+        if (speakers !== "running") log("Speakers are blocked");
+        await startStrudelPattern();
+        if (token !== performanceToken) {
+          haltStrudel();
+          return;
+        }
+        log("Playing " + selectedPiece.filename);
+      }
+
+      async function pausePerformance() {
+        if (transport !== "playing" || !globalThis.csound) return;
+        await globalThis.csound.pause();
+        pauseStrudel();
+        transport = "paused";
+        setPlaying(false);
+        log("Paused");
+      }
+
+      async function resumePerformance() {
+        if (transport !== "paused" || !globalThis.csound) return;
+        await connectSpeakers(globalThis.csound);
+        await globalThis.csound.resume();
+        resumeStrudel();
+        transport = "playing";
+        setPlaying(true);
+        log("Playing " + (selectedPiece ? selectedPiece.filename : ""));
+      }
+
+      async function stopPerformance() {
+        performanceToken++;
+        const active = transport !== "stopped";
+        transport = "stopped";
+        setPlaying(false);
+        elapsed = 0;
+        rollTime = 0;
+        recording = false;
+        mark(buttons.record, false, false);
+        haltStrudel();
+        if (active && globalThis.csound) {
+          try { await globalThis.csound.stop(); } catch (error) { /* The performance is already finished. */ }
+        }
+        tick();
+        log("Stopped");
+      }
+
       buttons.play.addEventListener("click", () => {
-        setPlaying(!playing);
-        log(playing ? "Playing" : "Paused");
+        openSpeakers();
+        if (transportBusy) return;
+        transportBusy = true;
+        const action = transport === "playing" ? pausePerformance : transport === "paused" ? resumePerformance : startPerformance;
+        action().catch(() => {
+          log("Csound could not play");
+        }).finally(() => {
+          transportBusy = false;
+        });
       });
 
       buttons.record.addEventListener("click", () => {
@@ -1618,51 +2620,11 @@ note("c4 eb4 g4 c5").slow(2)
       });
 
       $("menu_item_stop").addEventListener("click", () => {
-        setPlaying(false);
-        elapsed = 0;
-        recording = false;
-        mark(buttons.record, false, false);
-        tick();
-        log("Stopped");
-      });
-
-      buttons.shader.addEventListener("click", () => {
-        const on = !panels.shader.classList.contains("is-open");
-        setOpen(panels.shader, on);
-        mark(buttons.shader, on, false);
-        if (on) startShader();
-        else stopShader();
-        log(on ? "Shader on" : "Shader off");
-        syncControls();
+        stopPerformance();
       });
 
       const micMarkup = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm-1 1.93V20H9v2h6v-2h-2v-3.07A7 7 0 0 0 19 11h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93z"/></svg>';
       let listening = null;
-
-      function addSpeechButtons() {
-        document.querySelectorAll("textarea, input[type='text']").forEach((field) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "mic w3-btn w3-hover-text-light-green";
-          button.setAttribute("aria-label", "Speech");
-          button.setAttribute("aria-pressed", "false");
-          button.innerHTML = micMarkup;
-          if (field.tagName === "TEXTAREA") {
-            const wrap = document.createElement("div");
-            wrap.className = "field-mic";
-            field.parentNode.insertBefore(wrap, field);
-            wrap.appendChild(field);
-            wrap.appendChild(button);
-          } else {
-            const row = document.createElement("span");
-            row.className = "field-mic-row";
-            field.parentNode.insertBefore(row, field);
-            row.appendChild(field);
-            row.appendChild(button);
-          }
-          button.addEventListener("click", () => dictate(field, button));
-        });
-      }
 
       function stopListening() {
         if (!listening) return;
@@ -1727,22 +2689,119 @@ note("c4 eb4 g4 c5").slow(2)
         }
       }
 
-      addSpeechButtons();
+      function addEditorMic(panelName, ed) {
+        if (!ed) return;
+        const menu = panels[panelName].querySelector(".editor-menu");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mic w3-btn w3-hover-text-light-green";
+        button.setAttribute("aria-label", "Speech");
+        button.setAttribute("aria-pressed", "false");
+        button.innerHTML = micMarkup;
+        menu.appendChild(button);
+        button.addEventListener("click", () => dictate(aceField(ed), button));
+      }
 
-      editor.addEventListener("input", () => {
-        if (selectedPiece) selectedPiece.text = editor.value;
+      addEditorMic("editor", pieceEditor);
+      addEditorMic("prompt", promptEditor);
+
+      let pieceSync = 0;
+      if (pieceEditor) {
+        pieceEditor.session.on("change", () => {
+          clearTimeout(pieceSync);
+          pieceSync = setTimeout(() => {
+            if (selectedPiece) selectedPiece.text = editor.value;
+          }, 400);
+        });
+      }
+      new ResizeObserver(() => { if (pieceEditor) pieceEditor.resize(); }).observe(panels.editor);
+      new ResizeObserver(() => { if (promptEditor) promptEditor.resize(); }).observe(panels.prompt);
+
+      const macKeys = navigator.platform.startsWith("Mac") || navigator.userAgent.includes("Mac");
+      const menuShortcuts = [
+        { id: "menu_item_new", key: "mod+alt+n", typing: true },
+        { id: "menu_item_open", key: "mod+o", typing: true },
+        { id: "menu_item_save", key: "mod+s", typing: true },
+        { id: "menu_item_save_as", key: "mod+shift+s", typing: true },
+        { id: "menu_item_new_version", key: "mod+alt+v", typing: true },
+        { id: "menu_item_play", key: "space", typing: false },
+        { id: "menu_item_stop", key: "escape", typing: false },
+        { id: "menu_item_stop", key: "mod+period", typing: true },
+        { id: "menu_item_settings", key: "mod+comma", typing: true },
+        { id: "editor_find", key: "mod+f", typing: true, run: focusSearch },
+        { id: "editor_replace_btn", key: "mod+alt+f", typing: true, run: focusReplace }
+      ];
+
+      function shortcutName(key) {
+        if (key === " ") return "space";
+        if (key === "Escape") return "escape";
+        if (key === ".") return "period";
+        if (key === ",") return "comma";
+        return key.length === 1 ? key.toLowerCase() : key.toLowerCase();
+      }
+
+      function eventShortcut(event) {
+        const parts = [];
+        if (event.metaKey || event.ctrlKey) parts.push("mod");
+        if (event.altKey) parts.push("alt");
+        if (event.shiftKey) parts.push("shift");
+        parts.push(shortcutName(event.key));
+        return parts.join("+");
+      }
+
+      function shortcutLabel(spec) {
+        const names = { mod: macKeys ? "⌘" : "Ctrl", alt: macKeys ? "⌥" : "Alt", shift: macKeys ? "⇧" : "Shift", space: "Space", escape: "Esc", period: ".", comma: "," };
+        const parts = spec.split("+");
+        const key = parts.find((part) => !["mod", "alt", "shift"].includes(part));
+        const mods = (macKeys ? ["alt", "shift", "mod"] : ["mod", "alt", "shift"]).filter((part) => parts.includes(part));
+        return mods.concat(key).map((part) => names[part] || part.toUpperCase()).join(macKeys ? "" : "+");
+      }
+
+      function shortcutAria(spec) {
+        const names = { mod: macKeys ? "Meta" : "Control", alt: "Alt", shift: "Shift", space: "Space", escape: "Escape", period: ".", comma: "," };
+        return spec.split("+").map((part) => names[part] || part.toUpperCase()).join("+");
+      }
+
+      function typingTarget(event) {
+        const el = event.target;
+        return !!(el && el.closest && el.closest("input, textarea, select, [contenteditable='true'], .ace_editor"));
+      }
+
+      function focusSearch() {
+        showContent("editor", null, true);
+        $("editor_search").focus();
+      }
+
+      function focusReplace() {
+        showContent("editor", null, true);
+        $("editor_replace").focus();
+      }
+
+      const shortcutsByKey = new Map();
+      menuShortcuts.forEach((shortcut) => {
+        const list = shortcutsByKey.get(shortcut.key) || [];
+        list.push(shortcut);
+        shortcutsByKey.set(shortcut.key, list);
+        const el = $(shortcut.id);
+        if (!el || el.querySelector("kbd")) return;
+        const shown = menuShortcuts.filter((item) => item.id === shortcut.id).map((item) => item.key);
+        if (shown[0] !== shortcut.key) return;
+        const kbd = document.createElement("kbd");
+        kbd.textContent = shown.map(shortcutLabel).join(" · ");
+        el.setAttribute("aria-label", el.textContent.trim() + " " + kbd.textContent);
+        el.appendChild(kbd);
+        el.setAttribute("aria-keyshortcuts", shown.map(shortcutAria).join(" "));
       });
-      editor.addEventListener("keydown", (event) => {
-        if (event.key !== "Tab") return;
-        event.preventDefault();
-        editor.setRangeText("  ", editor.selectionStart, editor.selectionEnd, "end");
-      });
+
       document.addEventListener("keydown", (event) => {
-        if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
-        if (event.target && event.target.form && event.target.form.id === "new_piece_form") return;
+        if (event.defaultPrevented || event.repeat) return;
+        const matches = shortcutsByKey.get(eventShortcut(event));
+        if (!matches) return;
+        const shortcut = matches.find((item) => item.typing || !typingTarget(event));
+        if (!shortcut) return;
         event.preventDefault();
-        if (event.shiftKey) savePieceAs();
-        else savePiece();
+        if (shortcut.run) shortcut.run();
+        else $(shortcut.id).click();
       });
 
       $("editor_find").addEventListener("click", findInEditor);
@@ -1760,22 +2819,22 @@ note("c4 eb4 g4 c5").slow(2)
         }
       });
 
+      function findOptions() {
+        return { wrap: true, caseSensitive: true, backwards: false, wholeWord: false, regExp: false };
+      }
+
       function findInEditor() {
         const needle = $("editor_search").value;
         if (!needle) {
           log("Search text is empty");
           return;
         }
-        const hay = editor.value;
-        let at = hay.indexOf(needle, editor.selectionEnd);
-        if (at < 0) at = hay.indexOf(needle);
-        if (at < 0) {
-          log("No match");
+        if (!pieceEditor) {
+          log("Editor could not be loaded");
           return;
         }
-        editor.focus();
-        editor.setSelectionRange(at, at + needle.length);
-        log("Match");
+        pieceEditor.focus();
+        log(pieceEditor.find(needle, findOptions()) ? "Match" : "No match");
       }
 
       function replaceInEditor() {
@@ -1785,25 +2844,78 @@ note("c4 eb4 g4 c5").slow(2)
           log("Search text is empty");
           return;
         }
-        const start = editor.selectionStart;
-        const end = editor.selectionEnd;
-        if (editor.value.slice(start, end) === needle) {
-          editor.setRangeText(replacement, start, end, "end");
-          log("Replaced");
+        if (!pieceEditor) {
+          log("Editor could not be loaded");
           return;
         }
-        const at = editor.value.indexOf(needle);
-        if (at < 0) {
+        pieceEditor.focus();
+        if (pieceEditor.getSelectedText() !== needle && !pieceEditor.find(needle, findOptions())) {
           log("No match");
           return;
         }
-        editor.focus();
-        editor.setRangeText(replacement, at, at + needle.length, "end");
+        pieceEditor.replace(replacement);
         log("Replaced");
       }
 
       let shaderFrame = 0;
       let shaderDraw = null;
+      let shaderBuilt = -1;
+      let shaderError = "";
+      let analyserGain = null;
+      const shaderHost = {
+        gl: null,
+        canvas: shaderCanvas,
+        uniform_locations: {},
+        analyser: null,
+        frequency_domain_data: null,
+        time: 0,
+        frame: 0,
+        texture: null
+      };
+
+      const DEFAULT_VERTEX = [
+        "#version 300 es",
+        "in vec2 inPos;",
+        "void main() {",
+        "  gl_Position = vec4(inPos, 0.0, 1.0);",
+        "}"
+      ].join("\n");
+
+      const DEFAULT_FRAGMENT = [
+        "#version 300 es",
+        "precision mediump float;",
+        "uniform vec2 uResolution;",
+        "uniform float uTime;",
+        "out vec4 fragColor;",
+        "void main() {",
+        "  vec2 uv = gl_FragCoord.xy / uResolution;",
+        "  float v = 0.05 + 0.045 * sin(uv.x * 6.0 + uTime * 0.15) * cos(uv.y * 4.0 - uTime * 0.11);",
+        "  fragColor = vec4(v * 0.35, v * 0.5, v * 0.7, 1.0);",
+        "}"
+      ].join("\n");
+
+      function fragmentSource(source) {
+        const body = String(source || "").trim();
+        if (!body) return DEFAULT_FRAGMENT;
+        if (/#version\s+300/.test(body)) return body;
+        if (/void\s+mainImage\s*\(/.test(body)) {
+          return [
+            "#version 300 es",
+            "precision mediump float;",
+            "uniform vec3 iResolution;",
+            "uniform float iTime;",
+            "uniform float iTimeDelta;",
+            "uniform int iFrame;",
+            "uniform vec4 iMouse;",
+            "out vec4 fragColor;",
+            body,
+            "void main() {",
+            "  mainImage(fragColor, gl_FragCoord.xy);",
+            "}"
+          ].join("\n");
+        }
+        return body;
+      }
 
       function fitCanvas(canvas) {
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -1815,6 +2927,20 @@ note("c4 eb4 g4 c5").slow(2)
           return true;
         }
         return false;
+      }
+
+      function ensureAnalyser() {
+        if (!outputContext) return;
+        if (!shaderHost.analyser || shaderHost.analyser.context !== outputContext) {
+          shaderHost.analyser = outputContext.createAnalyser();
+          shaderHost.analyser.fftSize = 2048;
+          shaderHost.frequency_domain_data = new Uint8Array(shaderHost.analyser.frequencyBinCount);
+          analyserGain = null;
+        }
+        if (speakerGain && analyserGain !== speakerGain) {
+          try { speakerGain.connect(shaderHost.analyser); } catch (error) { /* The analyser is already connected. */ }
+          analyserGain = speakerGain;
+        }
       }
 
       function startShader() {
@@ -1836,63 +2962,122 @@ note("c4 eb4 g4 c5").slow(2)
         shaderDraw = null;
       }
 
-      function createShader(canvas) {
-        const gl = canvas.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: false });
-        if (!gl) return null;
-        let gpu = null;
+      function compileStage(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+        const info = (gl.getShaderInfoLog(shader) || "Shader did not compile").split("\n")[0];
+        gl.deleteShader(shader);
+        if (info !== shaderError) {
+          shaderError = info;
+          log(info || "Shader did not compile");
+        }
+        return null;
+      }
 
-        function upload() {
-          const vertex = gl.createShader(gl.VERTEX_SHADER);
-          gl.shaderSource(vertex, "attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}");
-          gl.compileShader(vertex);
-          const fragment = gl.createShader(gl.FRAGMENT_SHADER);
-          gl.shaderSource(fragment, [
-            "precision mediump float;",
-            "uniform vec2 uResolution;",
-            "uniform float uTime;",
-            "void main(){",
-            "  vec2 uv=gl_FragCoord.xy/uResolution;",
-            "  float v=0.05+0.045*sin(uv.x*6.0+uTime*0.15)*cos(uv.y*4.0-uTime*0.11);",
-            "  gl_FragColor=vec4(v*0.35,v*0.5,v*0.7,1.0);",
-            "}"
-          ].join("\n"));
-          gl.compileShader(fragment);
-          if (!gl.getShaderParameter(vertex, gl.COMPILE_STATUS) || !gl.getShaderParameter(fragment, gl.COMPILE_STATUS)) {
+      function createShader(canvas) {
+        const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: false });
+        if (!gl) return null;
+        shaderHost.gl = gl;
+        const vao = gl.createVertexArray();
+        const buffer = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        shaderHost.texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, shaderHost.texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        let program = null;
+
+        function link(vertexSource, fragmentCode) {
+          const vertex = compileStage(gl, gl.VERTEX_SHADER, vertexSource);
+          const fragment = vertex && compileStage(gl, gl.FRAGMENT_SHADER, fragmentCode);
+          if (!vertex || !fragment) return null;
+          const next = gl.createProgram();
+          gl.attachShader(next, vertex);
+          gl.attachShader(next, fragment);
+          gl.bindAttribLocation(next, 0, "inPos");
+          gl.linkProgram(next);
+          gl.deleteShader(vertex);
+          gl.deleteShader(fragment);
+          if (!gl.getProgramParameter(next, gl.LINK_STATUS)) {
+            const info = (gl.getProgramInfoLog(next) || "Shader did not link").split("\n")[0];
+            if (info !== shaderError) {
+              shaderError = info;
+              log(info || "Shader did not link");
+            }
+            gl.deleteProgram(next);
             return null;
           }
-          const program = gl.createProgram();
-          gl.attachShader(program, vertex);
-          gl.attachShader(program, fragment);
-          gl.linkProgram(program);
-          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-          const buffer = gl.createBuffer();
-          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-          const location = gl.getAttribLocation(program, "aPos");
-          gl.enableVertexAttribArray(location);
-          gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
-          gl.useProgram(program);
-          return {
-            program,
-            uResolution: gl.getUniformLocation(program, "uResolution"),
-            uTime: gl.getUniformLocation(program, "uTime")
-          };
+          shaderError = "";
+          gl.useProgram(next);
+          gl.bindVertexArray(vao);
+          const location = gl.getAttribLocation(next, "inPos");
+          if (location >= 0) {
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+          }
+          shaderHost.uniform_locations = {};
+          const count = gl.getProgramParameter(next, gl.ACTIVE_UNIFORMS);
+          let unit = 0;
+          for (let index = 0; index < count; index += 1) {
+            const info = gl.getActiveUniform(next, index);
+            const name = info.name.replace(/\[0\]$/, "");
+            const uniform = gl.getUniformLocation(next, info.name);
+            shaderHost.uniform_locations[name] = uniform;
+            if (info.type === gl.SAMPLER_2D && uniform && unit < 8) {
+              gl.activeTexture(gl.TEXTURE0 + unit);
+              gl.bindTexture(gl.TEXTURE_2D, shaderHost.texture);
+              gl.uniform1i(uniform, unit);
+              unit += 1;
+            }
+          }
+          return next;
+        }
+
+        function upload() {
+          const vertexSource = pieceVertex.trim() || DEFAULT_VERTEX;
+          const fragmentCode = fragmentSource(pieceFragment);
+          const next = link(vertexSource, fragmentCode) || (fragmentCode === DEFAULT_FRAGMENT ? null : link(DEFAULT_VERTEX, DEFAULT_FRAGMENT));
+          if (program && program !== next) gl.deleteProgram(program);
+          program = next;
+          shaderBuilt = shaderGeneration;
         }
 
         return (time) => {
-          /* Resizing the canvas resets the WebGL context, so the program is rebuilt after a size change. */
-          if (!gpu) {
-            fitCanvas(canvas);
-            gpu = upload();
-          } else if (fitCanvas(canvas)) {
-            gpu = upload();
-          }
-          if (!gpu) return;
-          gl.useProgram(gpu.program);
+          fitCanvas(canvas);
+          if (!program || shaderBuilt !== shaderGeneration) upload();
+          if (!program) return;
+          ensureAnalyser();
+          gl.useProgram(program);
+          gl.bindVertexArray(vao);
           gl.viewport(0, 0, canvas.width, canvas.height);
-          gl.uniform2f(gpu.uResolution, canvas.width, canvas.height);
-          gl.uniform1f(gpu.uTime, time * 0.001);
+          const seconds = time * 0.001;
+          const locations = shaderHost.uniform_locations;
+          if (locations.uResolution) gl.uniform2f(locations.uResolution, canvas.width, canvas.height);
+          if (locations.uTime) gl.uniform1f(locations.uTime, seconds);
+          if (locations.iResolution) gl.uniform3f(locations.iResolution, canvas.width, canvas.height, 1);
+          if (locations.iTime) gl.uniform1f(locations.iTime, seconds);
+          if (locations.iTimeDelta) gl.uniform1f(locations.iTimeDelta, Math.max(0, seconds - shaderHost.time));
+          if (locations.iFrame) gl.uniform1i(locations.iFrame, shaderHost.frame);
+          if (locations.iMouse) gl.uniform4f(locations.iMouse, 0, 0, 0, 0);
+          if (locations.iSampleRate) gl.uniform1f(locations.iSampleRate, outputContext ? outputContext.sampleRate : 48000);
+          if (locations.iDate) {
+            const now = new Date();
+            gl.uniform4f(locations.iDate, now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds());
+          }
+          shaderHost.time = seconds;
+          shaderHost.frame += 1;
+          if (pieceBeforeFn) {
+            try { pieceBeforeFn.call(shaderHost); } catch (error) { pieceBeforeFn = null; log("Shader hook failed"); }
+          }
           gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (pieceAfterFn) {
+            try { pieceAfterFn.call(shaderHost); } catch (error) { pieceAfterFn = null; log("Shader hook failed"); }
+          }
         };
       }
 
@@ -1912,18 +3097,29 @@ note("c4 eb4 g4 c5").slow(2)
       window.addEventListener("resize", syncInsets);
       log("Ready");
       startShader();
-      ensureTemplate().then((text) => {
-        const piece = rememberPiece({
-          title: "Sample",
-          version: FIRST_VERSION,
-          filename: "Sample.1.csd",
-          text: text,
-          handle: null
-        });
-        showPiece(piece, false);
-        log("Sample.1.csd");
+      async function loadSamplePiece() {
+        try {
+          const text = await ensureTemplate();
+          if (pieces.length) return;
+          const piece = rememberPiece({
+            title: "Sample",
+            version: FIRST_VERSION,
+            filename: "Sample.1.csd",
+            text: text,
+            handle: null
+          });
+          showPiece(piece, false);
+          log("Sample.1.csd");
+        } catch (error) {
+          log("Sample could not be loaded");
+        }
+      }
+
+      loadSettings().then(async () => {
+        const found = await mergePiecesFromDisk();
+        if (!found || !pieces.length) await loadSamplePiece();
       }).catch(() => {
-        log("Sample could not be loaded");
+        loadSamplePiece();
       });
 
       function publishStrudel() {
@@ -1949,15 +3145,35 @@ note("c4 eb4 g4 c5").slow(2)
         watch();
       }
 
-      async function embedCsound() {
-        try {
-          const module = await import("https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js");
-          const Csound = module.Csound || module.default;
-          globalThis.csound = await Csound();
-          log("Csound");
-        } catch (error) {
-          log("Csound could not be loaded");
-        }
+      let csoundLoading = null;
+
+      function embedCsound() {
+        if (globalThis.csound) return Promise.resolve(globalThis.csound);
+        if (csoundLoading) return csoundLoading;
+        csoundLoading = (async () => {
+          try {
+            const context = outputContext;
+            if (!context) {
+              csoundLoading = null;
+              return null;
+            }
+            const module = await import("https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js");
+            const Csound = module.Csound || module.default;
+            const csound = await Csound({ audioContext: context, autoConnect: true });
+            csound.on("message", (message) => log(message));
+            csound.on("realtimePerformanceEnded", () => onPerformanceEnded());
+            globalThis.csound = csound;
+            globalThis.__csound__ = csound;
+            log("Csound");
+            log("Web Audio " + context.sampleRate + " Hz");
+            return csound;
+          } catch (error) {
+            csoundLoading = null;
+            log("Csound could not be loaded");
+            return null;
+          }
+        })();
+        return csoundLoading;
       }
 
       async function embedCsoundAC() {
@@ -1966,6 +3182,7 @@ note("c4 eb4 g4 c5").slow(2)
           const csoundac = await createCsoundAC();
           globalThis.csoundac = csoundac;
           globalThis.CsoundAC = csoundac;
+          globalThis.__csoundac__ = csoundac;
           log("CsoundAC");
         } catch (error) {
           log("CsoundAC could not be loaded");
@@ -1973,9 +3190,6 @@ note("c4 eb4 g4 c5").slow(2)
       }
 
       publishStrudel();
-      loadSettings();
-      loadRoot();
-      embedCsound();
       embedCsoundAC();
     }());
   </script>
