@@ -15,10 +15,10 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
 | Item | Behavior |
 | --- | --- |
 | **Pieces** | Toggles the pieces list and a sub-menu: New, New version, Open, Save, Save as, Delete. The list has no title. Loading the page reads the current version of each piece in the root. Open saves the chosen `.csd` into that root. Save writes the current file. New version writes the next `<title>.<version>.csd` and keeps the earlier file. Delete records the action |
-| **Prompt** | Toggles the prompt overlay. Send records the action and does not call a model yet |
+| **Prompt** | Toggles the prompt overlay. Send writes the prompt into `<CsMeta prompt>` of the open piece and saves the next `.csd` version. Earlier versions stay as they are. Send does not call a model yet |
 | **Edit** | Toggles the text editor overlay |
 | **Render** | Toggles a sub-menu bar: Play/Pause, Record, MIDI, Stop. Play starts the selected piece in Csound, pauses it, and starts it again after it stops. The log is cleared when a performance starts, then lists Csound's runtime messages. Stop ends the performance and a later Play starts it from the beginning. Record and MIDI update the status line |
-| **Score** | Toggles the 3D piano roll. Just before Play, each `i` statement in `CsScore` is drawn when it is instrument, start, duration, and pch. Drag to orbit, the wheel zooms, and a cursor tracks the performance |
+| **Score** | Toggles the 3D piano roll. Just before Play, each `i` statement in `CsScore` is drawn when p4 is pch in every note, or a MIDI key in every note. Real-time notes are left off the roll. Drag to orbit, the wheel zooms, and a cursor tracks the performance |
 | **Strudel** | Toggles the Strudel overlay |
 | **Log** | Toggles runtime messages |
 | **Full screen** | Follows Log. Toggles full screen for the shader canvas and score display |
@@ -33,7 +33,7 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
 - **List of pieces** (left sidebar, folding out, no title). Pieces and Settings take their own width so Prompt, Edit, Score, Strudel, Log, and About stay fully visible beside them.
 - **Prompt** (text editor, windowshade pulling down, with Send).
 - **Text editor** and **Prompt** use Ace, the same editor as cloud-5, so large files stay responsive. Ace is the copy in `deps/ace/`. Each of those editors has a microphone button. Search and Replace sit to the left of their fields. Strudel, Prompt, Edit, and Log share one border and margin, and that border stays while the overlay is visible.
-- **Score** is a 3D piano roll on the overlay canvas, the same kind of view as cloud-5, drawn just before Play. Time is one axis, pitch another, and instrument the third. Drag orbits the score, the wheel zooms, and the right button pans. A cursor sits on middle C and tracks the performance. An `i` statement is a note when p1 is the instrument, p2 the start in seconds, p3 the duration in seconds, and p4 the pch (`8.00` is middle C). Any other `i` statement leaves the roll empty. Three.js and TrackballControls are the copies in `deps/three/`.
+- **Score** is a 3D piano roll on the overlay canvas, the same kind of view as cloud-5, drawn just before Play. Time is one axis, pitch another, and instrument the third. Drag orbits the score, the wheel zooms, and the right button pans. A cursor sits on middle C and tracks the performance. An `i` statement is a note when p1 is the instrument, p2 the start in seconds, and p3 the duration in seconds. Every note uses p4 as pch (`8.00` is middle C), or every note uses p4 as a MIDI key. The roll shows that score from the moment Play starts. Three.js and TrackballControls are the copies in `deps/three/`.
 - **Strudel**. The overlay holds a `strudel-editor`. Its code uses the same 13px monospace as the piece and prompt editors, and it starts at the top of the overlay. `strudel`, `csound`, and `CsoundAC` are properties of the page global scope. CsoundAC is loaded from `deps/` beside the page.
 - **Settings** (right sidebar, folding out):
   - Root directory

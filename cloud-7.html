@@ -202,12 +202,29 @@
     }
 
     .meter i {
+      position: relative;
       display: inline-block;
       width: 2.5rem;
       height: 0.35rem;
       margin-right: 0.35rem;
+      overflow: hidden;
       vertical-align: middle;
       background: rgba(139, 195, 74, 0.28);
+    }
+
+    .meter i::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: var(--level, 0%);
+      background: currentColor;
+    }
+
+    #test-canvas {
+      z-index: 2;
+      pointer-events: none;
     }
 
     /* Overlays. Transparent so the shader shows through. */
@@ -771,11 +788,7 @@
   </section>
 
   <section id="strudel_overlay" class="cloud7-overlay" aria-label="Strudel" aria-hidden="true" inert tabindex="-1">
-    <strudel-editor id="strudel">
-      <!--
-note("c4 eb4 g4 c5").slow(2)
-      -->
-    </strudel-editor>
+    <strudel-editor id="strudel" code=""></strudel-editor>
   </section>
 
   <section id="about_overlay" class="cloud7-overlay about" aria-labelledby="about_label" aria-hidden="true" inert tabindex="-1">
@@ -870,6 +883,23 @@ note("c4 eb4 g4 c5").slow(2)
 
   <script src="deps/ace/ace.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.min.js"></script>
+  <script>
+    (function () {
+      var Real = window.AudioContext || window.webkitAudioContext;
+      if (!Real || Real.__cloud7Shared) return;
+      var shared = null;
+      function SharedAudioContext() {
+        if (shared && shared.state !== "closed") return shared;
+        shared = new Real();
+        window.__cloud7Audio = shared;
+        return shared;
+      }
+      SharedAudioContext.prototype = Real.prototype;
+      SharedAudioContext.__cloud7Shared = true;
+      window.AudioContext = SharedAudioContext;
+      if (window.webkitAudioContext) window.webkitAudioContext = SharedAudioContext;
+    })();
+  </script>
   <script src="https://unpkg.com/@strudel/repl@1.4.0"></script>
   <script src="deps/CsoundAC.js"></script>
   <script src="deps/PLSystem.js"></script>
@@ -1127,7 +1157,9 @@ note("c4 eb4 g4 c5").slow(2)
         if (opening) mergePiecesFromDisk();
       });
       buttons.prompt.addEventListener("click", () => showContent("prompt"));
-      $("prompt_send").addEventListener("click", () => log("Send"));
+      $("prompt_send").addEventListener("click", () => {
+        applyPrompt().catch(() => log("Could not save the piece"));
+      });
       buttons.editor.addEventListener("click", () => showContent("editor"));
       buttons.render.addEventListener("click", () => setRenderMenu($("render_menu").getAttribute("aria-hidden") !== "false"));
       buttons.score.addEventListener("click", () => showContent("score"));
@@ -1595,14 +1627,39 @@ note("c4 eb4 g4 c5").slow(2)
         }
       }
 
-      async function newVersion() {
+      function upsertCsMeta(csd, name, body) {
+        const block = "<CsMeta " + name + ">\n" + String(body).replace(/\s+$/, "") + "\n</CsMeta>";
+        const pattern = new RegExp("<CsMeta\\s+" + name + "\\s*>[\\s\\S]*?</CsMeta>");
+        if (pattern.test(csd)) return csd.replace(pattern, block);
+        if (/<CsOptions>/.test(csd)) return csd.replace("<CsOptions>", block + "\n<CsOptions>");
+        if (/<CsoundSynthesizer>/.test(csd)) return csd.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n" + block);
+        return block + "\n" + csd;
+      }
+
+      async function applyPrompt() {
+        if (!selectedPiece) {
+          log("No piece");
+          return;
+        }
+        if (!promptEditor) {
+          log("Prompt could not be loaded");
+          return;
+        }
+        const prompt = promptEditor.getValue().trim();
+        if (!prompt) {
+          log("Prompt is empty");
+          return;
+        }
+        await newVersion(upsertCsMeta(editor.value, "prompt", prompt));
+      }
+
+      async function newVersion(nextText) {
         if (!selectedPiece) {
           log("No piece");
           return;
         }
         const title = selectedPiece.title;
-        const text = editor.value;
-        selectedPiece.text = text;
+        const text = nextText == null ? editor.value : nextText;
         try {
           const stored = await storedVersion(title);
           if (!selectedPiece.handle && stored < selectedPiece.version) {
@@ -1616,8 +1673,10 @@ note("c4 eb4 g4 c5").slow(2)
           selectedPiece.text = text;
           selectedPiece.handle = handle;
           selectedPiece.button.textContent = filename;
-          savedText = text;
+          editor.value = text;
+          savedText = editor.value;
           $("status_title").textContent = title;
+          if (nextText != null) await syncFacilities(text);
           log(filename);
         } catch (error) {
           if (error && error.name === "AbortError") return;
@@ -1762,7 +1821,63 @@ note("c4 eb4 g4 c5").slow(2)
         return playing ? elapsed + (performance.now() - startedAt) : elapsed;
       }
 
+      const meterLeftEl = $("status_level_left");
+      const meterRightEl = $("status_level_right");
+      let meterSplitter = null;
+      let meterAnalyserLeft = null;
+      let meterAnalyserRight = null;
+      let meterSamples = null;
+
+      function attachMeters() {
+        if (!outputContext || !speakerGain) return;
+        if (meterSplitter && meterSplitter.context === outputContext) return;
+        meterSplitter = outputContext.createChannelSplitter(2);
+        meterAnalyserLeft = outputContext.createAnalyser();
+        meterAnalyserRight = outputContext.createAnalyser();
+        meterAnalyserLeft.fftSize = 1024;
+        meterAnalyserRight.fftSize = 1024;
+        speakerGain.connect(meterSplitter);
+        meterSplitter.connect(meterAnalyserLeft, 0);
+        meterSplitter.connect(meterAnalyserRight, 1);
+        meterSamples = new Float32Array(meterAnalyserLeft.fftSize);
+      }
+
+      function levelDb(analyser) {
+        if (!analyser || !meterSamples) return -100;
+        analyser.getFloatTimeDomainData(meterSamples);
+        let sum = 0;
+        for (let i = 0; i < meterSamples.length; i++) sum += meterSamples[i] * meterSamples[i];
+        const rms = Math.sqrt(sum / meterSamples.length);
+        if (!(rms > 1e-5)) return -100;
+        return Math.max(-100, 20 * Math.log10(rms));
+      }
+
+      function paintMeter(element, label, db) {
+        if (!element) return;
+        const bar = element.querySelector("i");
+        const amount = db <= -48 ? 0 : Math.min(1, (db + 48) / 48);
+        if (bar) bar.style.setProperty("--level", (amount * 100).toFixed(1) + "%");
+        element.style.color = db > 0 ? "#ff1744" : db > -12 ? "#ff9800" : "";
+        const text = element.lastChild;
+        if (text) {
+          const shown = Math.max(-100, db);
+          const sign = shown >= 0 ? "+" : "−";
+          text.textContent = label + " " + sign + Math.abs(shown).toFixed(1);
+        }
+      }
+
+      function updateMeters() {
+        if (transport !== "playing" || !meterAnalyserLeft) {
+          paintMeter(meterLeftEl, "L", -100);
+          paintMeter(meterRightEl, "R", -100);
+          return;
+        }
+        paintMeter(meterLeftEl, "L", levelDb(meterAnalyserLeft));
+        paintMeter(meterRightEl, "R", levelDb(meterAnalyserRight));
+      }
+
       function tick() {
+        updateMeters();
         if (transport !== "stopped" && globalThis.csound) {
           if (clockBusy) return;
           clockBusy = true;
@@ -1836,6 +1951,11 @@ note("c4 eb4 g4 c5").slow(2)
           const udo = "opcode ampmidid, i, ii\nivel, irange xin\nxout ampdbfs((ivel - 127) * irange / 127)\nendop\n";
           text = text.replace("<CsInstruments>", "<CsInstruments>\n" + udo);
         }
+        if ((pieceSamples || strudelText.trim()) && !/(^|\n)\s*f\s+0\s+\d/.test(text)) {
+          const hold = "f 0 2000000";
+          if (/<CsScore>/.test(text)) text = text.replace("<CsScore>", "<CsScore>\n" + hold);
+          else text = text.replace("</CsoundSynthesizer>", "<CsScore>\n" + hold + "\n</CsScore>\n</CsoundSynthesizer>");
+        }
         return text;
       }
 
@@ -1846,6 +1966,8 @@ note("c4 eb4 g4 c5").slow(2)
           speakerGain = null;
         }
         if (outputContext.resume) outputContext.resume();
+        globalThis.audioContext = outputContext;
+        globalThis.getAudioNow = function () { return outputContext.currentTime; };
         return outputContext;
       }
 
@@ -1865,6 +1987,7 @@ note("c4 eb4 g4 c5").slow(2)
           }
           node.connect(speakerGain);
         }
+        attachMeters();
         return context.state;
       }
 
@@ -1892,26 +2015,42 @@ note("c4 eb4 g4 c5").slow(2)
         return (octave - 3) * 12 + step;
       }
 
+      function midiKey(token) {
+        if (!/^[+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) return null;
+        const value = Number(token);
+        if (value < 0 || value > 127) return null;
+        return Math.round(value);
+      }
+
       function readPianoRoll(csd) {
         const found = String(csd).match(/<CsScore>([\s\S]*?)<\/CsScore>/);
         if (!found) return { notes: [], follows: true };
         const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-        const notes = [];
+        const rows = [];
         const text = found[1].replace(/\/\*[\s\S]*?\*\//g, "");
         for (const raw of text.split("\n")) {
           const line = raw.replace(/;.*$/, "").replace(/\/\/.*$/, "").trim();
           if (!line || line[0] !== "i") continue;
           const rest = /^i[\d.]/.test(line) ? line.slice(1).trim() : line.replace(/^i\s+/, "");
           const tokens = rest ? rest.split(/\s+/) : [];
-          const midi = tokens.length >= 4 ? pchMidi(tokens[3]) : null;
           const plain = tokens.length >= 4 && tokens.every((token) => number.test(token));
           const p1 = plain ? Number(tokens[0]) : NaN;
           const p2 = plain ? Number(tokens[1]) : NaN;
           const p3 = plain ? Number(tokens[2]) : NaN;
-          if (!plain || !(p1 > 0) || p2 < 0 || !(p3 > 0) || midi == null) return { notes: [], follows: false };
-          notes.push({ instr: Math.floor(p1), start: p2, dur: p3, midi });
+          if (!plain || !(p1 > 0) || p2 < 0 || !(p3 > 0)) return { notes: [], follows: false };
+          rows.push({ instr: Math.floor(p1), start: p2, dur: p3, tokens });
         }
-        return { notes, follows: true };
+        if (!rows.length) return { notes: [], follows: true };
+        const pch = rows.map((row) => pchMidi(row.tokens[3]));
+        if (pch.every((key) => key != null)) {
+          return { notes: rows.map((row, index) => ({ instr: row.instr, start: row.start, dur: row.dur, midi: pch[index] })), follows: true };
+        }
+        const midi = rows.map((row) => midiKey(row.tokens[3]));
+        const pitchLater = rows.some((row) => row.tokens.length >= 5 && pchMidi(row.tokens[4]) != null);
+        if (!pitchLater && midi.every((key) => key != null)) {
+          return { notes: rows.map((row, index) => ({ instr: row.instr, start: row.start, dur: row.dur, midi: midi[index] })), follows: true };
+        }
+        return { notes: [], follows: false };
       }
 
       function rollBounds(notes) {
@@ -2098,7 +2237,7 @@ note("c4 eb4 g4 c5").slow(2)
         requestAnimationFrame(rollFrame);
       })();
 
-      const KNOWN_META = new Set(["shader", "vertex", "before", "after", "controls", "strudel", "score", "about", "prompt", "element"]);
+      const KNOWN_META = new Set(["shader", "vertex", "before", "after", "controls", "strudel", "score", "about", "prompt", "element", "sample"]);
       const aboutOverlay = $("about_overlay");
       const defaultAbout = aboutOverlay.innerHTML;
       let facilityQueue = Promise.resolve();
@@ -2108,8 +2247,11 @@ note("c4 eb4 g4 c5").slow(2)
       let pieceBeforeFn = null;
       let pieceAfterFn = null;
       let strudelActive = false;
+      let strudelText = "";
       let pieceElement = null;
+      let pieceSamples = false;
       let shaderGeneration = 0;
+      let pixelSampler = null;
 
       function csMetaMap(csd) {
         const map = {};
@@ -2312,17 +2454,41 @@ note("c4 eb4 g4 c5").slow(2)
         return element && element.editor ? element.editor : null;
       }
 
+      function markStrudelNotes() {
+        if (typeof note !== "function" || note.__cloud7Midi) return;
+        const mark = (hap) => {
+          const current = hap && hap.value && hap.value.note;
+          if (typeof current === "number" && hap.context && hap.context.type == null) {
+            try { hap.context.type = "midi"; } catch (error) { /* The context type is fixed. */ }
+          }
+          return hap;
+        };
+        const wrap = (original) => function () {
+          const pattern = original.apply(this, arguments);
+          return pattern && typeof pattern.withHap === "function" ? pattern.withHap(mark) : pattern;
+        };
+        const wrapped = wrap(note);
+        wrapped.__cloud7Midi = true;
+        globalThis.note = wrapped;
+        const sample = note(60);
+        const proto = sample && Object.getPrototypeOf(sample);
+        if (proto && typeof proto.note === "function" && !proto.note.__cloud7Midi) {
+          proto.note = wrap(proto.note);
+          proto.note.__cloud7Midi = true;
+        }
+      }
+
       function strudelSource(code) {
         const url = new URL("deps/csoundac/csoundac.mjs", document.baseURI).href;
         let text = String(code).replace(
           /import\(\s*(['"])(?:\.\.\/)+csoundac\.mjs\1\s*\)/g,
-          "import(" + JSON.stringify(url) + ")"
+          "import('" + url + "')"
         );
         if (text.includes("csoundac.mjs") && !text.includes("globalThis.register")) {
           text = [
-            "if (typeof register === \"function\") globalThis.register = register;",
-            "if (typeof logger === \"function\") globalThis.logger = logger;",
-            "if (typeof getAudioContext === \"function\") globalThis.getAudioContext = getAudioContext;",
+            "if (typeof register === 'function') globalThis.register = register;",
+            "if (typeof logger === 'function') globalThis.logger = logger;",
+            "if (typeof getAudioContext === 'function') globalThis.getAudioContext = getAudioContext;",
             text
           ].join("\n");
         }
@@ -2350,28 +2516,41 @@ note("c4 eb4 g4 c5").slow(2)
         }
       }
 
+      function syncStrudelRoll(code) {
+        const canvas = document.getElementById("test-canvas");
+        if (!canvas) return;
+        const display = $("display");
+        if (display && canvas.parentElement !== display) display.appendChild(canvas);
+        canvas.hidden = !/\.pianoroll\s*\(/.test(String(code || ""));
+      }
+
       function haltStrudel() {
         const editor = strudelEditor();
         if (editor && typeof editor.stop === "function") {
           try { editor.stop(); } catch (error) { /* The pattern was not playing. */ }
         }
+        const canvas = document.getElementById("test-canvas");
+        if (canvas) canvas.hidden = true;
       }
 
       async function startStrudelPattern() {
-        if (!strudelActive) return;
         const editor = strudelEditor();
-        if (!editor || typeof editor.evaluate !== "function") {
+        const shown = editor && typeof editor.code === "string" ? editor.code : strudelText;
+        if (!String(shown || "").trim()) return;
+        if (!editor || !editor.repl || typeof editor.repl.evaluate !== "function") {
           log("Strudel could not play");
           return;
         }
-        globalThis.__csound__ = globalThis.csound || null;
-        globalThis.__csoundac__ = globalThis.csoundac || null;
-        if (typeof globalThis.logger !== "function") globalThis.logger = (message) => log(message);
-        if (typeof globalThis.getAudioContext !== "function") globalThis.getAudioContext = () => outputContext;
+        publishCsound(globalThis.csound);
+        markStrudelNotes();
+        if (outputContext && outputContext.resume) await outputContext.resume();
         try {
-          await editor.evaluate(true);
+          const pattern = await editor.repl.evaluate(strudelSource(shown), true);
+          const failed = editor.repl.state && editor.repl.state.evalError;
+          if (!pattern || failed) log(failed && failed.message ? failed.message : "Strudel could not play");
+          else syncStrudelRoll(shown);
         } catch (error) {
-          log("Strudel could not play");
+          log(error && error.message ? error.message : "Strudel could not play");
         }
       }
 
@@ -2455,13 +2634,16 @@ note("c4 eb4 g4 c5").slow(2)
         pieceVertex = meta.vertex || "";
         pieceBeforeFn = compileHook(meta.before || "");
         pieceAfterFn = compileHook(meta.after || "");
+        pieceSamples = Object.prototype.hasOwnProperty.call(meta, "sample");
+        resetPixelSampler();
         shaderGeneration += 1;
         rebuildControls(meta.controls || "");
         aboutOverlay.innerHTML = meta.about ? meta.about : defaultAbout;
         if (meta.prompt && promptEditor) promptEditor.setValue(meta.prompt, -1);
-        strudelActive = Boolean((meta.strudel || "").trim());
-        if (strudelActive) setStrudelCode(strudelSource(meta.strudel));
-        else haltStrudel();
+        strudelText = String(meta.strudel || "");
+        strudelActive = Boolean(strudelText.trim());
+        if (!strudelActive) haltStrudel();
+        setStrudelCode(strudelText);
         if ((meta.element || "").trim()) await mountElement(meta.element);
         else clearPieceElement();
       }
@@ -2508,6 +2690,7 @@ note("c4 eb4 g4 c5").slow(2)
           log("No piece");
           return;
         }
+        resetPixelSampler();
         const token = ++performanceToken;
         clearLog();
         haltStrudel();
@@ -2555,6 +2738,7 @@ note("c4 eb4 g4 c5").slow(2)
           haltStrudel();
           return;
         }
+        pixelSampler.hold = false;
         log("Playing " + selectedPiece.filename);
       }
 
@@ -2581,6 +2765,7 @@ note("c4 eb4 g4 c5").slow(2)
         performanceToken++;
         const active = transport !== "stopped";
         transport = "stopped";
+        resetPixelSampler();
         setPlaying(false);
         elapsed = 0;
         rollTime = 0;
@@ -2943,6 +3128,233 @@ note("c4 eb4 g4 c5").slow(2)
         }
       }
 
+      function resetPixelSampler() {
+        pixelSampler = {
+          next: 0,
+          busy: false,
+          failed: false,
+          announced: false,
+          hold: true,
+          count: 0,
+          buffer: new Uint8ClampedArray(0),
+          playing: new Map(),
+          score: null,
+          scale: null,
+          chord: null
+        };
+      }
+
+      function rgbToHsv(red, green, blue) {
+        const r = red / 255;
+        const g = green / 255;
+        const b = blue / 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const span = max - min;
+        let hue = 0;
+        if (span !== 0) {
+          if (max === r) hue = (g - b) / span + (g < b ? 6 : 0);
+          else if (max === g) hue = (b - r) / span + 2;
+          else hue = (r - g) / span + 4;
+          hue /= 6;
+        }
+        return [hue, max === 0 ? 0 : span / max, max];
+      }
+
+      function downsampleRow(data, buckets) {
+        if (buckets >= data.length || buckets < 2) return data;
+        const sampled = [data[0]];
+        const bucket = (data.length - 2) / (buckets - 2);
+        let a = 0;
+        for (let i = 0; i < buckets - 2; i += 1) {
+          let avgX = 0;
+          let avgY = 0;
+          let avgStart = Math.floor((i + 1) * bucket) + 1;
+          let avgEnd = Math.floor((i + 2) * bucket) + 1;
+          avgEnd = Math.min(avgEnd, data.length);
+          const avgLength = avgEnd - avgStart;
+          for (let index = avgStart; index < avgEnd; index += 1) {
+            avgX += data[index][0];
+            avgY += data[index][1];
+          }
+          avgX /= avgLength || 1;
+          avgY /= avgLength || 1;
+          const ax = data[a][0];
+          const ay = data[a][1];
+          let maxArea = -1;
+          let chosen = null;
+          let nextA = a;
+          const from = Math.floor(i * bucket) + 1;
+          const to = Math.floor((i + 1) * bucket) + 1;
+          for (let index = from; index < to && index < data.length; index += 1) {
+            const area = Math.abs((ax - avgX) * (data[index][1] - ay) - (ax - data[index][0]) * (avgY - ay)) * 0.5;
+            if (area > maxArea) {
+              maxArea = area;
+              chosen = data[index];
+              nextA = index;
+            }
+          }
+          if (chosen) sampled.push(chosen);
+          a = nextA;
+        }
+        sampled.push(data[data.length - 1]);
+        return sampled;
+      }
+
+      function taggedInstrument(instrument, key) {
+        return Number(Math.floor(instrument) + "." + Math.floor(key));
+      }
+
+      function releaseTail(p1) {
+        const instrument = Math.floor(p1);
+        return instrument === 3 || instrument === 7 || instrument === 8 ? 1.35 : 0.75;
+      }
+
+      async function scoreNow(csound) {
+        try {
+          const time = Number(await csound.getScoreTime());
+          if (Number.isFinite(time) && time > 0) return time + 0.05;
+        } catch (error) { /* The clock starts at zero. */ }
+        return 0.05;
+      }
+
+      function noteOff(csound, p1, when) {
+        const line = "i " + (-p1) + " " + when + " 0";
+        if (typeof csound.inputMessage === "function") return csound.inputMessage(line);
+        return csound.readScore(line);
+      }
+
+      function atScoreTime(text, when) {
+        const time = Number(when).toFixed(4);
+        return realtimeLines(text).split("\n").filter(Boolean).map((line) => {
+          const parts = line.replace(/^i/, "").trim().split(/\s+/);
+          parts[1] = time;
+          return "i " + parts.join(" ");
+        }).join("\n");
+      }
+
+      function realtimeLines(text) {
+        return String(text || "").split("\n").map((line) => line.trim()).filter((line) => /^i[\s\d.+-]/.test(line)).join("\n");
+      }
+
+      async function ensurePixelHarmony(sampler) {
+        if (sampler.score) return;
+        await embedCsoundAC();
+        if (!window.CsoundAC || !window.PLSystem) throw new Error("missing");
+        CsoundAC.setCorrectNegativeDurations(false);
+        sampler.score = new CsoundAC.Score();
+        sampler.scale = PLSystem.scale_from_pitches([5, 7, 9, 10, 12, 14, 16]);
+        sampler.chord = PLSystem.chord_at_scale_degree(sampler.scale, 1, 5, 3);
+      }
+
+      function advanceHarmony(sampler) {
+        if (sampler.count % 4 !== 0) return;
+        const voices = sampler.chord && sampler.chord.voices ? sampler.chord.voices() : 5;
+        if (sampler.count % 24 === 0) {
+          const found = PLSystem.modulations_for_voices(sampler.scale, sampler.chord, voices);
+          const count = found && found.length ? found.length : 0;
+          if (count > 1) sampler.scale = found[Math.floor(Math.random() * count)];
+        }
+        const step = [2, 3, -4, 5, -1, 3][Math.floor(Math.random() * 6)];
+        try {
+          const next = CsoundAC.transpose_degrees(sampler.scale, sampler.chord, step, 3);
+          if (next && next.voices && next.voices() > 0) sampler.chord = next;
+        } catch (error) { /* Keep the chord that is already sounding. */ }
+      }
+
+      async function samplePicture(sampler) {
+        const gl = shaderHost.gl;
+        const canvas = shaderHost.canvas;
+        const csound = globalThis.csound;
+        if (!gl || !canvas || !csound || canvas.width < 2) return;
+        await ensurePixelHarmony(sampler);
+        if (sampler !== pixelSampler || transport !== "playing") return;
+        const width = canvas.width;
+        const bytes = width * 4;
+        if (sampler.buffer.length !== bytes) sampler.buffer = new Uint8ClampedArray(bytes);
+        gl.readPixels(0, 0, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, sampler.buffer);
+        const pixels = [];
+        for (let index = 0; index < sampler.buffer.length; index += 4) {
+          const hsv = rgbToHsv(sampler.buffer[index], sampler.buffer[index + 1], sampler.buffer[index + 2]);
+          pixels.push([pixels.length + 1, hsv[2], hsv]);
+        }
+        const row = downsampleRow(pixels, 60);
+        const values = controlNumbers();
+        const tempo = values.gi_Composition_tempo > 0 ? values.gi_Composition_tempo : 180;
+        const threshold = values.gi_Composition_density != null ? values.gi_Composition_density : 75;
+        const offThreshold = threshold * 0.72;
+        const events = [];
+        for (let index = 0; index < row.length; index += 1) {
+          const hsv = row[index][2];
+          if (!hsv) continue;
+          const key = Math.floor(36 + index);
+          const p1 = taggedInstrument(1 + hsv[0] * 8, key);
+          events.push([p1, 0, 0.25 + (60 / tempo) * hsv[1] * 2, key, hsv[2] * 128]);
+        }
+        const now = performance.now() / 1000;
+        for (const key of [...sampler.playing.keys()]) {
+          const playing = sampler.playing.get(key);
+          if (playing.releasing) {
+            if (now >= playing.releaseUntil) sampler.playing.delete(key);
+          } else if (now >= playing.started + playing.event[2] + releaseTail(playing.event[0])) {
+            sampler.playing.delete(key);
+          }
+        }
+        for (const event of events) {
+          const playing = sampler.playing.get(event[0]);
+          if (!playing || playing.releasing) continue;
+          playing.dim = event[4] < offThreshold ? (playing.dim || 0) + 1 : 0;
+          if (playing.dim >= 2) {
+            if (sampler !== pixelSampler || transport !== "playing") return;
+            if (now < playing.started + playing.event[2]) await noteOff(csound, event[0], (await scoreNow(csound)).toFixed(4));
+            if (sampler !== pixelSampler || transport !== "playing") return;
+            playing.releasing = true;
+            playing.releaseUntil = now + releaseTail(event[0]);
+          }
+        }
+        const fresh = events.filter((event) => !sampler.playing.has(event[0]) && event[4] >= threshold);
+        fresh.sort((a, b) => b[4] - a[4]);
+        const slots = Math.max(0, 12 - sampler.playing.size);
+        sampler.score.clear();
+        for (let index = 0; index < Math.min(fresh.length, slots); index += 1) {
+          const event = fresh[index];
+          const velocity = 60 + event[4] / 7;
+          sampler.score.add(0, event[2], 144, event[0], event[3], velocity, 0, 0.01 + Math.random() * 0.8, 0, 0, 4095);
+          sampler.playing.set(event[0], { event, started: now });
+        }
+        if (sampler.score.size() > 0) {
+          advanceHarmony(sampler);
+          CsoundAC.apply(sampler.score, sampler.chord, 0, 1000000, true);
+          const lines = atScoreTime(sampler.score.getCsoundScore(12, false), await scoreNow(csound));
+          if (lines && sampler === pixelSampler && transport === "playing") {
+            await csound.readScore(lines);
+            if (!sampler.announced) {
+              sampler.announced = true;
+              log("Sampling the picture");
+            }
+          }
+        }
+        sampler.count += 1;
+      }
+
+      function queuePixelSample() {
+        if (!pieceSamples || !pixelSampler || pixelSampler.failed || pixelSampler.busy || pixelSampler.hold || transport !== "playing") return;
+        const now = performance.now() / 1000;
+        if (now < pixelSampler.next) return;
+        const tempo = Number(controlNumbers().gi_Composition_tempo);
+        pixelSampler.next = now + 60 / (tempo > 0 ? tempo : 180);
+        const sampler = pixelSampler;
+        sampler.busy = true;
+        samplePicture(sampler).catch(() => {
+          sampler.failed = true;
+          log("Pixel sampler failed");
+        }).finally(() => {
+          sampler.busy = false;
+        });
+      }
+
+      resetPixelSampler();
+
       function startShader() {
         if (shaderDraw) return;
         shaderDraw = createShader(shaderCanvas) || createFallback(shaderCanvas);
@@ -3078,6 +3490,7 @@ note("c4 eb4 g4 c5").slow(2)
           if (pieceAfterFn) {
             try { pieceAfterFn.call(shaderHost); } catch (error) { pieceAfterFn = null; log("Shader hook failed"); }
           }
+          queuePixelSample();
         };
       }
 
@@ -3147,6 +3560,28 @@ note("c4 eb4 g4 c5").slow(2)
 
       let csoundLoading = null;
 
+      function publishCsound(csound) {
+        if (csound) {
+          if (typeof csound.SetControlChannel !== "function" && typeof csound.setControlChannel === "function") {
+            csound.SetControlChannel = function (name, value) { return csound.setControlChannel(name, value); };
+          }
+          if (typeof csound.message !== "function") csound.message = function (text) { log(text); };
+          if (outputContext && csound.context == null) {
+            try { csound.context = outputContext; } catch (error) { /* The instance already owns its context. */ }
+          }
+          globalThis.csound = csound;
+          globalThis.__csound__ = csound;
+        }
+        if (outputContext) {
+          globalThis.audioContext = outputContext;
+          globalThis.getAudioNow = function () { return outputContext.currentTime; };
+        }
+        if (globalThis.csoundac) {
+          globalThis.csound_ac = globalThis.csoundac;
+          globalThis.__csoundac__ = globalThis.csoundac;
+        }
+      }
+
       function embedCsound() {
         if (globalThis.csound) return Promise.resolve(globalThis.csound);
         if (csoundLoading) return csoundLoading;
@@ -3162,8 +3597,7 @@ note("c4 eb4 g4 c5").slow(2)
             const csound = await Csound({ audioContext: context, autoConnect: true });
             csound.on("message", (message) => log(message));
             csound.on("realtimePerformanceEnded", () => onPerformanceEnded());
-            globalThis.csound = csound;
-            globalThis.__csound__ = csound;
+            publishCsound(csound);
             log("Csound");
             log("Web Audio " + context.sampleRate + " Hz");
             return csound;
