@@ -113,6 +113,46 @@
       margin-left: auto;
     }
 
+    .transport {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.85rem;
+      min-width: 0;
+      min-height: calc(1.5em + 16px);
+      margin-top: 4px;
+      margin-bottom: 4px;
+      margin-left: 1px;
+      margin-right: 1px;
+      padding: 8px 0;
+    }
+
+    .transport svg {
+      width: 1.05rem;
+      height: 1.05rem;
+      display: block;
+      fill: currentColor;
+    }
+
+    .transport .icon-pause {
+      display: none;
+    }
+
+    .transport.is-on .icon-play {
+      display: none;
+    }
+
+    .transport.is-on .icon-pause {
+      display: block;
+    }
+
+    #menu_item_record.is-on,
+    #menu_item_record.is-on:hover,
+    #menu_item_record.is-on:active {
+      color: #e53935 !important;
+    }
+
     .w3-btn.is-on {
       background-color: rgba(253, 245, 230, 0.14);
       box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
@@ -126,17 +166,6 @@
 
     .w3-btn:active {
       background-color: rgba(253, 245, 230, 0.32);
-    }
-
-    .w3-btn kbd {
-      margin-left: 0.4rem;
-      font-family: inherit;
-      font-size: 0.75em;
-      font-weight: inherit;
-      color: inherit;
-      opacity: 0.72;
-      background: none;
-      border: none;
     }
 
     .w3-hover-text-light-green:hover,
@@ -177,38 +206,68 @@
     .status-left,
     .status-right {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       gap: 0.35rem 0.9rem;
       min-width: 0;
     }
 
+    .status-right {
+      flex: none;
+    }
+
     #status_title {
+      flex: none;
+      width: 14rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       color: var(--sand);
     }
 
     #status_message {
-      color: var(--green);
+      flex: 1 1 auto;
+      width: 12rem;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 100%;
+      color: var(--green);
     }
 
     #status_time,
     .meter {
+      flex: none;
       font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
       color: var(--light-green);
+      white-space: nowrap;
+    }
+
+    #status_time {
+      width: 10ch;
+      text-align: right;
+    }
+
+    .meter {
+      display: inline-flex;
+      align-items: center;
+      width: calc(2.85rem + 8ch);
+    }
+
+    .meter-value {
+      width: 8ch;
+      text-align: right;
     }
 
     .meter i {
       position: relative;
-      display: inline-block;
+      display: block;
+      flex: none;
       width: 2.5rem;
       height: 0.35rem;
       margin-right: 0.35rem;
       overflow: hidden;
-      vertical-align: middle;
       background: rgba(139, 195, 74, 0.28);
     }
 
@@ -511,6 +570,10 @@
       align-items: center;
     }
 
+    .editor-menu button:disabled {
+      opacity: 0.45;
+    }
+
     .editor-menu input,
     .settings input {
       background: var(--field);
@@ -794,13 +857,14 @@
   <section id="about_overlay" class="cloud7-overlay about" aria-labelledby="about_label" aria-hidden="true" inert tabindex="-1">
     <h1 id="about_label">cloud-7</h1>
     <p>A static page for algorithmic composition. Served locally or from GitHub Pages, this page works the same way on every platform.</p>
-    <p>A piece is a Csound <code>.csd</code> file stored as <code>&lt;title&gt;/&lt;title&gt;.&lt;version&gt;.csd</code> in the pieces root from Settings. That directory defaults to <code>~/cloud-7</code>. Loading the page reads those files. Save writes the current one. New version adds the next number and keeps the earlier file.</p>
+    <p>A piece is a Csound <code>.csd</code> file. The current one is <code>&lt;title&gt;/&lt;title&gt;.csd</code> in the pieces root from Settings. That directory defaults to <code>~/cloud-7</code>. Loading the page reads those files. Save writes the current one. New version copies it to the next <code>&lt;title&gt;.&lt;number&gt;.csd</code> and replaces <code>&lt;title&gt;.csd</code>.</p>
     <p><a href="README.md">Design notes</a></p>
   </section>
 
   <section id="prompt_overlay" class="cloud7-overlay shade shade-down" aria-label="Prompt" aria-hidden="true" inert>
     <div class="editor-menu w3-bar" role="toolbar" aria-label="Prompt">
       <button type="button" id="prompt_send" class="w3-btn w3-hover-text-light-green">Send</button>
+      <button type="button" id="prompt_undo" class="w3-btn w3-hover-text-light-green">Undo</button>
     </div>
     <div id="prompt_text" role="textbox" aria-multiline="true" aria-label="Prompt"></div>
   </section>
@@ -822,6 +886,7 @@
       <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="~/cloud-7" value="~/cloud-7"></label>
       <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
+      <label>API key <input id="setting_api_key" type="password" autocomplete="off" spellcheck="false"></label>
       <button type="button" id="settings_apply" class="w3-btn w3-hover-text-light-green">Apply</button>
     </div>
   </aside>
@@ -842,7 +907,10 @@
         <li id="menu_item_pieces" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="pieces_menu pieces_overlay">Pieces</li>
         <li id="menu_item_prompt" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="prompt_overlay">Prompt</li>
         <li id="menu_item_edit" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="editor_overlay">Edit</li>
-        <li id="menu_item_render" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="render_menu">Render</li>
+        <li id="menu_item_play" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-pressed="false" aria-label="Play"><svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg><svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></li>
+        <li id="menu_item_record" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-pressed="false" aria-label="Record"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5"/></svg></li>
+        <li id="menu_item_stop" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6h12v12H6z"/></svg></li>
+        <li id="menu_item_midi" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">MIDI</li>
         <li id="menu_item_score" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="score_overlay">Score</li>
         <li id="menu_item_strudel" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="strudel_overlay">Strudel</li>
         <li id="menu_item_log" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="log_overlay">Log</li>
@@ -860,12 +928,6 @@
       <li id="menu_item_save_as" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Save as</li>
       <li id="menu_item_delete_piece" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Delete</li>
     </ul>
-    <ul class="menu w3-bar sub-menu" id="render_menu" aria-label="Render" aria-hidden="true">
-      <li id="menu_item_play" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">Play/Pause</li>
-      <li id="menu_item_record" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">Record</li>
-      <li id="menu_item_midi" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">MIDI</li>
-      <li id="menu_item_stop" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">Stop</li>
-    </ul>
     <div id="controls_popup" hidden></div>
   </header>
 
@@ -875,9 +937,9 @@
       <span id="status_message" role="status">Ready</span>
     </div>
     <div class="status-right">
-      <span id="status_time">0:00.000</span>
-      <span class="meter" id="status_level_left"><i></i>L −100.0</span>
-      <span class="meter" id="status_level_right"><i></i>R −100.0</span>
+      <span id="status_time">00:00.000</span>
+      <span class="meter" id="status_level_left"><i></i><span class="meter-value">L −100.0</span></span>
+      <span class="meter" id="status_level_right"><i></i><span class="meter-value">R −100.0</span></span>
     </div>
   </footer>
 
@@ -1006,7 +1068,6 @@
         pieces: $("menu_item_pieces"),
         prompt: $("menu_item_prompt"),
         editor: $("menu_item_edit"),
-        render: $("menu_item_render"),
         score: $("menu_item_score"),
         strudel: $("menu_item_strudel"),
         log: $("menu_item_log"),
@@ -1133,13 +1194,6 @@
         syncInsets();
       }
 
-      function setRenderMenu(open) {
-        $("render_menu").setAttribute("aria-hidden", open ? "false" : "true");
-        mark(buttons.render, open, true);
-        if (open) hideOtherSubmenus($("render_menu"));
-        syncInsets();
-      }
-
       function activateOnKey(event) {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
@@ -1158,52 +1212,74 @@
       });
       buttons.prompt.addEventListener("click", () => showContent("prompt"));
       $("prompt_send").addEventListener("click", () => {
-        applyPrompt().catch(() => log("Could not save the piece"));
+        applyPrompt();
+      });
+      $("prompt_undo").addEventListener("click", () => {
+        undoVersion();
       });
       buttons.editor.addEventListener("click", () => showContent("editor"));
-      buttons.render.addEventListener("click", () => setRenderMenu($("render_menu").getAttribute("aria-hidden") !== "false"));
       buttons.score.addEventListener("click", () => showContent("score"));
       buttons.strudel.addEventListener("click", () => showContent("strudel"));
       buttons.log.addEventListener("click", () => showContent("log"));
       buttons.about.addEventListener("click", () => showContent("about"));
-      const SETTINGS_FILE = "settings.json";
+      const SETTINGS_FILE = "cloud-7.json";
+      const SETTINGS_STORE = "cloud-7-settings";
       const DEFAULT_ROOT = "~/cloud-7";
-      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "" };
+      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "" };
 
-      function showSettings(data) {
+      function readStoredSettings() {
+        try {
+          const text = localStorage.getItem(SETTINGS_STORE);
+          if (text == null) return null;
+          const data = JSON.parse(text);
+          if (!data || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).length) return null;
+          return data;
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function showStoredSettings(data) {
         settings = {
-          root: (data && data.root || "").trim() || DEFAULT_ROOT,
-          midi: data && data.midi || "",
-          soundfile: data && data.soundfile || ""
+          root: String(data.root || "").trim() || DEFAULT_ROOT,
+          midi: data.midi == null ? "" : String(data.midi),
+          soundfile: data.soundfile == null ? "" : String(data.soundfile),
+          apiKey: data.apiKey == null ? "" : String(data.apiKey)
         };
         $("setting_root").value = settings.root;
         $("setting_midi").value = settings.midi;
         $("setting_soundfile").value = settings.soundfile;
+        $("setting_api_key").value = settings.apiKey;
+      }
+
+      function showFileSettings(data) {
+        const file = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+        settings = {
+          root: String(file.root || "").trim() || DEFAULT_ROOT,
+          midi: file.midi == null ? "" : String(file.midi),
+          soundfile: file.soundfile == null ? "" : String(file.soundfile),
+          apiKey: ""
+        };
+        $("setting_root").value = settings.root;
+        $("setting_midi").value = settings.midi;
+        $("setting_soundfile").value = settings.soundfile;
+        $("setting_api_key").value = "";
       }
 
       async function loadSettings() {
-        try {
-          localStorage.removeItem("cloud-7-settings");
-        } catch (error) {
-          /* The file is the copy that is kept. */
+        const stored = readStoredSettings();
+        if (stored) {
+          showStoredSettings(stored);
+          log("Settings");
+          return;
         }
         try {
           const response = await fetch(SETTINGS_FILE, { cache: "no-store" });
           if (!response.ok) throw new Error("missing");
-          showSettings(await response.json());
+          showFileSettings(await response.json());
           log("Settings");
         } catch (error) {
-          showSettings({});
-        }
-      }
-
-      async function refreshSettings() {
-        try {
-          const response = await fetch(SETTINGS_FILE, { cache: "no-store" });
-          if (!response.ok) return;
-          showSettings(await response.json());
-        } catch (error) {
-          /* Keep the settings already loaded. */
+          showFileSettings({});
         }
       }
 
@@ -1211,27 +1287,32 @@
         const next = {
           root: $("setting_root").value.trim() || DEFAULT_ROOT,
           midi: $("setting_midi").value,
-          soundfile: $("setting_soundfile").value
+          soundfile: $("setting_soundfile").value,
+          apiKey: $("setting_api_key").value
         };
         $("setting_root").value = next.root;
-        const text = JSON.stringify(next, null, 2) + "\n";
+        try {
+          localStorage.setItem(SETTINGS_STORE, JSON.stringify(next));
+        } catch (error) {
+          log("Settings could not be saved");
+          return;
+        }
+        settings = next;
+        const file = { root: next.root, midi: next.midi, soundfile: next.soundfile };
         try {
           const response = await fetch("/api/settings", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: text
+            body: JSON.stringify(file, null, 2) + "\n"
           });
           if (!response.ok) throw new Error("unavailable");
-          settings = next;
           log("Settings saved");
         } catch (error) {
-          log("Settings could not be saved");
+          log("Settings file could not be saved");
         }
       }
 
       buttons.settings.addEventListener("click", async () => {
-        const willOpen = !panels.settings.classList.contains("is-open");
-        if (willOpen) await refreshSettings();
         toggleOverlay("settings", "input");
       });
       $("settings_apply").addEventListener("click", applySettings);
@@ -1255,18 +1336,19 @@
       }
 
       const pieces = [];
-      const FIRST_VERSION = 1;
-      const SAMPLE_URL = "pieces/Sample/Sample.1.csd";
+      const SAMPLE_URL = "pieces/Sample/Sample.csd";
+      const PROMPT_MODEL = "claude-sonnet-5-5";
       let selectedPiece = null;
       let templateText = "";
       let savedText = "";
+      let promptBusy = false;
 
       function titleFromFilename(name) {
-        const base = name.split(/[/\\]/).pop();
-        const match = /^(.*)\.(\d+)\.csd$/i.exec(base);
-        if (match) return { title: match[1], version: Number(match[2]), filename: base };
-        const title = base.replace(/\.csd$/i, "") || "Untitled";
-        return { title: title, version: FIRST_VERSION, filename: title + "." + FIRST_VERSION + ".csd" };
+        const info = pieceInfo(name);
+        if (info) return info;
+        const base = String(name || "").split(/[/\\]/).pop();
+        const title = pieceTitle(base.replace(/\.csd$/i, "")) || "Untitled";
+        return { title: title, version: null, filename: currentFilename(title), current: true };
       }
 
       function dirty() {
@@ -1366,13 +1448,32 @@
         return raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
       }
 
-      function pieceFilename(title, version) {
+      function currentFilename(title) {
+        return title + ".csd";
+      }
+
+      function archiveFilename(title, version) {
         return title + "." + version + ".csd";
+      }
+
+      function pieceInfo(name) {
+        const base = String(name || "").split(/[/\\]/).pop();
+        const numbered = /^(.*)\.(\d+)\.csd$/i.exec(base);
+        if (numbered) {
+          const title = pieceTitle(numbered[1]);
+          if (!title) return null;
+          return { title: title, version: Number(numbered[2]), filename: base, current: false };
+        }
+        const plain = /^(.*)\.csd$/i.exec(base);
+        if (!plain) return null;
+        const title = pieceTitle(plain[1]);
+        if (!title) return null;
+        return { title: title, version: null, filename: currentFilename(title), current: true };
       }
 
       function showNewPieceFilename() {
         const title = pieceTitle($("new_piece_title").value);
-        $("new_piece_filename").textContent = title ? pieceFilename(title, FIRST_VERSION) : "";
+        $("new_piece_filename").textContent = title ? currentFilename(title) : "";
       }
 
       function openNewPiece() {
@@ -1402,17 +1503,17 @@
           log("A piece named " + title + " already exists");
           return false;
         }
-        const filename = pieceFilename(title, FIRST_VERSION);
+        const filename = currentFilename(title);
         try {
           await mergePiecesFromDisk();
-          if (pieces.some((piece) => piece.title === title) || await storedVersion(title) > 0) {
+          if (pieces.some((piece) => piece.title === title) || await pieceOnDisk(title)) {
             log("A piece named " + title + " already exists");
             return false;
           }
           const handle = await saveIntoRoot(title, filename, templateText);
           const piece = rememberPiece({
             title: title,
-            version: FIRST_VERSION,
+            version: null,
             filename: filename,
             text: templateText,
             handle: handle
@@ -1458,47 +1559,97 @@
         return { stored: true };
       }
 
-      function versionedName(name) {
-        const match = /^(.*)\.(\d+)\.csd$/i.exec(name);
-        if (!match) return null;
-        const title = pieceTitle(match[1]);
-        if (!title) return null;
-        return { title: title, version: Number(match[2]), filename: name };
+      async function deleteFromRoot(title, filename) {
+        const response = await fetch("/api/pieces/file", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            root: piecesRoot(),
+            title: title,
+            filename: filename
+          })
+        });
+        if (!response.ok) throw new Error("unavailable");
+      }
+
+      async function pieceOnDisk(title) {
+        for (const file of await pieceFiles()) {
+          const info = pieceInfo(file.name);
+          if (info && info.title === title) return true;
+        }
+        return false;
+      }
+
+      async function nextArchiveNumber(title) {
+        let max = 0;
+        for (const file of await pieceFiles()) {
+          const info = pieceInfo(file.name);
+          if (info && info.title === title && info.version > max) max = info.version;
+        }
+        return max + 1;
+      }
+
+      async function readStoredCurrent(title) {
+        let numbered = null;
+        for (const file of await pieceFiles()) {
+          const info = pieceInfo(file.name);
+          if (!info || info.title !== title) continue;
+          if (info.current) return file.text || "";
+          if (!numbered || info.version > numbered.version) numbered = { version: info.version, text: file.text || "" };
+        }
+        return numbered ? numbered.text : null;
+      }
+
+      async function migrateLegacyPieces() {
+        const groups = new Map();
+        for (const file of await pieceFiles()) {
+          const info = pieceInfo(file.name);
+          if (!info) continue;
+          let group = groups.get(info.title);
+          if (!group) {
+            group = { current: false, numbered: [] };
+            groups.set(info.title, group);
+          }
+          if (info.current) group.current = true;
+          else group.numbered.push({ version: info.version, filename: file.name, text: file.text || "" });
+        }
+        for (const [title, group] of groups) {
+          if (group.current || !group.numbered.length) continue;
+          group.numbered.sort((a, b) => b.version - a.version);
+          const latest = group.numbered[0];
+          await saveIntoRoot(title, currentFilename(title), latest.text);
+          await deleteFromRoot(title, latest.filename);
+        }
       }
 
       async function filesInRoot() {
+        await migrateLegacyPieces();
         const found = new Map();
         for (const file of await pieceFiles()) {
-          const info = versionedName(file.name);
-          if (!info) continue;
-          const prev = found.get(info.title);
-          if (!prev || info.version > prev.version) {
-            found.set(info.title, {
-              title: info.title,
-              version: info.version,
-              filename: info.filename,
-              text: file.text || "",
-              handle: { stored: true }
-            });
-          }
+          const info = pieceInfo(file.name);
+          if (!info || !info.current) continue;
+          found.set(info.title, {
+            title: info.title,
+            version: null,
+            filename: currentFilename(info.title),
+            text: file.text || "",
+            handle: { stored: true }
+          });
         }
         return Array.from(found.values()).sort((a, b) => a.title.localeCompare(b.title));
       }
 
-      async function storedVersion(title) {
-        let max = 0;
-        for (const file of await pieceFiles()) {
-          const info = versionedName(file.name);
-          if (info && info.title === title && info.version > max) max = info.version;
-        }
-        return max;
+      async function archiveCurrentFile(title, text) {
+        const version = await nextArchiveNumber(title);
+        const filename = archiveFilename(title, version);
+        await saveIntoRoot(title, filename, text);
+        return filename;
       }
 
-      async function nextVersion(title) {
-        const stored = await storedVersion(title);
-        const known = pieces.filter((piece) => piece.title === title).map((piece) => piece.version);
-        const highest = Math.max(stored, known.length ? Math.max.apply(null, known) : 0);
-        return highest + 1;
+      async function writeCurrentFile(title, text) {
+        const filename = currentFilename(title);
+        const handle = await saveIntoRoot(title, filename, text);
+        return { filename: filename, handle: handle };
       }
 
       async function mergePiecesFromDisk() {
@@ -1509,13 +1660,13 @@
             const existing = pieces.find((piece) => piece.title === info.title);
             if (existing) {
               if (existing === selectedPiece && dirty()) continue;
-              if (info.version < existing.version) continue;
-              existing.version = info.version;
+              const changed = existing.text !== text || existing.filename !== info.filename;
+              existing.version = null;
               existing.filename = info.filename;
               existing.text = text;
               existing.handle = info.handle;
               existing.button.textContent = info.filename;
-              if (existing === selectedPiece) showPiece(existing, false);
+              if (changed && existing === selectedPiece) showPiece(existing, false);
             } else {
               rememberPiece({
                 title: info.title,
@@ -1542,20 +1693,20 @@
         const parsed = titleFromFilename(file.name);
         const title = pieceTitle(parsed.title) || "Untitled";
         let handle = null;
-        let version = FIRST_VERSION;
-        let filename = pieceFilename(title, version);
+        const filename = currentFilename(title);
         try {
           await mergePiecesFromDisk();
-          version = await nextVersion(title);
-          filename = pieceFilename(title, version);
-          handle = await saveIntoRoot(title, filename, text);
+          const existing = pieces.find((piece) => piece.title === title);
+          if (existing || await pieceOnDisk(title)) {
+            const currentText = existing ? existing.text : await readStoredCurrent(title);
+            if (currentText != null) await archiveCurrentFile(title, currentText);
+          }
+          handle = (await writeCurrentFile(title, text)).handle;
         } catch (error) {
           if (error && error.name === "AbortError") return;
           if (!error || error.message !== "unavailable") throw error;
-          version = await nextVersion(title);
-          filename = pieceFilename(title, version);
         }
-        adoptText({ title: title, version: version, filename: filename }, text, handle);
+        adoptText({ title: title, version: null, filename: filename }, text, handle);
         if (!panels.pieces.classList.contains("is-open")) setPieces(true);
         log(handle ? filename : "Could not save the piece");
       }
@@ -1636,7 +1787,60 @@
         return block + "\n" + csd;
       }
 
+      function setPromptBusy(busy) {
+        promptBusy = busy;
+        $("prompt_send").disabled = busy;
+        $("prompt_undo").disabled = busy;
+      }
+
+      function extractCsd(text) {
+        let body = String(text || "").trim();
+        if (body.startsWith("```")) body = body.replace(/^```[^\n]*\n?/, "").replace(/\n?```$/, "").trim();
+        const pattern = /<CsoundSynthesizer>[\s\S]*?<\/CsoundSynthesizer>/gi;
+        let match;
+        let last = "";
+        while ((match = pattern.exec(body))) last = match[0];
+        if (!last || !/<CsInstruments>/i.test(last) || !/<CsScore>/i.test(last)) return "";
+        return last.trim() + "\n";
+      }
+
+      async function requestPiece(key, title, prompt, csd) {
+        const system = "You revise one cloud-7 piece, which is a Csound .csd file. The user prompt is natural language, text only. Reply with the complete .csd and no other text. Do not use markdown fences. Keep every CsMeta section unless the prompt asks to change it. Include the user's prompt as the text of <CsMeta prompt>. Keep <CsInstruments> and <CsScore>. The page plays the file in the browser.";
+        const user = "Piece: " + title + "\n\nPrompt:\n" + prompt + "\n\nCurrent .csd:\n" + csd;
+        let response;
+        try {
+          response = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-api-key": key,
+              "anthropic-version": "2023-06-01",
+              "anthropic-dangerous-direct-browser-access": "true"
+            },
+            body: JSON.stringify({
+              model: PROMPT_MODEL,
+              max_tokens: 128000,
+              system: system,
+              messages: [{ role: "user", content: user }]
+            })
+          });
+        } catch (error) {
+          throw new Error("The prompt could not be sent");
+        }
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) throw new Error("API key was refused");
+          throw new Error("The prompt could not be sent");
+        }
+        if (!payload || payload.stop_reason === "max_tokens") throw new Error("The reply was cut off");
+        const blocks = Array.isArray(payload.content) ? payload.content : [];
+        const reply = blocks.filter((block) => block && block.type === "text").map((block) => block.text || "").join("");
+        if (!reply.trim()) throw new Error("The reply was empty");
+        return reply;
+      }
+
       async function applyPrompt() {
+        if (promptBusy) return;
         if (!selectedPiece) {
           log("No piece");
           return;
@@ -1650,37 +1854,104 @@
           log("Prompt is empty");
           return;
         }
-        await newVersion(upsertCsMeta(editor.value, "prompt", prompt));
+        const key = String(settings.apiKey || "").trim();
+        if (!key) {
+          log("API key is empty");
+          return;
+        }
+        if (key.indexOf("sk-ant-") !== 0) {
+          log("API key was refused");
+          return;
+        }
+        setPromptBusy(true);
+        log("Sending");
+        try {
+          const reply = await requestPiece(key, selectedPiece.title, prompt, editor.value);
+          const csd = extractCsd(reply);
+          if (!csd) {
+            log("The reply was not a .csd");
+            return;
+          }
+          await newVersion(upsertCsMeta(csd, "prompt", prompt));
+        } catch (error) {
+          log(error && error.message ? error.message : "The prompt could not be sent");
+        } finally {
+          setPromptBusy(false);
+        }
       }
 
       async function newVersion(nextText) {
         if (!selectedPiece) {
           log("No piece");
+          return false;
+        }
+        const title = selectedPiece.title;
+        const replacement = nextText == null ? editor.value : nextText;
+        const archivedBody = nextText == null ? savedText : editor.value;
+        const filename = currentFilename(title);
+        try {
+          const archivedName = await archiveCurrentFile(title, archivedBody);
+          const written = await writeCurrentFile(title, replacement);
+          selectedPiece.version = null;
+          selectedPiece.filename = filename;
+          selectedPiece.text = replacement;
+          selectedPiece.handle = written.handle;
+          selectedPiece.button.textContent = filename;
+          editor.value = replacement;
+          savedText = editor.value;
+          $("status_title").textContent = title;
+          await syncFacilities(replacement);
+          log(archivedName);
+          log(filename);
+          return true;
+        } catch (error) {
+          if (error && error.name === "AbortError") return false;
+          log("Could not save " + filename);
+          return false;
+        }
+      }
+
+      async function undoVersion() {
+        if (promptBusy) return;
+        if (!selectedPiece) {
+          log("No piece");
           return;
         }
         const title = selectedPiece.title;
-        const text = nextText == null ? editor.value : nextText;
+        const filename = currentFilename(title);
+        setPromptBusy(true);
         try {
-          const stored = await storedVersion(title);
-          if (!selectedPiece.handle && stored < selectedPiece.version) {
-            await saveIntoRoot(title, pieceFilename(title, selectedPiece.version), savedText);
+          let best = null;
+          for (const file of await pieceFiles()) {
+            const info = pieceInfo(file.name);
+            if (!info || info.title !== title || !info.version) continue;
+            if (!best || info.version > best.version) best = { version: info.version, filename: file.name, text: file.text || "" };
           }
-          const version = await nextVersion(title);
-          const filename = pieceFilename(title, version);
-          const handle = await saveIntoRoot(title, filename, text);
-          selectedPiece.version = version;
+          if (!best) {
+            log("Nothing to undo");
+            return;
+          }
+          const written = await writeCurrentFile(title, best.text);
+          selectedPiece.version = null;
           selectedPiece.filename = filename;
-          selectedPiece.text = text;
-          selectedPiece.handle = handle;
+          selectedPiece.text = best.text;
+          selectedPiece.handle = written.handle;
           selectedPiece.button.textContent = filename;
-          editor.value = text;
+          editor.value = best.text;
           savedText = editor.value;
           $("status_title").textContent = title;
-          if (nextText != null) await syncFacilities(text);
+          await syncFacilities(best.text);
+          try {
+            await deleteFromRoot(title, best.filename);
+          } catch (error) {
+            log("Could not remove " + best.filename);
+          }
           log(filename);
         } catch (error) {
           if (error && error.name === "AbortError") return;
-          log("Could not save " + selectedPiece.filename);
+          log("Could not undo " + filename);
+        } finally {
+          setPromptBusy(false);
         }
       }
 
@@ -1706,12 +1977,6 @@
       });
       $("new_piece_title").addEventListener("input", showNewPieceFilename);
       $("new_piece_cancel").addEventListener("click", closeNewPiece);
-      $("new_piece_dialog").addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          closeNewPiece();
-        }
-      });
       $("new_piece_form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const title = pieceTitle($("new_piece_title").value);
@@ -1814,7 +2079,7 @@
         const minutes = Math.floor(total / 60);
         const seconds = total % 60;
         const frac = Math.floor(clamped % 1000);
-        return minutes + ":" + String(seconds).padStart(2, "0") + "." + String(frac).padStart(3, "0");
+        return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") + "." + String(frac).padStart(3, "0");
       }
 
       function shownMs() {
@@ -1858,11 +2123,12 @@
         const amount = db <= -48 ? 0 : Math.min(1, (db + 48) / 48);
         if (bar) bar.style.setProperty("--level", (amount * 100).toFixed(1) + "%");
         element.style.color = db > 0 ? "#ff1744" : db > -12 ? "#ff9800" : "";
-        const text = element.lastChild;
+        const text = element.querySelector(".meter-value");
         if (text) {
-          const shown = Math.max(-100, db);
+          const shown = Math.max(-100, Math.min(999, db));
           const sign = shown >= 0 ? "+" : "−";
-          text.textContent = label + " " + sign + Math.abs(shown).toFixed(1);
+          const digits = Math.abs(shown).toFixed(1).padStart(5, "\u2007");
+          text.textContent = label + " " + sign + digits;
         }
       }
 
@@ -1907,6 +2173,7 @@
         }
         playing = next;
         mark(buttons.play, playing, false);
+        buttons.play.setAttribute("aria-label", playing ? "Pause" : "Play");
         tick();
       }
 
@@ -2022,6 +2289,14 @@
         return Math.round(value);
       }
 
+      function noteVelocity(token) {
+        if (token == null || !/^[+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) return 96;
+        const value = Number(token);
+        if (!(value > 0) || value > 127) return 96;
+        if (value <= 1) return Math.max(1, Math.round(value * 127));
+        return Math.round(value);
+      }
+
       function readPianoRoll(csd) {
         const found = String(csd).match(/<CsScore>([\s\S]*?)<\/CsScore>/);
         if (!found) return { notes: [], follows: true };
@@ -2043,14 +2318,139 @@
         if (!rows.length) return { notes: [], follows: true };
         const pch = rows.map((row) => pchMidi(row.tokens[3]));
         if (pch.every((key) => key != null)) {
-          return { notes: rows.map((row, index) => ({ instr: row.instr, start: row.start, dur: row.dur, midi: pch[index] })), follows: true };
+          return { notes: rows.map((row, index) => ({ instr: row.instr, start: row.start, dur: row.dur, midi: pch[index], velocity: noteVelocity(row.tokens[4]) })), follows: true };
         }
         const midi = rows.map((row) => midiKey(row.tokens[3]));
         const pitchLater = rows.some((row) => row.tokens.length >= 5 && pchMidi(row.tokens[4]) != null);
         if (!pitchLater && midi.every((key) => key != null)) {
-          return { notes: rows.map((row, index) => ({ instr: row.instr, start: row.start, dur: row.dur, midi: midi[index] })), follows: true };
+          return { notes: rows.map((row, index) => ({ instr: row.instr, start: row.start, dur: row.dur, midi: midi[index], velocity: noteVelocity(row.tokens[4]) })), follows: true };
         }
         return { notes: [], follows: false };
+      }
+
+      function midiVlq(value) {
+        const bytes = [value & 0x7f];
+        let rest = Math.floor(value / 128);
+        while (rest > 0) {
+          bytes.push((rest & 0x7f) | 0x80);
+          rest = Math.floor(rest / 128);
+        }
+        bytes.reverse();
+        return bytes;
+      }
+
+      function encodeMidi(notes) {
+        const ticksPerSecond = 960;
+        const events = [];
+        function add(tick, order, data) {
+          events.push({ tick: tick, order: order, data: data });
+        }
+        add(0, 0, [0xf0, 0x05, 0x7e, 0x7f, 0x09, 0x01, 0xf7]);
+        add(0, 1, [0xff, 0x51, 0x03, 0x07, 0xa1, 0x20]);
+        const programs = new Set();
+        notes.forEach((note) => {
+          const channel = (Math.max(1, note.instr) - 1) % 16;
+          const program = (Math.max(1, note.instr) - 1) % 128;
+          if (!programs.has(channel)) {
+            programs.add(channel);
+            add(0, 2, [0xc0 | channel, program]);
+          }
+          const start = Math.max(0, Math.round(note.start * ticksPerSecond));
+          const end = Math.max(start + 1, Math.round((note.start + note.dur) * ticksPerSecond));
+          const velocity = note.velocity > 0 && note.velocity <= 127 ? note.velocity : 96;
+          add(start, 5, [0x90 | channel, note.midi & 0x7f, velocity]);
+          add(end, 4, [0x80 | channel, note.midi & 0x7f, 0]);
+        });
+        events.sort((a, b) => a.tick - b.tick || a.order - b.order);
+        const track = [];
+        let previous = 0;
+        events.forEach((event) => {
+          midiVlq(event.tick - previous).forEach((byte) => track.push(byte));
+          event.data.forEach((byte) => track.push(byte));
+          previous = event.tick;
+        });
+        midiVlq(0).forEach((byte) => track.push(byte));
+        [0xff, 0x2f, 0x00].forEach((byte) => track.push(byte));
+        function u32(length) {
+          return [(length >>> 24) & 0xff, (length >>> 16) & 0xff, (length >>> 8) & 0xff, length & 0xff];
+        }
+        const header = [0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xe0];
+        const type = [0x4d, 0x54, 0x72, 0x6b];
+        return Uint8Array.from(header.concat(type, u32(track.length), track));
+      }
+
+      function midiBase64(bytes) {
+        let binary = "";
+        const step = 0x8000;
+        for (let index = 0; index < bytes.length; index += step) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(index, index + step));
+        }
+        return btoa(binary);
+      }
+
+      async function savePreparedMidi(csd, announce) {
+        if (!selectedPiece) {
+          log("No piece");
+          return;
+        }
+        const roll = readPianoRoll(csd);
+        if (!roll.follows) {
+          if (announce) log("Score is not a piano roll");
+          return;
+        }
+        const filename = selectedPiece.title + ".mid";
+        const bytes = encodeMidi(roll.notes);
+        const response = await fetch("/api/pieces/midi", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            root: piecesRoot(),
+            title: selectedPiece.title,
+            data: midiBase64(bytes)
+          })
+        });
+        if (!response.ok) throw new Error("unavailable");
+        log(filename);
+      }
+
+      async function writePieceMidi() {
+        if (!selectedPiece) {
+          log("No piece");
+          return;
+        }
+        const prepared = await preparePerformanceScore(editor.value);
+        await savePreparedMidi(prepared, true);
+      }
+
+      async function openMidiFile() {
+        if (!selectedPiece) {
+          log("No piece");
+          return;
+        }
+        const helper = String(settings.midi || "").trim();
+        if (!helper) {
+          log("MIDI helper is empty");
+          return;
+        }
+        try {
+          const response = await fetch("/api/pieces/midi/open", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              root: piecesRoot(),
+              title: selectedPiece.title,
+              helper: helper
+            })
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok) {
+            log(payload && payload.error ? payload.error : "MIDI helper could not open the file");
+            return;
+          }
+          log(selectedPiece.title + ".mid");
+        } catch (error) {
+          log("MIDI helper could not open the file");
+        }
       }
 
       function rollBounds(notes) {
@@ -2697,6 +3097,12 @@
         const prepared = await preparePerformanceScore(editor.value);
         if (token !== performanceToken) return;
         showPianoRoll(prepared);
+        try {
+          await savePreparedMidi(prepared, false);
+        } catch (error) {
+          log("Could not save " + selectedPiece.title + ".mid");
+        }
+        if (token !== performanceToken) return;
         showContent("log", null, true);
         openSpeakers();
         const csound = globalThis.csound || await embedCsound();
@@ -2794,14 +3200,15 @@
       buttons.record.addEventListener("click", () => {
         recording = !recording;
         mark(buttons.record, recording, false);
-        if (recording) setPlaying(true);
+        if (recording) {
+          setPlaying(true);
+          writePieceMidi().catch(() => log("Could not save the MIDI file"));
+        }
         log(recording ? "Recording" : "Record off");
       });
 
       buttons.midi.addEventListener("click", () => {
-        const on = buttons.midi.getAttribute("aria-pressed") !== "true";
-        mark(buttons.midi, on, false);
-        log(on ? "MIDI on" : "MIDI off");
+        openMidiFile();
       });
 
       $("menu_item_stop").addEventListener("click", () => {
@@ -2901,93 +3308,6 @@
       }
       new ResizeObserver(() => { if (pieceEditor) pieceEditor.resize(); }).observe(panels.editor);
       new ResizeObserver(() => { if (promptEditor) promptEditor.resize(); }).observe(panels.prompt);
-
-      const macKeys = navigator.platform.startsWith("Mac") || navigator.userAgent.includes("Mac");
-      const menuShortcuts = [
-        { id: "menu_item_new", key: "mod+alt+n", typing: true },
-        { id: "menu_item_open", key: "mod+o", typing: true },
-        { id: "menu_item_save", key: "mod+s", typing: true },
-        { id: "menu_item_save_as", key: "mod+shift+s", typing: true },
-        { id: "menu_item_new_version", key: "mod+alt+v", typing: true },
-        { id: "menu_item_play", key: "space", typing: false },
-        { id: "menu_item_stop", key: "escape", typing: false },
-        { id: "menu_item_stop", key: "mod+period", typing: true },
-        { id: "menu_item_settings", key: "mod+comma", typing: true },
-        { id: "editor_find", key: "mod+f", typing: true, run: focusSearch },
-        { id: "editor_replace_btn", key: "mod+alt+f", typing: true, run: focusReplace }
-      ];
-
-      function shortcutName(key) {
-        if (key === " ") return "space";
-        if (key === "Escape") return "escape";
-        if (key === ".") return "period";
-        if (key === ",") return "comma";
-        return key.length === 1 ? key.toLowerCase() : key.toLowerCase();
-      }
-
-      function eventShortcut(event) {
-        const parts = [];
-        if (event.metaKey || event.ctrlKey) parts.push("mod");
-        if (event.altKey) parts.push("alt");
-        if (event.shiftKey) parts.push("shift");
-        parts.push(shortcutName(event.key));
-        return parts.join("+");
-      }
-
-      function shortcutLabel(spec) {
-        const names = { mod: macKeys ? "⌘" : "Ctrl", alt: macKeys ? "⌥" : "Alt", shift: macKeys ? "⇧" : "Shift", space: "Space", escape: "Esc", period: ".", comma: "," };
-        const parts = spec.split("+");
-        const key = parts.find((part) => !["mod", "alt", "shift"].includes(part));
-        const mods = (macKeys ? ["alt", "shift", "mod"] : ["mod", "alt", "shift"]).filter((part) => parts.includes(part));
-        return mods.concat(key).map((part) => names[part] || part.toUpperCase()).join(macKeys ? "" : "+");
-      }
-
-      function shortcutAria(spec) {
-        const names = { mod: macKeys ? "Meta" : "Control", alt: "Alt", shift: "Shift", space: "Space", escape: "Escape", period: ".", comma: "," };
-        return spec.split("+").map((part) => names[part] || part.toUpperCase()).join("+");
-      }
-
-      function typingTarget(event) {
-        const el = event.target;
-        return !!(el && el.closest && el.closest("input, textarea, select, [contenteditable='true'], .ace_editor"));
-      }
-
-      function focusSearch() {
-        showContent("editor", null, true);
-        $("editor_search").focus();
-      }
-
-      function focusReplace() {
-        showContent("editor", null, true);
-        $("editor_replace").focus();
-      }
-
-      const shortcutsByKey = new Map();
-      menuShortcuts.forEach((shortcut) => {
-        const list = shortcutsByKey.get(shortcut.key) || [];
-        list.push(shortcut);
-        shortcutsByKey.set(shortcut.key, list);
-        const el = $(shortcut.id);
-        if (!el || el.querySelector("kbd")) return;
-        const shown = menuShortcuts.filter((item) => item.id === shortcut.id).map((item) => item.key);
-        if (shown[0] !== shortcut.key) return;
-        const kbd = document.createElement("kbd");
-        kbd.textContent = shown.map(shortcutLabel).join(" · ");
-        el.setAttribute("aria-label", el.textContent.trim() + " " + kbd.textContent);
-        el.appendChild(kbd);
-        el.setAttribute("aria-keyshortcuts", shown.map(shortcutAria).join(" "));
-      });
-
-      document.addEventListener("keydown", (event) => {
-        if (event.defaultPrevented || event.repeat) return;
-        const matches = shortcutsByKey.get(eventShortcut(event));
-        if (!matches) return;
-        const shortcut = matches.find((item) => item.typing || !typingTarget(event));
-        if (!shortcut) return;
-        event.preventDefault();
-        if (shortcut.run) shortcut.run();
-        else $(shortcut.id).click();
-      });
 
       $("editor_find").addEventListener("click", findInEditor);
       $("editor_search").addEventListener("keydown", (event) => {
@@ -3516,13 +3836,13 @@
           if (pieces.length) return;
           const piece = rememberPiece({
             title: "Sample",
-            version: FIRST_VERSION,
-            filename: "Sample.1.csd",
+            version: null,
+            filename: "Sample.csd",
             text: text,
             handle: null
           });
           showPiece(piece, false);
-          log("Sample.1.csd");
+          log("Sample.csd");
         } catch (error) {
           log("Sample could not be loaded");
         }

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Serve cloud-7 and write piece files into the root from settings."""
 
+import base64
 import json
+import subprocess
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +23,48 @@ def resolve_root(raw):
     return path.resolve()
 
 
+def midi_path(body):
+    root = resolve_root(body.get("root"))
+    title = body.get("title") or ""
+    return safe_child(root, title, title + ".mid")
+
+
+def resolve_helper(helper):
+    text = str(helper or "").strip()
+    if not text or len(text) > 240 or any(ord(char) < 32 for char in text):
+        raise ValueError("helper")
+    direct = Path(text).expanduser()
+    if direct.suffix.lower() == ".app" and direct.is_dir():
+        return str(direct)
+    roots = [Path("/Applications"), Path.home() / "Applications", Path("/System/Applications")]
+    stem = text[:-4] if text.lower().endswith(".app") else text
+    exact = [text if text.lower().endswith(".app") else text + ".app"]
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for name in exact:
+            found = root / name
+            if found.is_dir():
+                return str(found)
+    matches = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        try:
+            children = list(root.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if not child.is_dir() or child.suffix.lower() != ".app":
+                continue
+            if child.stem == stem or child.stem.startswith(stem + " "):
+                matches.append(child)
+    if matches:
+        matches.sort(key=lambda path: (len(path.stem), path.name))
+        return str(matches[0])
+    return text
+
+
 def safe_child(root, *parts):
     path = root
     for part in parts:
@@ -38,7 +82,11 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(PAGE_DIR), **kwargs)
 
     def do_POST(self):
-        if urlparse(self.path).path != "/api/pieces":
+        path = urlparse(self.path).path
+        if path == "/api/pieces/midi/open":
+            self._open_midi()
+            return
+        if path != "/api/pieces":
             self.send_error(404)
             return
         try:
@@ -65,7 +113,12 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             raw = self._body()
             if path == "/api/settings":
-                (PAGE_DIR / "settings.json").write_text(raw.decode("utf-8"), encoding="utf-8")
+                data = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(data, dict):
+                    raise ValueError("settings")
+                data.pop("apiKey", None)
+                text = json.dumps(data, indent=2) + "\n"
+                (PAGE_DIR / "cloud-7.json").write_text(text, encoding="utf-8")
             elif path == "/api/pieces/file":
                 body = json.loads(raw or b"{}")
                 root = resolve_root(body.get("root"))
@@ -76,6 +129,14 @@ class Handler(SimpleHTTPRequestHandler):
                 target = safe_child(root, body.get("title") or "", filename)
                 directory.mkdir(parents=True, exist_ok=True)
                 target.write_text(body.get("text") or "", encoding="utf-8")
+            elif path == "/api/pieces/midi":
+                body = json.loads(raw or b"{}")
+                target = midi_path(body)
+                data = base64.b64decode(body.get("data") or "", validate=True)
+                if len(data) > 8_000_000 or data[:4] != b"MThd":
+                    raise ValueError("midi")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
             else:
                 self.send_error(404)
                 return
@@ -84,13 +145,58 @@ class Handler(SimpleHTTPRequestHandler):
             sys.stderr.write("write failed: %s\n" % error)
             self.send_error(400)
 
+    def do_DELETE(self):
+        if urlparse(self.path).path != "/api/pieces/file":
+            self.send_error(404)
+            return
+        try:
+            body = json.loads(self._body() or b"{}")
+            root = resolve_root(body.get("root"))
+            filename = body.get("filename") or ""
+            if not filename.lower().endswith(".csd"):
+                raise ValueError("name")
+            target = safe_child(root, body.get("title") or "", filename)
+            if target.is_file():
+                target.unlink()
+            self._json({"ok": True})
+        except Exception as error:
+            sys.stderr.write("delete failed: %s\n" % error)
+            self.send_error(400)
+
+    def _open_midi(self):
+        try:
+            body = json.loads(self._body() or b"{}")
+            target = midi_path(body)
+            app = resolve_helper(body.get("helper"))
+            if not target.is_file():
+                self._json({"ok": False, "error": "No MIDI file"}, 404)
+                return
+            if sys.platform != "darwin":
+                raise ValueError("helper")
+            completed = subprocess.run(
+                ["open", "-a", app, str(target)],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False
+            )
+            if completed.returncode != 0:
+                detail = (completed.stderr or completed.stdout or "").strip()
+                sys.stderr.write("open midi failed: %s\n" % detail)
+                raise ValueError("open")
+            self._json({"ok": True})
+        except Exception as error:
+            sys.stderr.write("open midi failed: %s\n" % error)
+            message = "No MIDI file" if str(error) == "missing" else "MIDI helper could not open the file"
+            self._json({"ok": False, "error": message}, 400)
+
     def _body(self):
         length = int(self.headers.get("Content-Length", "0"))
         return self.rfile.read(length) if length else b""
 
-    def _json(self, payload):
+    def _json(self, payload, status=200):
         data = json.dumps(payload).encode("utf-8")
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
