@@ -23,10 +23,18 @@ def resolve_root(raw):
     return path.resolve()
 
 
-def midi_path(body):
+def piece_file(body, suffix):
     root = resolve_root(body.get("root"))
     title = body.get("title") or ""
-    return safe_child(root, title, title + ".mid")
+    return safe_child(root, title, title + suffix)
+
+
+def midi_path(body):
+    return piece_file(body, ".mid")
+
+
+def soundfile_path(body):
+    return piece_file(body, ".wav")
 
 
 def resolve_helper(helper):
@@ -84,7 +92,10 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         if path == "/api/pieces/midi/open":
-            self._open_midi()
+            self._open_with_helper(midi_path, "No MIDI file", "MIDI helper could not open the file")
+            return
+        if path == "/api/pieces/soundfile/open":
+            self._open_with_helper(soundfile_path, "No soundfile", "Soundfile helper could not open the file")
             return
         if path != "/api/pieces":
             self.send_error(404)
@@ -163,13 +174,13 @@ class Handler(SimpleHTTPRequestHandler):
             sys.stderr.write("delete failed: %s\n" % error)
             self.send_error(400)
 
-    def _open_midi(self):
+    def _open_with_helper(self, path_for, missing, failed):
         try:
             body = json.loads(self._body() or b"{}")
-            target = midi_path(body)
+            target = path_for(body)
             app = resolve_helper(body.get("helper"))
             if not target.is_file():
-                self._json({"ok": False, "error": "No MIDI file"}, 404)
+                self._json({"ok": False, "error": missing}, 404)
                 return
             if sys.platform != "darwin":
                 raise ValueError("helper")
@@ -182,13 +193,12 @@ class Handler(SimpleHTTPRequestHandler):
             )
             if completed.returncode != 0:
                 detail = (completed.stderr or completed.stdout or "").strip()
-                sys.stderr.write("open midi failed: %s\n" % detail)
+                sys.stderr.write("open helper failed: %s\n" % detail)
                 raise ValueError("open")
             self._json({"ok": True})
         except Exception as error:
-            sys.stderr.write("open midi failed: %s\n" % error)
-            message = "No MIDI file" if str(error) == "missing" else "MIDI helper could not open the file"
-            self._json({"ok": False, "error": message}, 400)
+            sys.stderr.write("open helper failed: %s\n" % error)
+            self._json({"ok": False, "error": failed}, 400)
 
     def _body(self):
         length = int(self.headers.get("Content-Length", "0"))

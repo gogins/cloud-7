@@ -58,7 +58,7 @@
       touch-action: manipulation;
     }
 
-    /* Menu bar. Same controls on every platform; the bar wraps instead of hiding items. */
+    /* Menu bar. Two rows on every screen, with every control still on the bar. */
     #chrome {
       position: fixed;
       top: 0;
@@ -80,10 +80,73 @@
       overflow: visible;
     }
 
-    #main_menu_list {
+    #main_menu .menu,
+    #pieces_menu {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: flex-start;
+    }
+
+    #main_menu .menu > li,
+    #pieces_menu > li {
+      flex-shrink: 0;
+    }
+
+    #pieces_menu[aria-hidden="true"] {
+      display: none;
+    }
+
+    #menu_compose .w3-btn:not(.transport):not(#menu_item_controls) {
+      padding: 8px 5px;
+      margin: 4px 2px;
+    }
+
+    #menu_item_controls {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.7rem;
+      min-height: calc(1.5em + 16px);
+      margin: 4px 1px 4px auto;
+      padding: 8px 0;
+    }
+
+    #menu_item_controls svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      display: block;
+      fill: currentColor;
+    }
+
+    #pieces_menu .w3-btn {
+      padding: 8px 3px;
+      margin: 4px 1px;
+      font-size: 13px;
+    }
+
+    #menu_view .w3-btn {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.7rem;
+      min-height: calc(1.5em + 16px);
+      margin: 4px 1px;
+      padding: 8px 0;
+    }
+
+    #menu_view svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      display: block;
+      fill: currentColor;
+    }
+
+    #menu_item_score svg,
+    #menu_item_strudel svg {
+      width: 1.45rem;
+      height: 1.45rem;
     }
 
     /* Same rules as cloud-5's w3-btn and w3-hover-text-light-green. */
@@ -107,10 +170,6 @@
       border-radius: 0;
       font: inherit;
       line-height: inherit;
-    }
-
-    #menu_item_settings {
-      margin-left: auto;
     }
 
     .transport {
@@ -195,10 +254,12 @@
       right: 0;
       z-index: 40;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      align-items: center;
       justify-content: space-between;
-      gap: 0.2rem 1rem;
-      padding: 0.4rem 0.85rem;
+      gap: 0.25rem;
+      padding: 0.3rem 0.35rem;
+      overflow: hidden;
       background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.18));
       font-size: 12px;
     }
@@ -208,8 +269,12 @@
       display: flex;
       flex-wrap: nowrap;
       align-items: center;
-      gap: 0.35rem 0.9rem;
+      gap: 0.25rem;
       min-width: 0;
+    }
+
+    .status-left {
+      flex: 1 1 auto;
     }
 
     .status-right {
@@ -218,7 +283,7 @@
 
     #status_title {
       flex: none;
-      width: 14rem;
+      width: 4.25rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -227,7 +292,7 @@
 
     #status_message {
       flex: 1 1 auto;
-      width: 12rem;
+      width: auto;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -252,7 +317,7 @@
     .meter {
       display: inline-flex;
       align-items: center;
-      width: calc(2.85rem + 8ch);
+      width: calc(0.5rem + 8ch);
     }
 
     .meter-value {
@@ -264,9 +329,9 @@
       position: relative;
       display: block;
       flex: none;
-      width: 2.5rem;
+      width: 0.4rem;
       height: 0.35rem;
-      margin-right: 0.35rem;
+      margin-right: 0.1rem;
       overflow: hidden;
       background: rgba(139, 195, 74, 0.28);
     }
@@ -389,6 +454,13 @@
       padding: 0.9rem 1rem 1.2rem;
       color: var(--sand-dim);
       font-size: 13px;
+    }
+
+    #pieces_overlay .sidebar-body,
+    #settings_overlay .sidebar-body {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
     }
 
     .sidebar h2,
@@ -530,7 +602,9 @@
     }
 
     #editor_overlay,
-    #log_overlay {
+    #log_overlay,
+    #pieces_overlay,
+    #settings_overlay {
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -540,7 +614,9 @@
     #prompt_overlay,
     #editor_overlay,
     #strudel_overlay,
-    #log_overlay {
+    #log_overlay,
+    #pieces_overlay,
+    #settings_overlay {
       box-sizing: border-box;
       margin: var(--frame);
       border: 1px solid var(--frame-line);
@@ -552,7 +628,9 @@
     #score_overlay.is-open,
     #strudel_overlay.is-open,
     #log_overlay.is-open,
-    #about_overlay.is-open {
+    #about_overlay.is-open,
+    #pieces_overlay.is-open,
+    #settings_overlay.is-open {
       z-index: 25;
     }
 
@@ -563,6 +641,15 @@
       align-items: center;
       border: none;
       background: transparent;
+    }
+
+    #editor_overlay .editor-menu {
+      flex-wrap: nowrap;
+    }
+
+    #editor_overlay .editor-field {
+      flex: 1 1 0;
+      min-width: 0;
     }
 
     .editor-field {
@@ -586,6 +673,13 @@
     .editor-menu input {
       width: 9rem;
       max-width: 40vw;
+    }
+
+    #editor_overlay .editor-menu input {
+      flex: 1 1 auto;
+      width: auto;
+      max-width: none;
+      min-width: 0;
     }
 
     .settings input:focus,
@@ -646,6 +740,7 @@
     }
 
     .settings input {
+      box-sizing: border-box;
       width: 100%;
     }
 
@@ -873,14 +968,14 @@
     <div id="log_view"></div>
   </section>
 
-  <aside id="pieces_overlay" class="cloud7-overlay sidebar sidebar-left" aria-label="Pieces" aria-hidden="true" inert>
+  <aside id="pieces_overlay" class="cloud7-overlay" aria-label="Pieces" aria-hidden="true" inert>
     <div class="sidebar-body">
       <ul id="piece_list" class="piece-list"></ul>
       <p id="piece_empty" class="piece-empty">No pieces in the root directory.</p>
     </div>
   </aside>
 
-  <aside id="settings_overlay" class="cloud7-overlay sidebar sidebar-right settings" aria-labelledby="settings_label" aria-hidden="true" inert>
+  <aside id="settings_overlay" class="cloud7-overlay settings" aria-labelledby="settings_label" aria-hidden="true" inert>
     <div class="sidebar-body">
       <h2 id="settings_label">Settings</h2>
       <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="~/cloud-7" value="~/cloud-7"></label>
@@ -903,21 +998,24 @@
 
   <header id="chrome">
     <div class="w3-bar" id="main_menu">
-      <ul class="menu" id="main_menu_list" aria-label="Main">
+      <ul class="menu" id="menu_compose" aria-label="Main">
         <li id="menu_item_pieces" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="pieces_menu pieces_overlay">Pieces</li>
         <li id="menu_item_prompt" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="prompt_overlay">Prompt</li>
         <li id="menu_item_edit" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="editor_overlay">Edit</li>
-        <li id="menu_item_play" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-pressed="false" aria-label="Play"><svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg><svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></li>
-        <li id="menu_item_record" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-pressed="false" aria-label="Record"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5"/></svg></li>
-        <li id="menu_item_stop" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6h12v12H6z"/></svg></li>
-        <li id="menu_item_midi" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0">MIDI</li>
-        <li id="menu_item_score" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="score_overlay">Score</li>
-        <li id="menu_item_strudel" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="strudel_overlay">Strudel</li>
-        <li id="menu_item_log" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="log_overlay">Log</li>
-        <li id="menu_item_fullscreen" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false">Full screen</li>
-        <li id="menu_item_settings" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="settings_overlay">Settings</li>
-        <li id="menu_item_about" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="about_overlay">About</li>
-        <li id="menu_item_controls" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="controls_popup">Controls</li>
+        <li id="menu_item_play" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-pressed="false" aria-label="Play" title="Play"><svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg><svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></li>
+        <li id="menu_item_record" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-pressed="false" aria-label="Record" title="Record"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5"/></svg></li>
+        <li id="menu_item_stop" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6h12v12H6z"/></svg></li>
+        <li id="menu_item_midi" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-label="MIDI" title="MIDI"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm0 3.2a7.3 7.3 0 1 1 0 14.6 7.3 7.3 0 0 1 0-14.6z"/><circle cx="6.7" cy="12" r="1.2"/><circle cx="8.3" cy="8" r="1.2"/><circle cx="12" cy="6.4" r="1.2"/><circle cx="15.7" cy="8" r="1.2"/><circle cx="17.3" cy="12" r="1.2"/></svg></li>
+        <li id="menu_item_soundfile" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-label="Soundfile" title="Soundfile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9h2v6H3zm4-4h2v14H7zm4-2h2v18h-2zm4 3h2v12h-2zm4 2h2v8h-2z"/></svg></li>
+        <li id="menu_item_controls" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="controls_popup" aria-label="Controls" title="Controls"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h2v18H5zm6 0h2v18h-2zm6 0h2v18h-2zM4 8h4v3H4zm5 5h4v3H9zm5-3h4v3h-4z"/></svg></li>
+      </ul>
+      <ul class="menu" id="menu_view" aria-label="View">
+        <li id="menu_item_score" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="score_overlay" aria-label="Score" title="Score"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 11V7.5l2.2-2.21c.8-.79.95-2.05.39-3.03A2.47 2.47 0 0 0 13.45 1c-.21 0-.45.03-.64.09C11.73 1.38 11 2.38 11 3.5v3.24L7.86 9.91a5.95 5.95 0 0 0-1.25 6.43c.77 1.9 2.45 3.21 4.39 3.55v.61c0 .26-.23.5-.5.5H9v2h1.5c1.35 0 2.5-1.11 2.5-2.5V20c2.03 0 4.16-1.92 4.16-4.75c0-2.3-1.92-4.25-4.16-4.25m0-7.5c0-.23.11-.41.32-.47c.22-.06.45.03.56.23a.5.5 0 0 1-.08.61l-.8.86zm-2 8c-.97.64-1.7 1.74-1.96 2.76l1.96.52v3.05a3.86 3.86 0 0 1-2.57-2.26c-.59-1.46-.27-3.12.83-4.24L11 9.5zm2 6.5v-5.06c1.17 0 2.18 1.1 2.18 2.31C15.18 17 13.91 18 13 18"/></svg></li>
+        <li id="menu_item_strudel" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="strudel_overlay" aria-label="Strudel" title="Strudel"><svg viewBox="0 0 213 213" aria-hidden="true" focusable="false"><path d="M199.905,102.467c-0,17.959 -3.695,33.45 -11.078,46.468c-7.369,13.024 -17.9,23.079 -31.586,30.173c-13.673,7.093 -29.994,10.64 -48.961,10.64c-19.964,0 -37.183,-3.874 -51.66,-11.617c-14.482,-7.749 -25.592,-18.775 -33.334,-33.103c-7.749,-14.322 -11.617,-31.407 -11.617,-51.248l17.143,-0c-0,16.95 3.187,31.503 9.561,43.666c6.373,12.15 15.485,21.48 27.346,27.989c11.874,6.509 26.061,9.766 42.561,9.766c15.485,0 28.798,-2.898 39.94,-8.687c11.154,-5.789 19.693,-14.11 25.624,-24.956c5.943,-10.858 8.918,-23.812 8.918,-38.86c-0,-20.85 -5.5,-37.202 -16.5,-49.063c-11,-11.874 -26.344,-17.811 -46.031,-17.811c-17.515,-0 -31.266,4.883 -41.251,14.649c-9.991,9.767 -14.983,23.337 -14.983,40.711c-0,15.781 4.015,28.13 12.054,37.035c8.031,8.893 19.07,13.339 33.103,13.339c12.452,0 22.186,-3.431 29.196,-10.306c7.023,-6.888 10.538,-16.333 10.538,-28.348c-0,-10.281 -2.57,-18.415 -7.711,-24.416c-5.14,-6.014 -12.413,-9.021 -21.82,-9.021c-7.813,-0 -13.93,2.178 -18.351,6.528c-4.407,4.337 -6.605,10.197 -6.605,17.579c0,1.44 0.064,2.815 0.206,4.112c4.485,-7.363 11.141,-11.051 19.97,-11.051c5.5,-0 9.875,1.561 13.133,4.678c3.27,3.103 4.909,7.324 4.909,12.67c-0,5.796 -1.966,10.506 -5.886,14.136c-3.906,3.617 -9.265,5.423 -16.063,5.423c-8.533,-0 -15.337,-2.814 -20.407,-8.456c-5.076,-5.654 -7.607,-13.114 -7.607,-22.386c-0,-11.135 3.431,-19.957 10.306,-26.472c6.888,-6.528 16.121,-9.792 27.706,-9.792c13.467,0 24.03,4.164 31.689,12.491c7.672,8.327 11.515,19.584 11.515,33.771c-0,16.057 -4.884,28.753 -14.65,38.089c-9.767,9.343 -23.195,14.008 -40.274,14.008c-12.594,-0 -23.491,-2.603 -32.692,-7.814c-9.188,-5.204 -16.243,-12.625 -21.178,-22.257c-4.921,-9.625 -7.376,-21.023 -7.376,-34.182c0,-14.342 2.93,-26.64 8.79,-36.907c5.873,-10.281 14.271,-18.203 25.187,-23.774c10.93,-5.584 23.928,-8.379 38.989,-8.379c16.359,0 30.469,3.258 42.33,9.767c11.874,6.515 20.985,15.819 27.346,27.911c6.374,12.08 9.561,26.518 9.561,43.307Zm-86.408,-6.939c-7.235,-0 -11.867,4.491 -13.904,13.467c2.756,3.033 6.528,4.549 11.308,4.549c7.659,0 11.489,-3.11 11.489,-9.329c-0,-2.757 -0.797,-4.89 -2.39,-6.4c-1.581,-1.523 -3.746,-2.287 -6.503,-2.287Z"/></svg></li>
+        <li id="menu_item_log" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="log_overlay" aria-label="Log" title="Log"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 6h14v2H5zm0 5h14v2H5zm0 5h9v2H5z"/></svg></li>
+        <li id="menu_item_fullscreen" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 4v-4h2v6h-6v-2h4z"/></svg></li>
+        <li id="menu_item_settings" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="settings_overlay" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M10.2 2h3.6l.4 2.2a7.2 7.2 0 0 1 1.7.7l2-1.2 2.6 2.6-1.2 2c.3.5.5 1.1.7 1.7L22 10.2v3.6l-2.2.4a7.2 7.2 0 0 1-.7 1.7l1.2 2-2.6 2.6-2-1.2a7.2 7.2 0 0 1-1.7.7L13.8 22h-3.6l-.4-2.2a7.2 7.2 0 0 1-1.7-.7l-2 1.2-2.6-2.6 1.2-2a7.2 7.2 0 0 1-.7-1.7L2 13.8v-3.6l2.2-.4a7.2 7.2 0 0 1 .7-1.7l-1.2-2 2.6-2.6 2 1.2a7.2 7.2 0 0 1 1.7-.7L10.2 2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></li>
+        <li id="menu_item_about" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="about_overlay" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16z"/><path d="M11 10h2v7h-2zm0-4h2v2h-2z"/></svg></li>
       </ul>
     </div>
     <ul class="menu w3-bar sub-menu" id="pieces_menu" aria-label="Pieces" aria-hidden="true">
@@ -1076,16 +1174,13 @@
         settings: $("menu_item_settings"),
         play: $("menu_item_play"),
         record: $("menu_item_record"),
-        midi: $("menu_item_midi")
+        midi: $("menu_item_midi"),
+        soundfile: $("menu_item_soundfile")
       };
 
       function syncInsets() {
         document.documentElement.style.setProperty("--top-inset", chrome.offsetHeight + "px");
         document.documentElement.style.setProperty("--bottom-inset", statusBar.offsetHeight + "px");
-        const left = panels.pieces.classList.contains("is-open") ? panels.pieces.offsetWidth : 0;
-        const right = panels.settings.classList.contains("is-open") ? panels.settings.offsetWidth : 0;
-        document.documentElement.style.setProperty("--left-inset", left + "px");
-        document.documentElement.style.setProperty("--right-inset", right + "px");
       }
 
       new ResizeObserver(syncInsets).observe(chrome);
@@ -1106,7 +1201,7 @@
         else button.setAttribute("aria-pressed", open ? "true" : "false");
       }
 
-      const contentOverlays = ["prompt", "editor", "score", "strudel", "log", "about"];
+      const contentOverlays = ["prompt", "editor", "score", "strudel", "log", "about", "pieces", "settings"];
 
       function focusOverlay(name, focusSelector) {
         const panel = panels[name];
@@ -1131,6 +1226,7 @@
         const panel = panels[name];
         setOpen(panel, false);
         mark(buttons[name], false, true);
+        if (name === "pieces") $("pieces_menu").setAttribute("aria-hidden", "true");
         panel.style.visibility = immediate ? "hidden" : "";
       }
 
@@ -1159,17 +1255,6 @@
         }
       }
 
-      function toggleOverlay(name, focusSelector) {
-        const panel = panels[name];
-        const open = !panel.classList.contains("is-open");
-        setOpen(panel, open);
-        mark(buttons[name], open, true);
-        if (open && focusSelector) {
-          const field = panel.querySelector(focusSelector);
-          if (field) field.focus();
-        }
-      }
-
       function hideOtherSubmenus(except) {
         document.querySelectorAll("#chrome .sub-menu").forEach((menu) => {
           if (menu === except) return;
@@ -1187,11 +1272,16 @@
       }
 
       function setPieces(open) {
+        if (open) {
+          contentOverlays.forEach((other) => {
+            if (other !== "pieces" && panels[other].classList.contains("is-open")) concealContent(other, true);
+          });
+        }
         setOpen(panels.pieces, open);
         $("pieces_menu").setAttribute("aria-hidden", open ? "false" : "true");
         mark(buttons.pieces, open, true);
         if (open) hideOtherSubmenus($("pieces_menu"));
-        syncInsets();
+        panels.pieces.style.visibility = "";
       }
 
       function activateOnKey(event) {
@@ -1312,8 +1402,8 @@
         }
       }
 
-      buttons.settings.addEventListener("click", async () => {
-        toggleOverlay("settings", "input");
+      buttons.settings.addEventListener("click", () => {
+        showContent("settings", "input");
       });
       $("settings_apply").addEventListener("click", applySettings);
 
@@ -2173,7 +2263,9 @@
         }
         playing = next;
         mark(buttons.play, playing, false);
-        buttons.play.setAttribute("aria-label", playing ? "Pause" : "Play");
+        const playLabel = playing ? "Pause" : "Play";
+        buttons.play.setAttribute("aria-label", playLabel);
+        buttons.play.setAttribute("title", playLabel);
         tick();
       }
 
@@ -2450,6 +2542,37 @@
           log(selectedPiece.title + ".mid");
         } catch (error) {
           log("MIDI helper could not open the file");
+        }
+      }
+
+      async function openSoundfile() {
+        if (!selectedPiece) {
+          log("No piece");
+          return;
+        }
+        const helper = String(settings.soundfile || "").trim();
+        if (!helper) {
+          log("Soundfile helper is empty");
+          return;
+        }
+        try {
+          const response = await fetch("/api/pieces/soundfile/open", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              root: piecesRoot(),
+              title: selectedPiece.title,
+              helper: helper
+            })
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok) {
+            log(payload && payload.error ? payload.error : "Soundfile helper could not open the file");
+            return;
+          }
+          log(selectedPiece.title + ".wav");
+        } catch (error) {
+          log("Soundfile helper could not open the file");
         }
       }
 
@@ -3209,6 +3332,10 @@
 
       buttons.midi.addEventListener("click", () => {
         openMidiFile();
+      });
+
+      buttons.soundfile.addEventListener("click", () => {
+        openSoundfile();
       });
 
       $("menu_item_stop").addEventListener("click", () => {
