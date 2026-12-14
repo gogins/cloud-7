@@ -2293,7 +2293,6 @@
         if (/^\s*sr\s*=/m.test(text)) text = text.replace(/^(\s*sr\s*=\s*)[\d.]+/m, "$1" + rate);
         else text = text.replace("<CsInstruments>", "<CsInstruments>\nsr = " + rate);
         if (/^\s*kr\s*=/m.test(text)) text = text.replace(/^(\s*kr\s*=\s*)[\d.]+/m, "$1" + (rate / block));
-        text = text.replace(/^\s*g[ki]_[A-Za-z0-9_]+\s+chnexport\s+"[^"]+"\s*,\s*\d+.*$/gm, "");
         if (!/gi_cloud5_performance_mode\s+init/.test(text)) {
           const values = controlNumbers();
           const duration = values.gi_cloud5_duration != null ? values.gi_cloud5_duration : 2000000;
@@ -2943,14 +2942,18 @@
           const controller = row.step == null
             ? pane.add(controlsState, row.name, row.min, row.max)
             : pane.add(controlsState, row.name, row.min, row.max, row.step);
-          controller.name(row.name).onChange((value) => {
-            const number = Number(value);
-            controlsState[row.name] = number;
-            if (globalThis.csound && globalThis.csound.setControlChannel) {
-              globalThis.csound.setControlChannel(row.name, number);
-            }
-          });
+          controller.name(row.name);
+          controller.onChange((value) => sendControl(row.name, value));
+          controller.onFinishChange((value) => sendControl(row.name, value));
         }
+      }
+
+      function sendControl(name, value) {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return;
+        controlsState[name] = number;
+        const csound = globalThis.csound;
+        if (csound && csound.setControlChannel) csound.setControlChannel(name, number);
       }
 
       function sendControls(csound) {
@@ -3228,17 +3231,13 @@
         if (token !== performanceToken) return;
         showContent("log", null, true);
         openSpeakers();
-        const csound = globalThis.csound || await embedCsound();
+        const csound = await replaceCsound();
         if (!csound || token !== performanceToken) {
           if (!csound) log("Csound could not be loaded");
           return;
         }
-        if (transport !== "stopped") {
-          transport = "stopped";
-          try { await csound.stop(); } catch (error) { /* A new performance replaces this one. */ }
-        }
+        if (transport !== "stopped") transport = "stopped";
         if (token !== performanceToken) return;
-        try { await csound.reset(); } catch (error) { /* The first performance has nothing to reset. */ }
         await connectSpeakers(csound);
         const csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate);
         const compiled = await csound.compileCSD(csd);
@@ -3247,7 +3246,6 @@
           log("Compile returned " + compiled);
           return;
         }
-        sendControls(csound);
         const started = await csound.start();
         if (token !== performanceToken) {
           try { await csound.stop(); } catch (error) { /* Stop won the race. */ }
@@ -3257,6 +3255,7 @@
           log("Csound could not play");
           return;
         }
+        sendControls(csound);
         elapsed = 0;
         transport = "playing";
         setPlaying(true);
@@ -4027,6 +4026,17 @@
           globalThis.csound_ac = globalThis.csoundac;
           globalThis.__csoundac__ = globalThis.csoundac;
         }
+      }
+
+      async function replaceCsound() {
+        const previous = globalThis.csound;
+        if (previous) {
+          try { await previous.stop(); } catch (error) { /* The previous performance is already finished. */ }
+          try { await previous.destroy(); } catch (error) { /* The instance is already gone. */ }
+        }
+        globalThis.csound = null;
+        csoundLoading = null;
+        return embedCsound();
       }
 
       function embedCsound() {
