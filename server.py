@@ -148,6 +148,14 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError("midi")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
+            elif path == "/api/pieces/soundfile":
+                body = json.loads(raw or b"{}")
+                target = soundfile_path(body)
+                data = base64.b64decode(body.get("data") or "", validate=True)
+                if len(data) < 44 or len(data) > 256_000_000 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+                    raise ValueError("wav")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
             else:
                 self.send_error(404)
                 return

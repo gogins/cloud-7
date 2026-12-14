@@ -173,10 +173,10 @@ gk_Reverberator_frequency_cutoff 0 20000 6100
 folder Droner
 gk_Droner_level -50 50 10.110974
 gk_Droner_partial1 0 1 0.154 0.001
-gk_Droner_partial2 0 1 0.055 0.001
-gk_Droner_partial3 0 1 0.154 0.001
-gk_Droner_partial4 0 1 0.483 0.001
-gk_Droner_partial5 0 1 0.101 0.001
+gk_Droner_partial2 0 1 0.377 0.001
+gk_Droner_partial3 0 1 0.453 0.001
+gk_Droner_partial4 0 1 0.76 0.001
+gk_Droner_partial5 0 1 0.243 0.001
 gk_Droner_partial6 0 1 0.108 0.001
 gk_Droner_partial7 0 1 0.41 0.001
 gk_Droner_partial8 0 1 0.036 0.001

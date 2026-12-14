@@ -390,13 +390,15 @@
       left: 0;
     }
 
-    #shader_canvas.cloud7-overlay {
+    #shader_canvas.cloud7-overlay,
+    #shader_canvas.cloud7-overlay.is-open {
       inset: 0;
-      z-index: 1;
+      z-index: 0;
       width: 100%;
       height: 100%;
       background: transparent;
       pointer-events: none;
+      visibility: visible;
     }
 
     #shader_canvas.cloud7-overlay:not(.is-open) {
@@ -543,6 +545,25 @@
       margin: 0.6rem 0 0.2rem;
       color: var(--sand-dim);
       font-size: 13px;
+    }
+
+    #preamble_dialog {
+      width: min(40rem, 92vw);
+    }
+
+    #preamble_dialog textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 12rem;
+      resize: vertical;
+      background: var(--field);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 200, 0.28);
+      padding: 0.35rem 0.5rem;
+    }
+
+    #preamble_dialog textarea:focus {
+      border-color: rgba(0, 255, 128, 0.8);
     }
 
     .shade {
@@ -921,7 +942,7 @@
 </head>
 <body class="cloud7-body w3-text-sand">
   <div id="display">
-    <canvas id="shader_canvas" class="cloud7-overlay is-open" aria-hidden="true"></canvas>
+    <canvas id="shader_canvas" class="cloud7-overlay is-open" aria-hidden="true" inert tabindex="-1"></canvas>
 
     <section id="score_overlay" class="cloud7-overlay" aria-labelledby="score_label" aria-hidden="true" inert tabindex="-1">
       <h2 id="score_label" class="visually-hidden">Score</h2>
@@ -982,9 +1003,19 @@
       <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>API key <input id="setting_api_key" type="password" autocomplete="off" spellcheck="false"></label>
+      <button type="button" id="settings_preamble" class="w3-btn w3-hover-text-light-green">Prompt preamble</button>
       <button type="button" id="settings_apply" class="w3-btn w3-hover-text-light-green">Apply</button>
     </div>
   </aside>
+
+  <div id="preamble_dialog" class="name-dialog" role="dialog" aria-labelledby="preamble_heading" aria-hidden="true" inert>
+    <form id="preamble_form">
+      <h2 id="preamble_heading">Prompt preamble</h2>
+      <textarea id="preamble_text" spellcheck="true" aria-label="Text prepended to every prompt"></textarea>
+      <button type="submit" class="w3-btn w3-hover-text-light-green">Save</button>
+      <button type="button" id="preamble_cancel" class="w3-btn w3-hover-text-light-green">Cancel</button>
+    </form>
+  </div>
 
   <div id="new_piece_dialog" class="name-dialog" role="dialog" aria-labelledby="new_piece_heading" aria-hidden="true" inert>
     <form id="new_piece_form">
@@ -1112,6 +1143,7 @@
         ace.config.set("basePath", ACE_BASE);
         pieceEditor = createAce("editor_text", "ace/mode/csound_document", false, "");
         promptEditor = createAce("prompt_text", "ace/mode/text", true, "Prompt");
+        promptEditor.setOption("wrap", true);
       }
 
       function aceField(ed) {
@@ -1188,6 +1220,13 @@
       syncInsets();
 
       function setOpen(panel, open) {
+        if (panel === shaderCanvas) {
+          panel.classList.toggle("is-open", open);
+          panel.setAttribute("aria-hidden", "true");
+          panel.setAttribute("inert", "");
+          panel.tabIndex = -1;
+          return;
+        }
         panel.classList.toggle("is-open", open);
         panel.setAttribute("aria-hidden", open ? "false" : "true");
         if (open) panel.removeAttribute("inert");
@@ -1230,22 +1269,36 @@
         panel.style.visibility = immediate ? "hidden" : "";
       }
 
+      function hideControlsPopup() {
+        const popup = $("controls_popup");
+        popup.hidden = true;
+        mark(buttons.controls, false, true);
+      }
+
+      function hideOverlays() {
+        contentOverlays.forEach((name) => concealContent(name, true));
+        hideControlsPopup();
+        setOpen($("preamble_dialog"), false);
+        setOpen($("new_piece_dialog"), false);
+      }
+
       function showContent(name, focusSelector, force) {
         const panel = panels[name];
-        const willOpen = force || !panel.classList.contains("is-open");
-        if (!willOpen) {
+        const already = panel.classList.contains("is-open");
+        if (!force && already) {
           concealContent(name, false);
           return;
         }
         contentOverlays.forEach((other) => {
           if (other !== name && panels[other].classList.contains("is-open")) concealContent(other, true);
         });
+        hideControlsPopup();
         panel.style.visibility = "";
         setOpen(panel, true);
         mark(buttons[name], true, true);
-        focusOverlay(name, focusSelector);
+        if (!already) focusOverlay(name, focusSelector);
         if (name === "score") requestAnimationFrame(() => rollScene ? resizeRoll() : drawPianoRoll());
-        if (name === "editor" || name === "prompt") {
+        if (!already && (name === "editor" || name === "prompt")) {
           const ed = name === "editor" ? pieceEditor : promptEditor;
           requestAnimationFrame(() => {
             if (!ed) return;
@@ -1276,6 +1329,7 @@
           contentOverlays.forEach((other) => {
             if (other !== "pieces" && panels[other].classList.contains("is-open")) concealContent(other, true);
           });
+          hideControlsPopup();
         }
         setOpen(panels.pieces, open);
         $("pieces_menu").setAttribute("aria-hidden", open ? "false" : "true");
@@ -1295,10 +1349,9 @@
       });
 
       buttons.pieces.addEventListener("click", () => {
-        const menuOpen = $("pieces_menu").getAttribute("aria-hidden") === "false";
-        const opening = !menuOpen;
-        setPieces(opening);
-        if (opening) mergePiecesFromDisk();
+        const open = !panels.pieces.classList.contains("is-open");
+        setPieces(open);
+        if (open) mergePiecesFromDisk();
       });
       buttons.prompt.addEventListener("click", () => showContent("prompt"));
       $("prompt_send").addEventListener("click", () => {
@@ -1315,7 +1368,11 @@
       const SETTINGS_FILE = "cloud-7.json";
       const SETTINGS_STORE = "cloud-7-settings";
       const DEFAULT_ROOT = "~/cloud-7";
-      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "" };
+      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "", preamble: "" };
+
+      function preambleOf(value) {
+        return value == null ? "" : String(value).trim();
+      }
 
       function readStoredSettings() {
         try {
@@ -1334,7 +1391,8 @@
           root: String(data.root || "").trim() || DEFAULT_ROOT,
           midi: data.midi == null ? "" : String(data.midi),
           soundfile: data.soundfile == null ? "" : String(data.soundfile),
-          apiKey: data.apiKey == null ? "" : String(data.apiKey)
+          apiKey: data.apiKey == null ? "" : String(data.apiKey),
+          preamble: preambleOf(data.preamble)
         };
         $("setting_root").value = settings.root;
         $("setting_midi").value = settings.midi;
@@ -1348,7 +1406,8 @@
           root: String(file.root || "").trim() || DEFAULT_ROOT,
           midi: file.midi == null ? "" : String(file.midi),
           soundfile: file.soundfile == null ? "" : String(file.soundfile),
-          apiKey: ""
+          apiKey: "",
+          preamble: preambleOf(file.preamble)
         };
         $("setting_root").value = settings.root;
         $("setting_midi").value = settings.midi;
@@ -1373,39 +1432,87 @@
         }
       }
 
-      async function applySettings() {
-        const next = {
+      function settingsFromForm() {
+        return {
           root: $("setting_root").value.trim() || DEFAULT_ROOT,
           midi: $("setting_midi").value,
           soundfile: $("setting_soundfile").value,
-          apiKey: $("setting_api_key").value
+          apiKey: $("setting_api_key").value,
+          preamble: preambleOf(settings.preamble)
         };
+      }
+
+      function settingsFile(next) {
+        const file = {
+          root: next.root,
+          midi: next.midi,
+          soundfile: next.soundfile
+        };
+        const preamble = preambleOf(next.preamble);
+        if (preamble) file.preamble = preamble;
+        return file;
+      }
+
+      async function writeSettings(next) {
         $("setting_root").value = next.root;
         try {
           localStorage.setItem(SETTINGS_STORE, JSON.stringify(next));
         } catch (error) {
           log("Settings could not be saved");
-          return;
+          return false;
         }
         settings = next;
-        const file = { root: next.root, midi: next.midi, soundfile: next.soundfile };
         try {
           const response = await fetch("/api/settings", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(file, null, 2) + "\n"
+            body: JSON.stringify(settingsFile(next), null, 2) + "\n"
           });
           if (!response.ok) throw new Error("unavailable");
           log("Settings saved");
         } catch (error) {
           log("Settings file could not be saved");
         }
+        return true;
+      }
+
+      function applySettings() {
+        writeSettings(settingsFromForm());
+      }
+
+      function openPreamble() {
+        $("preamble_text").value = settings.preamble || "";
+        setOpen($("preamble_dialog"), true);
+        $("preamble_text").focus();
+      }
+
+      function closePreamble() {
+        setOpen($("preamble_dialog"), false);
+        $("settings_preamble").focus();
+      }
+
+      async function savePreamble(event) {
+        event.preventDefault();
+        const next = settingsFromForm();
+        next.preamble = preambleOf($("preamble_text").value);
+        if (await writeSettings(next)) closePreamble();
       }
 
       buttons.settings.addEventListener("click", () => {
         showContent("settings", "input");
       });
       $("settings_apply").addEventListener("click", applySettings);
+      $("settings_preamble").addEventListener("click", openPreamble);
+      $("preamble_cancel").addEventListener("click", closePreamble);
+      $("preamble_form").addEventListener("submit", (event) => {
+        savePreamble(event);
+      });
+      $("preamble_dialog").addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closePreamble();
+        }
+      });
 
       function clearLog() {
         logView.replaceChildren();
@@ -1896,7 +2003,9 @@
 
       async function requestPiece(key, title, prompt, csd) {
         const system = "You revise one cloud-7 piece, which is a Csound .csd file. The user prompt is natural language, text only. Reply with the complete .csd and no other text. Do not use markdown fences. Keep every CsMeta section unless the prompt asks to change it. Include the user's prompt as the text of <CsMeta prompt>. Keep <CsInstruments> and <CsScore>. The page plays the file in the browser.";
-        const user = "Piece: " + title + "\n\nPrompt:\n" + prompt + "\n\nCurrent .csd:\n" + csd;
+        const preamble = preambleOf(settings.preamble);
+        const body = preamble ? preamble + "\n\n" + prompt : prompt;
+        const user = "Piece: " + title + "\n\nPrompt:\n" + body + "\n\nCurrent .csd:\n" + csd;
         let response;
         try {
           response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -1962,7 +2071,8 @@
             log("The reply was not a .csd");
             return;
           }
-          await newVersion(upsertCsMeta(csd, "prompt", prompt));
+          const updated = await newVersion(upsertCsMeta(csd, "prompt", prompt));
+          if (updated) openEditor();
         } catch (error) {
           log(error && error.message ? error.message : "The prompt could not be sent");
         } finally {
@@ -2153,6 +2263,10 @@
 
       let playing = false;
       let recording = false;
+      let recordTitle = "";
+      let recordFile = "";
+      let recordSave = null;
+      let ignorePerformanceEnd = 0;
       let elapsed = 0;
       let transport = "stopped";
       let transportBusy = false;
@@ -2269,7 +2383,7 @@
         tick();
       }
 
-      function pieceForSpeakers(csd, rate) {
+      function pieceForSpeakers(csd, rate, recordFile) {
         let text = csd.replace(/<CsOptions>([\s\S]*?)<\/CsOptions>/, (block, body) => {
           let args = body.replace(/\bcsound\b/g, " ");
           args = args.replace(/(^|\s)-o\s+\S+/g, " ");
@@ -2281,7 +2395,7 @@
         if (!/<CsOptions>/.test(text)) {
           text = text.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n<CsOptions>\n-odac\n</CsOptions>");
         }
-        if (!rate) return text;
+        if (!rate) return withRecorder(text, recordFile);
         let block = 1;
         const ksmpsMatch = /^\s*ksmps\s*=\s*(\d+)/m.exec(text);
         if (ksmpsMatch) block = Number(ksmpsMatch[1]);
@@ -2314,7 +2428,21 @@
           if (/<CsScore>/.test(text)) text = text.replace("<CsScore>", "<CsScore>\n" + hold);
           else text = text.replace("</CsoundSynthesizer>", "<CsScore>\n" + hold + "\n</CsScore>\n</CsoundSynthesizer>");
         }
-        return text;
+        return withRecorder(text, recordFile);
+      }
+
+      function withRecorder(text, recordFile) {
+        if (!recordFile || text.includes("instr Cloud7Record")) return text;
+        const channels = /^\s*nchnls\s*=\s*(\d+)/m.exec(text);
+        const stereo = !channels || Number(channels[1]) >= 2;
+        const listen = stereo
+          ? "aL, aR monitor\nfout " + JSON.stringify(recordFile) + ", 18, aL, aR\n"
+          : "aL monitor\nfout " + JSON.stringify(recordFile) + ", 18, aL, aL\n";
+        const block = "instr Cloud7Record\n" + listen + "endin\nalwayson \"Cloud7Record\"\n";
+        const marker = "</CsInstruments>";
+        const at = text.lastIndexOf(marker);
+        if (at < 0) return text;
+        return text.slice(0, at) + block + text.slice(at);
       }
 
       function openSpeakers() {
@@ -2350,11 +2478,16 @@
       }
 
       function onPerformanceEnded() {
-        if (transport === "stopped") return;
-        transport = "paused";
-        setPlaying(false);
+        if (ignorePerformanceEnd || transport === "stopped") return;
+        const engine = globalThis.csound;
         transport = "stopped";
+        setPlaying(false);
+        const saving = Promise.all([
+          recording ? finishRecording(engine) : Promise.resolve(),
+          saveControlState()
+        ]);
         log("End of performance");
+        saving.catch(() => { /* Each save logs its own failure. */ });
       }
 
       const scoreCanvas = $("score_canvas");
@@ -2468,6 +2601,137 @@
         const header = [0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xe0];
         const type = [0x4d, 0x54, 0x72, 0x6b];
         return Uint8Array.from(header.concat(type, u32(track.length), track));
+      }
+
+      function wavInfo(bytes) {
+        if (!bytes || bytes.length < 44) return null;
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        let offset = 12;
+        let format = 0;
+        let channels = 0;
+        let rate = 0;
+        let bits = 0;
+        while (offset + 8 <= bytes.length) {
+          const id = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+          const size = view.getUint32(offset + 4, true);
+          if (id === "fmt " && size >= 16 && offset + 8 + 16 <= bytes.length) {
+            format = view.getUint16(offset + 8, true);
+            channels = view.getUint16(offset + 10, true);
+            rate = view.getUint32(offset + 12, true);
+            bits = view.getUint16(offset + 22, true);
+          }
+          const step = 8 + size + (size % 2);
+          if (id === "data") break;
+          offset += step;
+        }
+        return { format: format, channels: channels, rate: rate, bits: bits };
+      }
+
+      function encodeWav24(left, right, sampleRate) {
+        const frames = left.length;
+        const block = 6;
+        const dataSize = frames * block;
+        const bytes = new Uint8Array(44 + dataSize);
+        const view = new DataView(bytes.buffer);
+        function text(offset, value) {
+          for (let i = 0; i < value.length; i++) bytes[offset + i] = value.charCodeAt(i);
+        }
+        text(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        text(8, "WAVE");
+        text(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 2, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * block, true);
+        view.setUint16(32, block, true);
+        view.setUint16(34, 24, true);
+        text(36, "data");
+        view.setUint32(40, dataSize, true);
+        let offset = 44;
+        for (let i = 0; i < frames; i++) {
+          for (const channel of [left, right]) {
+            const sample = channel[i];
+            let value = sample <= -1 ? -8388608 : sample >= 1 ? 8388607 : Math.round(sample < 0 ? sample * 8388608 : sample * 8388607);
+            if (value < 0) value += 16777216;
+            bytes[offset] = value & 255;
+            bytes[offset + 1] = (value >> 8) & 255;
+            bytes[offset + 2] = (value >> 16) & 255;
+            offset += 3;
+          }
+        }
+        return bytes;
+      }
+
+      async function wavAt48k24(bytes) {
+        const info = wavInfo(bytes);
+        if (info && info.format === 1 && info.channels === 2 && info.rate === 48000 && info.bits === 24) return bytes;
+        const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        const context = outputContext || new (window.AudioContext || window.webkitAudioContext)();
+        const decoded = await context.decodeAudioData(copy);
+        const frames = Math.max(1, Math.round(decoded.length * 48000 / decoded.sampleRate));
+        const offline = new OfflineAudioContext(2, frames, 48000);
+        const source = offline.createBufferSource();
+        source.buffer = decoded;
+        source.connect(offline.destination);
+        source.start(0);
+        const rendered = await offline.startRendering();
+        const right = rendered.numberOfChannels > 1 ? rendered.getChannelData(1) : rendered.getChannelData(0);
+        return encodeWav24(rendered.getChannelData(0), right, 48000);
+      }
+
+      async function readRecordedFile(csound, filename) {
+        if (!csound || !csound.fs || !csound.fs.readFile) throw new Error("missing");
+        let bytes = null;
+        for (const path of [filename, "/" + filename]) {
+          try {
+            const found = await csound.fs.readFile(path);
+            if (found && found.length > 44) {
+              bytes = new Uint8Array(found);
+              break;
+            }
+          } catch (error) {
+            bytes = null;
+          }
+        }
+        if (!bytes) throw new Error("empty");
+        return wavAt48k24(bytes);
+      }
+
+      async function savePieceSoundfile(csound, title, filename) {
+        const bytes = await readRecordedFile(csound, filename);
+        const response = await fetch("/api/pieces/soundfile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            root: piecesRoot(),
+            title: title,
+            data: midiBase64(bytes)
+          })
+        });
+        if (!response.ok) throw new Error("unavailable");
+      }
+
+      function finishRecording(engine) {
+        if (!recording) return recordSave || Promise.resolve();
+        recording = false;
+        mark(buttons.record, false, false);
+        const title = recordTitle;
+        const filename = recordFile;
+        const csound = engine || globalThis.csound;
+        recordTitle = "";
+        recordFile = "";
+        recordSave = (async () => {
+          try {
+            if (!csound || !title || !filename) return;
+            await savePieceSoundfile(csound, title, filename);
+            log(filename);
+          } catch (error) {
+            log("Could not save " + (filename || "the soundfile"));
+          }
+        })();
+        return recordSave;
       }
 
       function midiBase64(bytes) {
@@ -2895,6 +3159,53 @@
         }
       }
 
+      function formatControlValue(value) {
+        if (Number.isInteger(value)) return String(value);
+        return value.toFixed(6).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+      }
+
+      function controlsMetaBody(body) {
+        const values = controlNumbers();
+        return String(body).split("\n").map((raw) => {
+          const trimmed = raw.trim();
+          if (!trimmed || trimmed[0] === "#" || trimmed.startsWith("folder ")) return raw;
+          const match = /^(\s*)(\S+)(\s+\S+\s+\S+\s+)(\S+)(.*)$/.exec(raw);
+          if (!match || values[match[2]] == null) return raw;
+          const current = Number(match[4]);
+          if (current === values[match[2]]) return raw;
+          return match[1] + match[2] + match[3] + formatControlValue(values[match[2]]) + match[5];
+        }).join("\n");
+      }
+
+      function csdWithControlMeta(csd) {
+        const pattern = /(<CsMeta\s+controls\s*>)([\s\S]*?)(<\/CsMeta>)/;
+        if (!pattern.test(csd)) return csd;
+        return csd.replace(pattern, (all, open, body, close) => open + controlsMetaBody(body) + close);
+      }
+
+      async function saveControlState() {
+        if (!selectedPiece) return;
+        const current = editor.value;
+        const next = csdWithControlMeta(current);
+        if (next === current) return;
+        if (pieceEditor) {
+          const cursor = pieceEditor.getCursorPosition();
+          const scroll = pieceEditor.session.getScrollTop();
+          pieceEditor.setValue(next, -1);
+          pieceEditor.moveCursorToPosition(cursor);
+          pieceEditor.session.setScrollTop(scroll);
+        }
+        selectedPiece.text = next;
+        facilityKey = JSON.stringify(csMetaMap(next));
+        try {
+          if (selectedPiece.handle && selectedPiece.handle.createWritable) await writeHandle(selectedPiece.handle, next);
+          else selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, next);
+          savedText = next;
+        } catch (error) {
+          log("Could not save the controls");
+        }
+      }
+
       function parseControls(body) {
         const rows = [];
         for (const raw of String(body || "").split("\n")) {
@@ -3010,15 +3321,32 @@
           /import\(\s*(['"])(?:\.\.\/)+csoundac\.mjs\1\s*\)/g,
           "import('" + url + "')"
         );
-        if (text.includes("csoundac.mjs") && !text.includes("globalThis.register")) {
-          text = [
-            "if (typeof register === 'function') globalThis.register = register;",
-            "if (typeof logger === 'function') globalThis.logger = logger;",
-            "if (typeof getAudioContext === 'function') globalThis.getAudioContext = getAudioContext;",
-            text
-          ].join("\n");
-        }
-        return text;
+        const prelude = [
+          "if (typeof note === 'function' && !note.__cloud7Score) {",
+          "  const sample = note(60);",
+          "  const proto = sample && Object.getPrototypeOf(sample);",
+          "  if (proto && typeof proto.onTrigger === 'function' && !proto.onTrigger.__cloud7Score) {",
+          "    const original = proto.onTrigger;",
+          "    function cloud7OnTrigger(callback, dominant) {",
+          "      return original.call(this, function (hap, deadline, third, target) {",
+          "        const now = Number(deadline);",
+          "        const when = Number(target);",
+          "        let delay = deadline;",
+          "        if (Number.isFinite(when) && Number.isFinite(now) && when + 1e-4 >= now && when - now < 2) delay = Math.max(0, when - now);",
+          "        else if (Number.isFinite(now) && now > 2) delay = 0;",
+          "        return callback(hap, delay, third, target);",
+          "      }, dominant);",
+          "    }",
+          "    cloud7OnTrigger.__cloud7Score = true;",
+          "    proto.onTrigger = cloud7OnTrigger;",
+          "  }",
+          "  note.__cloud7Score = true;",
+          "}",
+          "if (typeof register === 'function') globalThis.register = register;",
+          "if (typeof logger === 'function') globalThis.logger = logger;",
+          "if (typeof getAudioContext === 'function') globalThis.getAudioContext = getAudioContext;"
+        ];
+        return prelude.concat(text).join("\n");
       }
 
       function setStrudelCode(code) {
@@ -3211,7 +3539,7 @@
         return next;
       }
 
-      async function startPerformance() {
+      async function startPerformance(record) {
         if (!selectedPiece) {
           log("No piece");
           return;
@@ -3229,7 +3557,6 @@
           log("Could not save " + selectedPiece.title + ".mid");
         }
         if (token !== performanceToken) return;
-        showContent("log", null, true);
         openSpeakers();
         const csound = await replaceCsound();
         if (!csound || token !== performanceToken) {
@@ -3239,7 +3566,8 @@
         if (transport !== "stopped") transport = "stopped";
         if (token !== performanceToken) return;
         await connectSpeakers(csound);
-        const csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate);
+        const soundName = record && selectedPiece ? selectedPiece.title + ".wav" : "";
+        const csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate, soundName);
         const compiled = await csound.compileCSD(csd);
         if (token !== performanceToken) return;
         if (compiled !== 0) {
@@ -3256,9 +3584,20 @@
           return;
         }
         sendControls(csound);
+        if (token !== performanceToken) {
+          try { await csound.stop(); } catch (error) { /* Stop won the race. */ }
+          return;
+        }
         elapsed = 0;
         transport = "playing";
         setPlaying(true);
+        if (record && soundName) {
+          recording = true;
+          recordTitle = selectedPiece.title;
+          recordFile = soundName;
+          mark(buttons.record, true, false);
+          log("Recording " + soundName);
+        }
         const speakers = await connectSpeakers(csound);
         if (speakers !== "running") log("Speakers are blocked");
         await startStrudelPattern();
@@ -3292,22 +3631,24 @@
       async function stopPerformance() {
         performanceToken++;
         const active = transport !== "stopped";
+        const engine = globalThis.csound;
         transport = "stopped";
         resetPixelSampler();
         setPlaying(false);
         elapsed = 0;
         rollTime = 0;
-        recording = false;
-        mark(buttons.record, false, false);
         haltStrudel();
-        if (active && globalThis.csound) {
-          try { await globalThis.csound.stop(); } catch (error) { /* The performance is already finished. */ }
+        if (active && engine) {
+          try { await engine.stop(); } catch (error) { /* The performance is already finished. */ }
         }
+        if (recording) await finishRecording(engine);
+        if (active) await saveControlState();
         tick();
         log("Stopped");
       }
 
       buttons.play.addEventListener("click", () => {
+        hideOverlays();
         openSpeakers();
         if (transportBusy) return;
         transportBusy = true;
@@ -3320,13 +3661,25 @@
       });
 
       buttons.record.addEventListener("click", () => {
-        recording = !recording;
-        mark(buttons.record, recording, false);
-        if (recording) {
-          setPlaying(true);
-          writePieceMidi().catch(() => log("Could not save the MIDI file"));
+        hideOverlays();
+        openSpeakers();
+        if (transportBusy) return;
+        if (recording && transport === "playing") return;
+        if (recording && transport === "paused") {
+          transportBusy = true;
+          resumePerformance().catch(() => {
+            log("Csound could not play");
+          }).finally(() => {
+            transportBusy = false;
+          });
+          return;
         }
-        log(recording ? "Recording" : "Record off");
+        transportBusy = true;
+        startPerformance(true).catch(() => {
+          log("Csound could not play");
+        }).finally(() => {
+          transportBusy = false;
+        });
       });
 
       buttons.midi.addEventListener("click", () => {
@@ -3338,29 +3691,102 @@
       });
 
       $("menu_item_stop").addEventListener("click", () => {
-        stopPerformance();
+        hideOverlays();
+        stopPerformance().catch(() => {
+          log("Could not save the soundfile");
+        });
       });
 
       const micMarkup = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm-1 1.93V20H9v2h6v-2h-2v-3.07A7 7 0 0 0 19 11h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93z"/></svg>';
       let listening = null;
 
-      function stopListening() {
-        if (!listening) return;
-        const current = listening;
-        listening = null;
-        current.button.classList.remove("is-on");
-        current.button.setAttribute("aria-pressed", "false");
-        try {
-          current.recognition.stop();
-        } catch (error) {
-          /* already stopped */
-        }
+      function heard(session) {
+        return (session.committed + " " + (session.latestFinal || "") + " " + (session.interim || "")).replace(/\s+/g, " ").trim();
+      }
+
+      function commitHeard(session) {
+        const extra = ((session.latestFinal || "") + " " + (session.interim || "")).replace(/\s+/g, " ").trim();
+        if (extra) session.committed = (session.committed + " " + extra).replace(/\s+/g, " ").trim();
+        session.latestFinal = "";
+        session.interim = "";
+      }
+
+      function pasteTranscript(field, text) {
+        const said = String(text || "").trim();
+        if (!said) return false;
+        const start = field.selectionStart == null ? field.value.length : field.selectionStart;
+        const end = field.selectionEnd == null ? start : field.selectionEnd;
+        const prefix = field.value.slice(0, start);
+        const suffix = field.value.slice(end);
+        let body = said;
+        if (prefix && !/\s$/.test(prefix)) body = " " + body;
+        if (suffix && !/^\s/.test(suffix)) body += " ";
+        field.value = prefix + body + suffix;
+        const caret = prefix.length + body.length;
+        if (field.setSelectionRange) field.setSelectionRange(caret, caret);
+        field.focus();
+        return true;
+      }
+
+      function speechFailure(error) {
+        if (error === "not-allowed" || error === "service-not-allowed") return "Speech input was blocked";
+        if (error === "network") return "Speech recognition could not reach the network";
+        if (error === "audio-capture") return "The microphone could not be used";
+        return "Speech input is unavailable";
+      }
+
+      function closeMic(session) {
+        session.stopping = true;
+        session.button.classList.remove("is-on");
+        session.button.setAttribute("aria-pressed", "false");
+        if (listening === session) listening = null;
+      }
+
+      function finishListening() {
+        const session = listening;
+        if (!session) return Promise.resolve();
+        closeMic(session);
+        const recognition = session.recognition;
+        const done = new Promise((resolve) => {
+          if (!recognition) {
+            resolve();
+            return;
+          }
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          const earlier = recognition.onend;
+          recognition.onend = () => {
+            if (earlier) earlier.call(recognition);
+            finish();
+          };
+          try { recognition.stop(); } catch (error) { finish(); }
+          window.setTimeout(finish, 1200);
+        });
+        return done.then(() => {
+          if (!session.started) return;
+          const text = heard(session);
+          if (text) {
+            pasteTranscript(session.field, text);
+            return;
+          }
+          log(session.error ? speechFailure(session.error) : "Nothing was heard");
+        });
       }
 
       function dictate(field, button) {
         if (listening && listening.button === button) {
-          stopListening();
-          log("Speech off");
+          finishListening();
+          return;
+        }
+        if (listening) {
+          finishListening().then(() => {
+            if (listening) return;
+            dictate(field, button);
+          });
           return;
         }
         const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3368,43 +3794,66 @@
           log("Speech input is unavailable");
           return;
         }
-        stopListening();
+        const session = {
+          button: button,
+          field: field,
+          committed: "",
+          latestFinal: "",
+          interim: "",
+          stopping: false,
+          started: false,
+          error: "",
+          recognition: null
+        };
         const recognition = new Speech();
+        session.recognition = recognition;
         recognition.lang = navigator.language || "en-US";
         recognition.continuous = true;
         recognition.interimResults = true;
-        const start = field.selectionStart == null ? field.value.length : field.selectionStart;
-        const end = field.selectionEnd == null ? field.value.length : field.selectionEnd;
-        const prefix = field.value.slice(0, start);
-        const suffix = field.value.slice(end);
         recognition.onresult = (event) => {
-          let said = "";
-          for (let i = 0; i < event.results.length; i++) said += event.results[i][0].transcript;
-          if (prefix && said && !/\s$/.test(prefix) && !/^\s/.test(said)) said = " " + said;
-          field.value = prefix + said + suffix;
-          const caret = prefix.length + said.length;
-          if (field.setSelectionRange) field.setSelectionRange(caret, caret);
-          field.dispatchEvent(new Event("input", { bubbles: true }));
+          let finals = "";
+          let interim = "";
+          for (let i = 0; i < event.results.length; i++) {
+            const piece = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finals += piece;
+            else interim += piece;
+          }
+          session.latestFinal = finals.trim();
+          session.interim = interim.trim();
         };
-        recognition.onstart = () => log("Listening");
         recognition.onerror = (event) => {
-          if (listening && listening.recognition === recognition) stopListening();
-          if (event.error === "aborted" || event.error === "no-speech") return;
-          log(event.error === "not-allowed" ? "Speech input was blocked" : "Speech input is unavailable");
+          if (event.error === "no-speech" || event.error === "aborted") return;
+          session.error = event.error || "unavailable";
+          session.stopping = true;
         };
         recognition.onend = () => {
-          if (listening && listening.recognition === recognition) stopListening();
+          commitHeard(session);
+          if (listening !== session) return;
+          if (session.error) {
+            closeMic(session);
+            const text = heard(session);
+            if (text) pasteTranscript(session.field, text);
+            else log(speechFailure(session.error));
+            return;
+          }
+          if (session.stopping) return;
+          window.setTimeout(() => {
+            if (session.stopping || listening !== session) return;
+            try { recognition.start(); } catch (error) { /* The recognizer is still running. */ }
+          }, 250);
         };
-        listening = { recognition, button };
+        listening = session;
         button.classList.add("is-on");
         button.setAttribute("aria-pressed", "true");
-        field.focus();
         try {
           recognition.start();
         } catch (error) {
-          stopListening();
+          closeMic(session);
           log("Speech input is unavailable");
+          return;
         }
+        session.started = true;
+        log("Recording");
       }
 
       function addEditorMic(panelName, ed) {
@@ -4030,9 +4479,17 @@
 
       async function replaceCsound() {
         const previous = globalThis.csound;
-        if (previous) {
-          try { await previous.stop(); } catch (error) { /* The previous performance is already finished. */ }
-          try { await previous.destroy(); } catch (error) { /* The instance is already gone. */ }
+        ignorePerformanceEnd++;
+        try {
+          if (previous) {
+            try { await previous.stop(); } catch (error) { /* The previous performance is already finished. */ }
+          }
+          if (recording) await finishRecording(previous);
+          if (previous) {
+            try { await previous.destroy(); } catch (error) { /* The instance is already gone. */ }
+          }
+        } finally {
+          ignorePerformanceEnd--;
         }
         globalThis.csound = null;
         csoundLoading = null;
