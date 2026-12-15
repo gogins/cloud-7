@@ -76,7 +76,7 @@ gk_YiString_level -50 50 0
 folder 17 Xing
 gk_Xing_level -50 50 0
 </CsMeta>
-<CsMeta about>
+<CsLicense>
         <div>
             <h1>mandelbrot-julia</h1>
             <h2>Michael Gogins<br>
@@ -282,7 +282,7 @@ gk_Xing_level -50 50 0
                 </a>
         </p></div>
     
-</CsMeta>
+</CsLicense>
 <CsMeta element>
 mandelbrot-julia deps/mandelbrot-julia.js
 </CsMeta>

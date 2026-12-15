@@ -89,6 +89,26 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(PAGE_DIR), **kwargs)
 
+    def redirect_page(self):
+        path = urlparse(self.path).path
+        if path not in ("/", "/index.html"):
+            return False
+        self.send_response(302)
+        self.send_header("Location", "cloud-7.html")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        return True
+
+    def do_GET(self):
+        if self.redirect_page():
+            return
+        super().do_GET()
+
+    def do_HEAD(self):
+        if self.redirect_page():
+            return
+        super().do_HEAD()
+
     def do_POST(self):
         path = urlparse(self.path).path
         if path == "/api/pieces/midi/open":

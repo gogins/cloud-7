@@ -578,7 +578,8 @@
     #editor_overlay,
     #strudel_overlay,
     #score_overlay,
-    #about_overlay {
+    #about_overlay,
+    #help_overlay {
       background: rgba(0, 0, 0, 0.5);
     }
 
@@ -650,6 +651,7 @@
     #strudel_overlay.is-open,
     #log_overlay.is-open,
     #about_overlay.is-open,
+    #help_overlay.is-open,
     #pieces_overlay.is-open,
     #settings_overlay.is-open {
       z-index: 25;
@@ -770,12 +772,55 @@
       overflow-wrap: break-word;
     }
 
-    .about p {
+    .about h2,
+    .about h3 {
+      margin: 1.1rem 0 0.45rem;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      color: var(--sand);
+    }
+
+    .about p,
+    .about ul,
+    .about ol,
+    .about table {
       margin: 0 0 0.8rem;
+    }
+
+    .about ul,
+    .about ol {
+      padding-left: 1.2rem;
+    }
+
+    .about li {
+      margin: 0 0 0.35rem;
     }
 
     .about a {
       color: inherit;
+    }
+
+    .about code {
+      font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+    }
+
+    .about table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    .about th,
+    .about td {
+      border: 1px solid rgba(255, 255, 200, 0.28);
+      padding: 0.3rem 0.45rem;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .about th {
+      color: var(--sand);
+      font-weight: 400;
     }
 
     #score_overlay {
@@ -970,11 +1015,11 @@
     <strudel-editor id="strudel" code=""></strudel-editor>
   </section>
 
-  <section id="about_overlay" class="cloud7-overlay about" aria-labelledby="about_label" aria-hidden="true" inert tabindex="-1">
-    <h1 id="about_label">cloud-7</h1>
-    <p>A static page for algorithmic composition. Served locally or from GitHub Pages, this page works the same way on every platform.</p>
-    <p>A piece is a Csound <code>.csd</code> file. The current one is <code>&lt;title&gt;/&lt;title&gt;.csd</code> in the pieces root from Settings. That directory defaults to <code>~/cloud-7</code>. Loading the page reads those files. Save writes the current one. New version copies it to the next <code>&lt;title&gt;.&lt;number&gt;.csd</code> and replaces <code>&lt;title&gt;.csd</code>.</p>
-    <p><a href="README.md">Design notes</a></p>
+  <section id="about_overlay" class="cloud7-overlay about" aria-label="About" aria-hidden="true" inert tabindex="-1">
+  </section>
+
+  <section id="help_overlay" class="cloud7-overlay about" aria-labelledby="help_label" aria-hidden="true" inert tabindex="-1">
+    <h1 id="help_label">Help</h1>
   </section>
 
   <section id="prompt_overlay" class="cloud7-overlay shade shade-down" aria-label="Prompt" aria-hidden="true" inert>
@@ -1046,6 +1091,7 @@
         <li id="menu_item_log" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="log_overlay" aria-label="Log" title="Log"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 6h14v2H5zm0 5h14v2H5zm0 5h9v2H5z"/></svg></li>
         <li id="menu_item_fullscreen" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 4v-4h2v6h-6v-2h4z"/></svg></li>
         <li id="menu_item_settings" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="settings_overlay" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M10.2 2h3.6l.4 2.2a7.2 7.2 0 0 1 1.7.7l2-1.2 2.6 2.6-1.2 2c.3.5.5 1.1.7 1.7L22 10.2v3.6l-2.2.4a7.2 7.2 0 0 1-.7 1.7l1.2 2-2.6 2.6-2-1.2a7.2 7.2 0 0 1-1.7.7L13.8 22h-3.6l-.4-2.2a7.2 7.2 0 0 1-1.7-.7l-2 1.2-2.6-2.6 1.2-2a7.2 7.2 0 0 1-.7-1.7L2 13.8v-3.6l2.2-.4a7.2 7.2 0 0 1 .7-1.7l-1.2-2 2.6-2.6 2 1.2a7.2 7.2 0 0 1 1.7-.7L10.2 2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></li>
+        <li id="menu_item_help" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="help_overlay" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16z"/><path d="M11.2 17.2h1.6v1.6h-1.6zM12 6.2c-2.1 0-3.4 1.2-3.4 2.5h1.7c0-.6.6-1 1.7-1 1 0 1.6.5 1.6 1.3 0 .8-.7 1.2-1.6 1.7-1.2.6-2 1.4-2 2.8v.5h1.7v-.4c0-.7.4-1 1.5-1.6 1.3-.6 2.1-1.5 2.1-3.1 0-1.8-1.5-2.7-3.3-2.7z"/></svg></li>
         <li id="menu_item_about" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="about_overlay" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16z"/><path d="M11 10h2v7h-2zm0-4h2v2h-2z"/></svg></li>
       </ul>
     </div>
@@ -1190,6 +1236,7 @@
         shader: shaderCanvas,
         log: $("log_overlay"),
         about: $("about_overlay"),
+        help: $("help_overlay"),
         settings: $("settings_overlay")
       };
 
@@ -1202,6 +1249,7 @@
         strudel: $("menu_item_strudel"),
         log: $("menu_item_log"),
         fullscreen: $("menu_item_fullscreen"),
+        help: $("menu_item_help"),
         about: $("menu_item_about"),
         settings: $("menu_item_settings"),
         play: $("menu_item_play"),
@@ -1240,7 +1288,7 @@
         else button.setAttribute("aria-pressed", open ? "true" : "false");
       }
 
-      const contentOverlays = ["prompt", "editor", "score", "strudel", "log", "about", "pieces", "settings"];
+      const contentOverlays = ["prompt", "editor", "score", "strudel", "log", "about", "help", "pieces", "settings"];
 
       function focusOverlay(name, focusSelector) {
         const panel = panels[name];
@@ -1364,6 +1412,7 @@
       buttons.score.addEventListener("click", () => showContent("score"));
       buttons.strudel.addEventListener("click", () => showContent("strudel"));
       buttons.log.addEventListener("click", () => showContent("log"));
+      buttons.help.addEventListener("click", () => showContent("help"));
       buttons.about.addEventListener("click", () => showContent("about"));
       const SETTINGS_FILE = "cloud-7.json";
       const SETTINGS_STORE = "cloud-7-settings";
@@ -3023,9 +3072,95 @@
         requestAnimationFrame(rollFrame);
       })();
 
-      const KNOWN_META = new Set(["shader", "vertex", "before", "after", "controls", "strudel", "score", "about", "prompt", "element", "sample"]);
+      const KNOWN_META = new Set(["shader", "vertex", "before", "after", "controls", "strudel", "score", "prompt", "element", "sample"]);
       const aboutOverlay = $("about_overlay");
-      const defaultAbout = aboutOverlay.innerHTML;
+      const helpOverlay = $("help_overlay");
+
+      function readmeInline(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/`([^`]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
+            if (/^\s*javascript:/i.test(href)) return label;
+            return '<a href="' + href.replace(/"/g, "%22") + '">' + label + "</a>";
+          });
+      }
+
+      function readmeCells(row) {
+        return row.replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+      }
+
+      function renderReadme(markdown) {
+        const lines = String(markdown).replace(/\r\n/g, "\n").split("\n");
+        const blocks = [];
+        let index = 0;
+        while (index < lines.length) {
+          const line = lines[index];
+          if (!line.trim()) {
+            index += 1;
+            continue;
+          }
+          const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+          if (heading) {
+            const level = heading[1].length;
+            const id = level === 1 ? ' id="help_label"' : "";
+            blocks.push("<h" + level + id + ">" + readmeInline(heading[2]) + "</h" + level + ">");
+            index += 1;
+            continue;
+          }
+          if (/^\|/.test(line) && index + 1 < lines.length && /^\|\s*-+/.test(lines[index + 1])) {
+            const header = readmeCells(line).map((cell) => "<th>" + readmeInline(cell) + "</th>").join("");
+            index += 2;
+            const rows = [];
+            while (index < lines.length && /^\|/.test(lines[index])) {
+              rows.push("<tr>" + readmeCells(lines[index]).map((cell) => "<td>" + readmeInline(cell) + "</td>").join("") + "</tr>");
+              index += 1;
+            }
+            blocks.push("<table><thead><tr>" + header + "</tr></thead><tbody>" + rows.join("") + "</tbody></table>");
+            continue;
+          }
+          if (/^[-*]\s+/.test(line)) {
+            const items = [];
+            while (index < lines.length && /^[-*]\s+/.test(lines[index])) {
+              items.push("<li>" + readmeInline(lines[index].replace(/^[-*]\s+/, "")) + "</li>");
+              index += 1;
+            }
+            blocks.push("<ul>" + items.join("") + "</ul>");
+            continue;
+          }
+          if (/^\d+\.\s+/.test(line)) {
+            const items = [];
+            while (index < lines.length && /^\d+\.\s+/.test(lines[index])) {
+              items.push("<li>" + readmeInline(lines[index].replace(/^\d+\.\s+/, "")) + "</li>");
+              index += 1;
+            }
+            blocks.push("<ol>" + items.join("") + "</ol>");
+            continue;
+          }
+          const paragraph = [];
+          while (index < lines.length && lines[index].trim() && !/^(#{1,6})\s+/.test(lines[index]) && !/^\|/.test(lines[index]) && !/^[-*]\s+/.test(lines[index]) && !/^\d+\.\s+/.test(lines[index])) {
+            paragraph.push(lines[index].trim());
+            index += 1;
+          }
+          blocks.push("<p>" + readmeInline(paragraph.join(" ")) + "</p>");
+        }
+        return blocks.join("");
+      }
+
+      function loadReadmeHelp() {
+        const url = new URL("README.md", document.baseURI).href;
+        fetch(url).then(async (response) => {
+          if (!response.ok) throw new Error("missing");
+          helpOverlay.innerHTML = renderReadme(await response.text());
+        }).catch(() => {
+          log("Help could not be loaded");
+        });
+      }
+
+      loadReadmeHelp();
       let facilityQueue = Promise.resolve();
       let facilityKey = "";
       let pieceFragment = "";
@@ -3047,6 +3182,17 @@
           if (map[match[1]] == null) map[match[1]] = match[2].replace(/^\n/, "").replace(/\s+$/, "");
         }
         return map;
+      }
+
+      function csLicense(csd) {
+        const match = /<CsLicense\b[^>]*>([\s\S]*?)<\/CsLicense>/i.exec(String(csd));
+        if (!match) return "";
+        const text = match[1].replace(/^\n/, "").replace(/\s+$/, "");
+        return text.trim() ? text : "";
+      }
+
+      function facilitySignature(text) {
+        return JSON.stringify({ meta: csMetaMap(text), license: csLicense(text) });
       }
 
       function controlNumbers() {
@@ -3196,7 +3342,7 @@
           pieceEditor.session.setScrollTop(scroll);
         }
         selectedPiece.text = next;
-        facilityKey = JSON.stringify(csMetaMap(next));
+        facilityKey = facilitySignature(next);
         try {
           if (selectedPiece.handle && selectedPiece.handle.createWritable) await writeHandle(selectedPiece.handle, next);
           else selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, next);
@@ -3480,7 +3626,7 @@
         pieceElement = element;
       }
 
-      async function applyFacilities(meta) {
+      async function applyFacilities(meta, about) {
         for (const name of Object.keys(meta)) {
           if (!KNOWN_META.has(name)) log("Skipped CsMeta " + name);
         }
@@ -3492,7 +3638,7 @@
         resetPixelSampler();
         shaderGeneration += 1;
         rebuildControls(meta.controls || "");
-        aboutOverlay.innerHTML = meta.about ? meta.about : defaultAbout;
+        aboutOverlay.innerHTML = about;
         if (meta.prompt && promptEditor) promptEditor.setValue(meta.prompt, -1);
         strudelText = String(meta.strudel || "");
         strudelActive = Boolean(strudelText.trim());
@@ -3504,10 +3650,11 @@
 
       function syncFacilities(text) {
         const meta = csMetaMap(text);
-        const key = JSON.stringify(meta);
+        const about = csLicense(text);
+        const key = facilitySignature(text);
         facilityQueue = facilityQueue.then(async () => {
           if (key === facilityKey) return;
-          await applyFacilities(meta);
+          await applyFacilities(meta, about);
           facilityKey = key;
         }).catch(() => {
           log("Piece facilities could not be loaded");

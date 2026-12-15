@@ -1,8 +1,16 @@
 # cloud-7
 
-A static web app for algorithmic composition that integrates artificial intelligence, Csound 7, CsoundAC, Strudel, graphics shaders, and MIDI in one page with a menu bar, overlays, and a status bar. The design should use a stylesheet similar to that of cloud-5.
+Michael Gogins
 
-A **piece** is a Csound `.csd` file that embeds dependencies such as JavaScript, WebGL, AI prompts, and other assets for reproducible rendering to Web Audio, MIDI, or soundfile.
+15 December 2026
+
+[GNU Lesser General Public License, version 2.1](LICENSE)
+
+[https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7)
+
+A static web app for algorithmic composition that integrates artificial intelligence, Csound 7, CsoundAC, Strudel, graphics shaders, and MIDI in one page with a menu bar, overlays, and a status bar. 
+
+A **piece** is a Csound `.csd` file that embeds dependencies such as JavaScript, WebGL, AI prompts, and other assets for reproducible rendering to Web Audio, MIDI file, or soundfile.
 
 Pieces are stored in the user’s local filesystem. There is one **root directory**, and each piece has its own subdirectory. The current piece file is `<title>.csd`, with no version number. The root is the directory in Settings, and it defaults to `~/cloud-7`. **New** asks for the title and creates `<title>.csd`. **New version** copies that file to `<title>.<number>.csd`, using the next higher number, and the new text replaces `<title>.csd` in the editor and on disk. **Open** saves the chosen `.csd` as `<title>/<title>.csd`. If that title is already there, the current file is copied to the next number first.
 
@@ -54,7 +62,7 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
 
 ## Changes from cloud-5
 
-Rather than a toolkit with “addons,” cloud-7 should be a **fixed web app** with a flexible layout and some extensibility. What used to be addons are now **embedded in the `.csd` file** and applied to one or more overlays.
+Rather than a toolkit with “addons,” cloud-7 should be a **fixed web app** with a flexible layout and some extensibility. What used to be addons are now **embedded in the** `.csd` **file** and applied to one or more overlays.
 
 dat.gui, `@strudel/repl`, and `@csound/browser` are fetched from the CDN the first time and thereafter served from the page cache (`sw.js`). CsoundAC stays a same-origin copy in `deps/`, Ace stays a same-origin copy in `deps/ace/`, and Three.js with TrackballControls stays a same-origin copy in `deps/three/`. **No changes should be made to the code of dependencies**; if that results in a roadblock, identify it.
 
@@ -73,7 +81,7 @@ dat.gui, `@strudel/repl`, and `@csound/browser` are fetched from the CDN the fir
 
 **Weaknesses / risks**
 
-- **Self-contained `.csd` for everything** (JS, WebGL, samples, prompts) is ambitious; large samples and CDN-cached deps blur “one file = reproducible.” Prefer: runnable core in the `.csd`, optional cache of engine libs in the app’s storage—not inside every piece.
+- **Self-contained** `.csd` **for everything** (JS, WebGL, samples, prompts) is ambitious; large samples and CDN-cached deps blur “one file = reproducible.” Prefer: runnable core in the `.csd`, optional cache of engine libs in the app’s storage—not inside every piece.
 - **CDN then filesystem cache** without patching deps is good, but version pinning, offline-first, and CSP/CORS will need an explicit policy (lockfile of URLs + hashes).
 - **“Open with” helpers** always use the same download-and-open action in the page, on every platform and for both local and GitHub Pages hosting. What the operating system does with the file after that handoff is outside the page.
 - **Shader as always-on background** plus many overlays can hurt phone performance and battery; allow a “shader off” or static backdrop.

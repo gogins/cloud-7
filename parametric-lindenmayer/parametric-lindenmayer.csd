@@ -534,7 +534,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
             }
         }
 </CsMeta>
-<CsMeta about>
+<CsLicense>
         <div>
             <h1 style="font-size: 15px;">cloud5-example-parametric-lindenmayer (Sierpinski, SeidelHarmOsc)</h1>
             <h2 style="font-size: 13px">Michael Gogins<br>
@@ -601,7 +601,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
             </a>
         </div>
     
-</CsMeta>
+</CsLicense>
           <CsOptions>
           -d -m162 -odac
           </CsOptions>

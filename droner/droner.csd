@@ -234,7 +234,7 @@ const pat =
 // Make the pattern the last expression so the REPL sees it:
 pat
 </CsMeta>
-<CsMeta about>
+<CsLicense>
     <div>
       <h1 style="font-size: 15px;">Droner</h1>
       <h2 style="font-size: 13px">Michael Gogins<br>
@@ -329,7 +329,7 @@ pat
         </a>
     </div>
   
-</CsMeta>
+</CsLicense>
           <CsOptions>
           -d -m162 -odac --daemon
           </CsOptions>
