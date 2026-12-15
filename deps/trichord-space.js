@@ -7,22 +7,29 @@ function csound_message_callback(text) {
 }
 
 async function get_csound() {
-  const csound = trichordHost && trichordHost.cloud5_piece ? trichordHost.cloud5_piece.csound : null;
+  const host = trichordHost && trichordHost.cloud5_piece;
+  const csound = globalThis.csound || (host ? host.csound : null);
   if (csound && typeof csound.ReadScore !== "function" && typeof csound.readScore === "function") {
     csound.ReadScore = function (text) { return csound.readScore(text); };
   }
   return csound;
 }
 
-async function trichordScoreTime() {
-  const csound = await get_csound();
-  if (csound && csound.getScoreTime) {
+async function sendScore(csound, event) {
+  if (!csound || typeof csound.ReadScore !== "function") return;
+  const sent = csound.ReadScore(event);
+  if (sent && typeof sent.then === "function") await sent;
+}
+
+async function trichordScoreTime(csound) {
+  const engine = csound || await get_csound();
+  if (engine && engine.getScoreTime) {
     try {
-      const now = Number(await csound.getScoreTime());
-      if (Number.isFinite(now) && now > 0) return now + 0.05;
+      const now = Number(await engine.getScoreTime());
+      if (Number.isFinite(now) && now >= 0) return now + 0.02;
     } catch (error) { /* The clock starts at zero. */ }
   }
-  return 0.05;
+  return 0.02;
 }
 
 function sprintf(format) {
@@ -384,45 +391,34 @@ function monospace_alert(message) {
                 this.prior_chord = null;
             }
             async play_chord() {
-                let csound_ = await get_csound(csound_message_callback);
+                const host = trichordHost && trichordHost.cloud5_piece;
+                let csound_ = host && typeof host.ensure_playing === "function" ? await host.ensure_playing() : await get_csound();
+                if (csound_ && typeof csound_.ReadScore !== "function" && typeof csound_.readScore === "function") {
+                    csound_.ReadScore = function (text) { return csound_.readScore(text); };
+                }
                 if (csound_ == null) {
                     return;
                 }
-                // Stop playing the prior chord.
-                if (this.prior_chord !== null) {
-                    if (this.current_chord.equals(this.prior_chord)) {
-                        return;
-                    }
-                    for (let voice = 0; voice < this.prior_chord.voices(); ++voice) {
-                        let instrument = 1. + voice;
-                        let time = await trichordScoreTime();
-                        let duration = 0.;
-                        let key = 60. + this.prior_chord.getPitch(voice);
-                        let velocity = 60.;
-                        let x = 0.;
-                        let y = voice / 4.;
-                        let z = 0.;
-                        let event = sprintf("i %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f \n", -instrument, time, duration, key, velocity, x, y, z);
-                        csound_.ReadScore(event);
-                    }
-                }
-                // Start playing the currrent chord.
-                if (this.current_chord == null) {
+                if (this.prior_chord !== null && this.current_chord && this.current_chord.equals(this.prior_chord)) {
                     return;
-                } else {
-                    for (let voice = 0; voice < this.current_chord.voices(); ++voice) {
-                        let instrument = 1. + voice;
-                        let time = await trichordScoreTime();
-                        let duration = -100.;
-                        let key = 60 + this.current_chord.getPitch(voice);
-                        let velocity = 60.;
-                        let x = 0.;
-                        let y = voice / 4.;
-                        let z = 0.;
-                        let event = sprintf("i %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f \n", instrument, time, duration, key, velocity, x, y, z);
-                        csound_.ReadScore(event);
+                }
+                const time = await trichordScoreTime(csound_);
+                const lines = [];
+                if (this.prior_chord !== null) {
+                    for (let voice = 0; voice < this.prior_chord.voices(); ++voice) {
+                        const instrument = 1 + voice;
+                        const key = 60 + this.prior_chord.getPitch(voice);
+                        lines.push(sprintf("i %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f \n", -instrument, time, 0, key, 60, 0, voice / 4, 0));
                     }
                 }
+                if (this.current_chord != null) {
+                    for (let voice = 0; voice < this.current_chord.voices(); ++voice) {
+                        const instrument = 1 + voice;
+                        const key = 60 + this.current_chord.getPitch(voice);
+                        lines.push(sprintf("i %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f \n", instrument, time, -100, key, 60, 0, voice / 4, 0));
+                    }
+                }
+                if (lines.length) await sendScore(csound_, lines.join(""));
             }
             render() {
                 this.renderer.render(this.scene, this.camera);
@@ -433,7 +429,9 @@ function monospace_alert(message) {
                 this.current_chord = new_chord;
                 csound_message_callback("Prior chord:\n" + (this.prior_chord ? this.prior_chord.toString() : "None") + "\n");
                 csound_message_callback("Picked chord:\n" + (this.current_chord ? this.current_chord.toString() : "None") + "\n");
-                this.play_chord();
+                this.play_chord().catch((error) => {
+                    csound_message_callback(error && error.message ? error.message : "The chord could not be played");
+                });
             }
             prepareScene3D() {
                 let canvas = this.canvas;
@@ -614,53 +612,54 @@ function monospace_alert(message) {
 class TrichordSpace extends Cloud5Element {
   connectedCallback() {
     trichordHost = this;
-    this.style.display = "flex";
-    this.style.flexDirection = "column";
-    this.style.height = "100%";
-    this.style.color = "#fdf5e6";
-    this.style.font = "13px Verdana, sans-serif";
-    const bar = document.createElement("div");
-    bar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;z-index:3;";
-    canvas = document.createElement("canvas");
-    canvas.style.cssText = "flex:1 1 auto;width:100%;min-height:0;display:block;";
-    this.appendChild(bar);
-    this.appendChild(canvas);
-    const actions = [
-      ["OP", () => this.draw("OP")],
-      ["OPTg", () => this.draw("OPTg")],
-      ["OPTIg", () => this.draw("OPTIg")],
-      ["T", () => this.command("transpose")],
-      ["I", () => this.command("invert")],
-      ["R", () => this.command("nrr")],
-      ["P", () => this.command("nrp")],
-      ["L", () => this.command("nrl")],
-      ["S", () => this.command("nrs")],
-      ["N", () => this.command("nrn")],
-      ["X", () => this.command("nrh")],
-      ["D", () => this.command("nrd")],
-      ["1", () => this.command("v1")],
-      ["2", () => this.command("v2")],
-      ["3", () => this.command("v3")],
-      ["?", () => this.command("information")]
-    ];
+    this.usesShaderCanvas = true;
+    this.style.pointerEvents = "none";
+    this.style.background = "transparent";
     this._semitone = 1;
-    for (const [label, run] of actions) {
+    this._equivalence = "OP";
+    this._equivalenceButtons = {};
+    this._onKey = (event) => {
+      this._semitone = event.shiftKey ? -1 : 1;
+    };
+    window.addEventListener("keydown", this._onKey);
+    window.addEventListener("keyup", this._onKey);
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;pointer-events:auto;padding:2px 6px;";
+    const commands = [
+      ["OP", "Octave and permutational equivalence", () => this.draw("OP")],
+      ["OPTg", "Octave, permutational, and transpositional equivalence", () => this.draw("OPTg")],
+      ["OPTIg", "Octave, permutational, transpositional, and inversional equivalence", () => this.draw("OPTIg")],
+      ["T", "Transpose the selected chord by one semitone. Shift reverses the direction.", () => this.command("transpose")],
+      ["I", "Invert the selected chord", () => this.command("invert")],
+      ["R", "Relative transformation", () => this.command("nrr")],
+      ["P", "Parallel transformation", () => this.command("nrp")],
+      ["L", "Leading-tone exchange", () => this.command("nrl")],
+      ["S", "Slide transformation", () => this.command("nrs")],
+      ["N", "Nebenverwandt transformation", () => this.command("nrn")],
+      ["X", "Hexpole transformation", () => this.command("nrh")],
+      ["D", "Transpose the selected chord down a perfect fifth", () => this.command("nrd")],
+      ["1", "Move voice 1 by one semitone. Shift reverses the direction.", () => this.command("v1")],
+      ["2", "Move voice 2 by one semitone. Shift reverses the direction.", () => this.command("v2")],
+      ["3", "Move voice 3 by one semitone. Shift reverses the direction.", () => this.command("v3")],
+      ["?", "Chord information", () => this.command("information")]
+    ];
+    for (const [label, tip, run] of commands) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = label;
       button.className = "w3-btn w3-hover-text-light-green";
+      button.textContent = label;
+      button.title = tip;
+      button.setAttribute("aria-label", tip);
       button.addEventListener("click", (event) => {
+        event.preventDefault();
         event.stopPropagation();
         run();
       });
       bar.appendChild(button);
+      if (label === "OP" || label === "OPTg" || label === "OPTIg") this._equivalenceButtons[label] = button;
     }
-    window.addEventListener("keydown", (event) => {
-      this._semitone = event.shiftKey ? -1 : 1;
-    });
-    window.addEventListener("keyup", (event) => {
-      this._semitone = event.shiftKey ? -1 : 1;
-    });
+    this.appendChild(bar);
+    this.markEquivalence();
     const start = async () => {
       if (!globalThis.CsoundAC && typeof createCsoundAC === "function") {
         globalThis.CsoundAC = await createCsoundAC();
@@ -669,9 +668,28 @@ class TrichordSpace extends Cloud5Element {
         csound_message_callback("Trichord space could not be drawn");
         return;
       }
-      this.draw("OP");
+      try {
+        this.draw("OP");
+      } catch (error) {
+        try {
+          this.draw("OP");
+        } catch (again) {
+          csound_message_callback(again && again.stack ? again.stack : "Trichord space could not be drawn");
+        }
+      }
     };
     start();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("keydown", this._onKey);
+    window.removeEventListener("keyup", this._onKey);
+  }
+
+  markEquivalence() {
+    for (const name of Object.keys(this._equivalenceButtons || {})) {
+      this._equivalenceButtons[name].classList.toggle("is-on", name === this._equivalence);
+    }
   }
 
   command(name) {
@@ -682,9 +700,17 @@ class TrichordSpace extends Cloud5Element {
   }
 
   draw(value) {
+    const host = this.cloud5_piece;
+    if (!host || typeof host.replace_shader_canvas !== "function") return;
+    this._equivalence = value || "OP";
+    this.markEquivalence();
     let equivalence = "RP";
     if (value === "OPTg") equivalence = "RPTg";
     else if (value === "OPTIg") equivalence = "RPTIg";
+    canvas = host.replace_shader_canvas();
+    canvas.classList.add("is-open", "is-interactive");
+    canvas.removeAttribute("inert");
+    canvas.setAttribute("aria-hidden", "false");
     const space = new ChordSpace(equivalence, 12);
     this.view = new ChordSpaceView(space);
     canvas.width = Math.max(1, canvas.clientWidth);

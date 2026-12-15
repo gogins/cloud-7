@@ -8,48 +8,76 @@ Michael Gogins
 
 [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7)
 
-A static web app for algorithmic composition that integrates artificial intelligence, Csound 7, CsoundAC, Strudel, graphics shaders, and MIDI in one page with a menu bar, overlays, and a status bar. 
+cloud-7 is a static page for algorithmic composition. One page holds the piece list, the prompt, the editor, Csound 7, CsoundAC, Strudel, a shader canvas, a piano roll, MIDI, and a soundfile. The same page is served locally or from GitHub Pages, and the layout is the same on a computer and a phone.
 
-A **piece** is a Csound `.csd` file that embeds dependencies such as JavaScript, WebGL, AI prompts, and other assets for reproducible rendering to Web Audio, MIDI file, or soundfile.
+## Getting Started
 
-Pieces are stored in the user’s local filesystem. There is one **root directory**, and each piece has its own subdirectory. The current piece file is `<title>.csd`, with no version number. The root is the directory in Settings, and it defaults to `~/cloud-7`. **New** asks for the title and creates `<title>.csd`. **New version** copies that file to `<title>.<number>.csd`, using the next higher number, and the new text replaces `<title>.csd` in the editor and on disk. **Open** saves the chosen `.csd` as `<title>/<title>.csd`. If that title is already there, the current file is copied to the next number first.
+Open `cloud-7.html`. A local server sends `/` and `/index.html` there. GitHub Pages opens the same page from the site root.
 
-The same static page is served locally or from GitHub Pages, and it works the same way on every platform. Layout, menus, overlays, and editing do not change between desktop, smartphone, and similar devices. The prompt and the text editor each have a microphone button. Dictation uses the browser’s speech recognition and is written into that editor. Piece files are ordinary files, so any copy or sync tool can be used to work on the same piece from those platforms.
+The pieces root is the directory in Settings. It defaults to `~/cloud-7`. **Apply** writes the settings into local storage, and writes `cloud-7.json` with those settings except the API key. When local storage is empty, the page reads `cloud-7.json` and leaves the API key empty.
 
-## Menu bar
+Each piece is a directory in that root. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** records the action in the log.
 
-Clicking a menu button may toggle visibility of the associated overlay. Opening a submenu hides the other submenus. The button stays highlighted while its submenu or overlay is open.
+Five pieces are carried in the page: Cloud Music No. 1, Parametric Lindenmayer, Droner, Cloud Music No. 14, and Trichord Space. A missing piece is copied into the root once. After that, the file on disk is the piece, and a new version replaces that file. If the current file is removed, the page copies the embedded text again. The prompt preamble in `cloud-7-preamble.md` follows the same rule.
 
-| Item | Behavior |
+Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. **Record** writes `<title>.wav`. Play also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
+
+**Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in local storage. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
+
+**Help** shows this document. **About** shows the piece's `<CsLicense>` text, and is empty when that element is missing or blank.
+
+## Menu
+
+The menu is two rows, and both rows stay visible.
+
+| Item | What it does |
 | --- | --- |
-| **Pieces** | Toggles the pieces list and a sub-menu: New, New version, Open, Save, Save as, Delete. The list has no title. Loading the page reads `<title>.csd` for each piece in the root. Open saves the chosen `.csd` as that current file. Save writes the current file. New version copies it to the next `<title>.<number>.csd` and replaces `<title>.csd`. Delete records the action |
-| **Prompt** | Toggles the prompt overlay. Send sends the natural-language prompt and the current piece to Claude. The reply is a complete `.csd`: the current file is copied to the next numbered name, and the reply replaces `<title>.csd` in the editor and on disk. Undo puts the previous current file back. The API key is an Anthropic key and stays in local storage |
-| **Edit** | Toggles the text editor overlay |
-| **Play/Pause, Record, Stop** | Icons on the main menu, in place of a Render submenu. Play starts the selected piece in Csound and shows the pause icon; pause resumes from Play. The log is cleared when a performance starts, then lists Csound's runtime messages. Stop ends the performance and a later Play starts it from the beginning. Play and Record also write `<title>.mid` from the score notes. **MIDI** opens that file with the helper from Settings |
-| **Score** | Toggles the 3D piano roll. Just before Play, each `i` statement in `CsScore` is drawn when p4 is pch in every note, or a MIDI key in every note. Real-time notes are left off the roll. Drag to orbit, the wheel zooms, and a cursor tracks the performance |
-| **Strudel** | Toggles the Strudel overlay |
-| **Log** | Toggles runtime messages |
-| **Full screen** | Follows Log. Toggles full screen for the shader canvas and score display |
-| **Settings** | Sits at the right, before About. Toggles the settings overlay |
-| **About** | Toggles about |
-| **Controls** | Rightmost, after About. Toggles a dat.gui popup with a Shader checkbox |
+| **Pieces** | Opens the piece list and the row New, New version, Open, Save, Save as, Delete |
+| **Prompt** | Opens the prompt |
+| **Edit** | Opens the piece editor, with Search and Replace |
+| **Play** | Starts the piece in Csound. While it is playing, the button pauses and resumes |
+| **Record** | Starts the piece and writes `<title>.wav` |
+| **Stop** | Ends the performance |
+| **MIDI** | Opens `<title>.mid` with the MIDI helper |
+| **Soundfile** | Opens `<title>.wav` with the soundfile helper |
+| **Controls** | Opens the dat.gui popup at the right of the first row |
+
+| Item | What it does |
+| --- | --- |
+| **Score** | Opens the piano roll |
+| **Strudel** | Opens the Strudel editor |
+| **Log** | Opens the runtime messages. Play clears the log, then Csound's messages accumulate there |
+| **Full screen** | Shows the display full screen |
+| **Settings** | Opens the settings sidebar |
+| **Help** | Opens this document |
+| **About** | Opens the piece license |
+
+Opening one of Prompt, Edit, Score, Strudel, Log, About, Help, Pieces, or Settings hides the other content overlays. Controls is a popup of its own. Play, Record, and Stop close the overlays.
 
 ## Overlays
 
-- **Shader** stays on the bottom, never takes focus, and shows through Prompt, Edit, Score, Log, About, and Strudel.
-- The active overlay is on top, takes focus, and hides the other content overlays. Pieces and Settings stay up and resize whatever else is open.
-- **List of pieces** (left sidebar, folding out, no title). Pieces and Settings take their own width so Prompt, Edit, Score, Strudel, Log, and About stay fully visible beside them.
-- **Prompt** (text editor, windowshade pulling down, with Send).
-- **Text editor** and **Prompt** use Ace, the same editor as cloud-5, so large files stay responsive. Ace is the copy in `deps/ace/`. Each of those editors has a microphone button. Search and Replace sit to the left of their fields. Strudel, Prompt, Edit, and Log share one border and margin, and that border stays while the overlay is visible.
-- **Score** is a 3D piano roll on the overlay canvas, the same kind of view as cloud-5, drawn just before Play. Time is one axis, pitch another, and instrument the third. Drag orbits the score, the wheel zooms, and the right button pans. A cursor sits on middle C and tracks the performance. An `i` statement is a note when p1 is the instrument, p2 the start in seconds, and p3 the duration in seconds. Every note uses p4 as pch (`8.00` is middle C), or every note uses p4 as a MIDI key. The roll shows that score from the moment Play starts. Three.js and TrackballControls are the copies in `deps/three/`.
-- **Strudel**. The overlay holds a `strudel-editor`. Its code uses the same 13px monospace as the piece and prompt editors, and it starts at the top of the overlay. `strudel`, `csound`, and `CsoundAC` are properties of the page global scope. CsoundAC is loaded from `deps/` beside the page.
-- **Settings** (right sidebar, folding out):
-  - Root directory
-  - Open MIDI with: helper
-  - Open soundfile with: helper
-  - API key (Anthropic, used by Send)
-  - **Apply** writes every setting into local storage. `cloud-7.json` receives the same values except the API key. The page reads local storage. If that copy is gone, it reads `cloud-7.json` for the other settings and leaves the API key empty. The pieces root defaults to `~/cloud-7`.
-- **Runtime messages** (Csound and other). The log fills the same area as the text editor.
+The shader canvas sits behind the other overlays and does not take focus. The **Shader** checkbox in Controls shows or hides it.
+
+**Pieces** is the list of current files, with no title of its own. **Settings** holds the root directory, the MIDI helper, the soundfile helper, the API key, **Prompt preamble**, and **Apply**. Prompt preamble edits `cloud-7-preamble.md`.
+
+**Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
+
+## Inside a piece
+
+`<CsLicense>` is the About text. These `<CsMeta>` elements are read from the current file:
+
+| Element | Role |
+| --- | --- |
+| `shader`, `vertex` | Fragment and vertex sources for the shader canvas |
+| `controls` | Rows for the Controls popup |
+| `strudel` | The Strudel pattern |
+| `score` | Code that replaces `CsScore` when Play starts |
+| `prompt` | The prompt stored with the piece |
+| `sample` | Reads the shader image and turns it into notes |
+| `element` | A custom element and its script, for a piece with its own graphics |
+| `before`, `after` | Hooks around Play |
+
+A controls row is `folder Name`, a slider `name min max value`, a button `button method Label`, or a choice `choice name current option option`. Trichord Space draws on the shader canvas. Its commands stay on a bar across the top of that canvas, and each command has a tooltip. Selecting a chord plays it.
 
 ## Status bar
 
@@ -60,57 +88,6 @@ Clicking a menu button may toggle visibility of the associated overlay. Opening 
 | Right | Time |
 | Right | Stereo levels |
 
-## Changes from cloud-5
+## Design
 
-Rather than a toolkit with “addons,” cloud-7 should be a **fixed web app** with a flexible layout and some extensibility. What used to be addons are now **embedded in the** `.csd` **file** and applied to one or more overlays.
-
-dat.gui, `@strudel/repl`, and `@csound/browser` are fetched from the CDN the first time and thereafter served from the page cache (`sw.js`). CsoundAC stays a same-origin copy in `deps/`, Ace stays a same-origin copy in `deps/ace/`, and Three.js with TrackballControls stays a same-origin copy in `deps/three/`. **No changes should be made to the code of dependencies**; if that results in a roadblock, identify it.
-
-## Development milestones (proposed)
-
-1. **Shell UI (first milestone)** — One static HTML page (+ CSS modeled on cloud-5) with menu bar, overlay chrome (empty panels), and status bar. No Csound yet. Served locally or from GitHub Pages, the page works the same way on every platform.
-2. **Editor + filesystem** — Open/save `.csd` against a chosen root; piece list sidebar; New piece / New version / Delete; settings in `cloud-7.json` on the local filesystem.
-3. **Csound 7 play** — `@csound/browser`: Play/Pause/Stop; runtime log; status time and levels.
-4. **MIDI** — Companion `.mid` from score notes; download required; optional in-page preview; the same “Open MIDI with” helper on every platform, whether the page is served locally or from GitHub Pages.
-5. **Prompt + AI** — Prompt overlay, Send, Undo, and an API key field are in the page. The key is an Anthropic key kept in local storage. Send replaces the current `.csd` with the model reply.
-6. **Self-contained pieces** — Pack/unpack deps (`CsFileB` and conventions for JS, prompts, samples); Record to soundfile; the same “Open soundfile with” helper on every platform.
-7. **Score + Strudel + Shader** — Wire overlays; piece-embedded scripts drive them instead of cloud-5-style addons.
-8. **Polish** — Csound, CsoundAC, Strudel, voice input, and the dependency cache are in the page. Still to do: confirm the same behavior on every platform for local and GitHub Pages hosting.
-
-## Weaknesses, complexity, and simplifications
-
-**Weaknesses / risks**
-
-- **Self-contained** `.csd` **for everything** (JS, WebGL, samples, prompts) is ambitious; large samples and CDN-cached deps blur “one file = reproducible.” Prefer: runnable core in the `.csd`, optional cache of engine libs in the app’s storage—not inside every piece.
-- **CDN then filesystem cache** without patching deps is good, but version pinning, offline-first, and CSP/CORS will need an explicit policy (lockfile of URLs + hashes).
-- **“Open with” helpers** always use the same download-and-open action in the page, on every platform and for both local and GitHub Pages hosting. What the operating system does with the file after that handoff is outside the page.
-- **Shader as always-on background** plus many overlays can hurt phone performance and battery; allow a “shader off” or static backdrop.
-- **Strudel + Csound + MIDI clocks** in one page is historically the hardest integration; keep them optional and start with Csound+MIDI only.
-- **Dual editing (Cursor + web)** needs boring on-disk layout and no hidden IndexedDB-only state for the piece itself. The pieces root is the directory in `cloud-7.json`; the piece text stays in the `.csd`.
-
-**Excessive complexity to avoid**
-
-- Recreating cloud-5’s addon/plugin architecture.
-- Owning a Strudel submodule / marshal-into-`dist` build (cloud-5 pattern).
-- Patching vendored dependency source.
-- PWA/Tauri in v1.
-- Multiple floating editors before one solid Edit + Prompt path works.
-
-**Simplifications**
-
-- Milestone 1 = **one HTML file** (inline or adjacent CSS) as the UI skeleton—agreed.
-- Fixed menu; overlays show/hide only—no dynamic addon loading.
-- Piece format: directory containing `<title>/<title>.csd` for the current version, and `<title>.<number>.csd` for each earlier version, plus a `.mid` when MIDI is written. Opening a `.csd` writes that file into the root as the current version. Prompts live in `<CsMeta prompt>`.
-- Dependencies: the service worker caches the CDN scripts after the first load. CsoundAC is the copy in `deps/`. Ace is the copy in `deps/ace/`. Three.js and TrackballControls are the copies in `deps/three/`.
-- Voice input: the prompt and the text editor each have a microphone button. Dictation uses the browser’s speech recognition and is written into that editor.
-
-**Other suggestions**
-
-- Keep **Cursor and the web UI** on the same directory of piece files.
-- Use stylesheet tokens/classes close to cloud-5 so existing users recognize the chrome, but drop toolkit/addon APIs.
-- Keep **Play, Record, and Stop** on the main menu; that loop matters more than Score/Strudel/Shader for daily composing.
-- Document one reference `.csd` that embeds a prompt + tiny sample via `CsFileB` and proves round-trip in `@csound/browser` before promising full embedding.
-
-## Related
-
-See also [SIMPLER.md](./SIMPLER.md) for the earlier feasibility notes (static hosting, API keys, Syncthing, `CsFileB`, no paid server).
+The page is one HTML file. Pieces stay ordinary files in the root, so the same directory can be edited from Cursor and from the page. dat.gui, `@strudel/repl`, and `@csound/browser` are loaded from the CDN on first use and then from the page cache. CsoundAC, PLSystem, Ace, and Three.js are the copies in `deps/`. Those dependency copies are left unchanged.

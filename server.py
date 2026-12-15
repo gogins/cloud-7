@@ -150,6 +150,8 @@ class Handler(SimpleHTTPRequestHandler):
                 data.pop("apiKey", None)
                 text = json.dumps(data, indent=2) + "\n"
                 (PAGE_DIR / "cloud-7.json").write_text(text, encoding="utf-8")
+            elif path == "/api/preamble":
+                (PAGE_DIR / "cloud-7-preamble.md").write_text(raw.decode("utf-8"), encoding="utf-8")
             elif path == "/api/pieces/file":
                 body = json.loads(raw or b"{}")
                 root = resolve_root(body.get("root"))
