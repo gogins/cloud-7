@@ -827,7 +827,8 @@
       font-weight: 400;
     }
 
-    #help_overlay.readme {
+    #help_overlay.readme,
+    #about_overlay.readme {
       overflow: auto;
       padding: 1.4rem 1.75rem 3rem;
       background: #000;
@@ -837,13 +838,17 @@
       line-height: 1.6;
     }
 
-    #help_overlay.readme > * {
+    #help_overlay.readme > *,
+    #about_overlay.readme > * {
       max-width: 52rem;
     }
 
     #help_overlay h1,
     #help_overlay h2,
-    #help_overlay h3 {
+    #help_overlay h3,
+    #about_overlay h1,
+    #about_overlay h2,
+    #about_overlay h3 {
       margin: 1.4rem 0 0.6rem;
       font-family: Verdana, Geneva, sans-serif;
       font-weight: 600;
@@ -851,20 +856,23 @@
       color: var(--sand);
     }
 
-    #help_overlay h1 {
+    #help_overlay h1,
+    #about_overlay h1 {
       margin-top: 0;
       padding-bottom: 0.3rem;
       border-bottom: 1px solid var(--frame-line);
       font-size: 2em;
     }
 
-    #help_overlay h2 {
+    #help_overlay h2,
+    #about_overlay h2 {
       padding-bottom: 0.25rem;
       border-bottom: 1px solid rgba(255, 255, 200, 0.18);
       font-size: 1.5em;
     }
 
-    #help_overlay h3 {
+    #help_overlay h3,
+    #about_overlay h3 {
       font-size: 1.25em;
     }
 
@@ -872,29 +880,40 @@
     #help_overlay ul,
     #help_overlay ol,
     #help_overlay pre,
-    #help_overlay table {
+    #help_overlay table,
+    #about_overlay p,
+    #about_overlay ul,
+    #about_overlay ol,
+    #about_overlay pre,
+    #about_overlay table {
       margin: 0 0 1rem;
     }
 
     #help_overlay ul,
-    #help_overlay ol {
+    #help_overlay ol,
+    #about_overlay ul,
+    #about_overlay ol {
       padding-left: 1.5rem;
     }
 
-    #help_overlay li {
+    #help_overlay li,
+    #about_overlay li {
       margin: 0.2rem 0;
     }
 
-    #help_overlay a {
+    #help_overlay a,
+    #about_overlay a {
       color: #8bc34a;
       text-decoration: none;
     }
 
-    #help_overlay a:hover {
+    #help_overlay a:hover,
+    #about_overlay a:hover {
       text-decoration: underline;
     }
 
-    #help_overlay code {
+    #help_overlay code,
+    #about_overlay code {
       font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
       font-size: 0.9em;
       background: rgba(253, 245, 230, 0.08);
@@ -902,40 +921,47 @@
       padding: 0.1em 0.35em;
     }
 
-    #help_overlay pre {
+    #help_overlay pre,
+    #about_overlay pre {
       padding: 0.85rem 1rem;
       overflow: auto;
       background: rgba(253, 245, 230, 0.06);
       border-radius: 6px;
     }
 
-    #help_overlay pre code {
+    #help_overlay pre code,
+    #about_overlay pre code {
       background: none;
       padding: 0;
       font-size: 13px;
     }
 
-    #help_overlay hr {
+    #help_overlay hr,
+    #about_overlay hr {
       height: 0;
       margin: 1.5rem 0;
       border: none;
       border-top: 1px solid var(--frame-line);
     }
 
-    #help_overlay table {
+    #help_overlay table,
+    #about_overlay table {
       border-collapse: collapse;
       width: 100%;
     }
 
     #help_overlay th,
-    #help_overlay td {
+    #help_overlay td,
+    #about_overlay th,
+    #about_overlay td {
       border: 1px solid var(--frame-line);
       padding: 0.4rem 0.7rem;
       vertical-align: top;
       text-align: left;
     }
 
-    #help_overlay th {
+    #help_overlay th,
+    #about_overlay th {
       background: rgba(253, 245, 230, 0.06);
       font-weight: 600;
     }
@@ -1132,7 +1158,8 @@
     <strudel-editor id="strudel" code=""></strudel-editor>
   </section>
 
-  <section id="about_overlay" class="cloud7-overlay about" aria-label="About" aria-hidden="true" inert tabindex="-1">
+  <section id="about_overlay" class="cloud7-overlay readme" aria-labelledby="about_label" aria-hidden="true" inert tabindex="-1">
+    <h1 id="about_label">About</h1>
   </section>
 
   <section id="help_overlay" class="cloud7-overlay readme" aria-labelledby="help_label" aria-hidden="true" inert tabindex="-1">
@@ -2056,6 +2083,60 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
         return { stored: true };
       }
 
+      async function deletePieceDirectory(title) {
+        const response = await fetch("/api/pieces", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ root: piecesRoot(), title: title })
+        });
+        if (!response.ok) throw new Error("unavailable");
+      }
+
+      function forgetPiece(piece) {
+        const index = pieces.indexOf(piece);
+        if (index >= 0) pieces.splice(index, 1);
+        if (piece.button) piece.button.remove();
+        if (selectedPiece === piece) selectedPiece = null;
+        $("piece_empty").hidden = pieces.length > 0;
+      }
+
+      async function refreshPieceList() {
+        const keptEmbedded = pieces.filter((piece) => piece.embedded && !piece.handle);
+        const files = await filesInRoot();
+        const diskTitles = new Set(files.map((info) => info.title));
+        const selectedTitle = selectedPiece ? selectedPiece.title : "";
+        for (const piece of pieces) {
+          if (piece.button) piece.button.remove();
+        }
+        pieces.length = 0;
+        selectedPiece = null;
+        for (const info of files) {
+          const piece = rememberPiece({
+            title: info.title,
+            version: null,
+            filename: info.filename,
+            text: info.text,
+            handle: info.handle
+          });
+          if (piece.title === selectedTitle) {
+            piece.button.classList.add("is-on");
+            selectedPiece = piece;
+          }
+        }
+        for (const piece of keptEmbedded) {
+          if (diskTitles.has(piece.title)) continue;
+          rememberPiece({
+            title: piece.title,
+            version: null,
+            filename: piece.filename,
+            text: piece.text,
+            handle: null,
+            embedded: true
+          });
+        }
+        $("piece_empty").hidden = pieces.length > 0;
+      }
+
       async function deleteFromRoot(title, filename) {
         const response = await fetch("/api/pieces/file", {
           method: "DELETE",
@@ -2497,7 +2578,69 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
       $("menu_item_new_version").addEventListener("click", () => {
         newVersion();
       });
-      $("menu_item_delete_piece").addEventListener("click", () => log("Delete"));
+      async function silencePiece() {
+        performanceToken += 1;
+        const engine = globalThis.csound;
+        const active = transport !== "stopped";
+        transport = "stopped";
+        resetPixelSampler();
+        setPlaying(false);
+        elapsed = 0;
+        rollTime = 0;
+        recording = false;
+        recordTitle = "";
+        recordFile = "";
+        mark(buttons.record, false, false);
+        haltStrudel();
+        if (active && engine) {
+          try { await engine.stop(); } catch (error) { /* The performance is already finished. */ }
+        }
+        tick();
+      }
+
+      async function clearEditors() {
+        editor.value = "";
+        savedText = "";
+        if (promptEditor) promptEditor.setValue("", -1);
+        rollNotes = [];
+        rollTime = 0;
+        try { drawPianoRoll(); } catch (error) { /* The roll is not ready. */ }
+        $("status_title").textContent = "cloud-7";
+        facilityKey = "";
+        await applyFacilities({});
+      }
+
+      async function deleteSelectedPiece() {
+        const piece = selectedPiece;
+        if (!piece) {
+          log("No piece");
+          return;
+        }
+        const title = piece.title;
+        try {
+          await deletePieceDirectory(title);
+        } catch (error) {
+          log("Could not delete " + title);
+          return;
+        }
+        forgetPiece(piece);
+        try {
+          await silencePiece();
+        } catch (error) { /* The performance is already finished. */ }
+        try {
+          await clearEditors();
+        } catch (error) { /* The editors are already empty. */ }
+        try {
+          await refreshPieceList();
+        } catch (error) {
+          log("Could not read the pieces");
+        }
+        log("Deleted " + title);
+      }
+
+      $("menu_item_delete_piece").addEventListener("click", () => {
+        deleteSelectedPiece();
+      });
       const display = $("display");
 
       buttons.fullscreen.addEventListener("click", async () => {
@@ -3345,7 +3488,7 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
         return row.replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
       }
 
-      function renderReadme(markdown) {
+      function renderReadme(markdown, headingId) {
         const lines = String(markdown).replace(/\r\n/g, "\n").split("\n");
         const blocks = [];
         let index = 0;
@@ -3374,7 +3517,7 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
           const heading = /^(#{1,6})\s+(.*)$/.exec(line);
           if (heading) {
             const level = heading[1].length;
-            const id = level === 1 ? ' id="help_label"' : "";
+            const id = level === 1 && headingId ? ' id="' + headingId + '"' : "";
             blocks.push("<h" + level + id + ">" + readmeInline(heading[2]) + "</h" + level + ">");
             index += 1;
             continue;
@@ -3422,7 +3565,9 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
         const url = new URL("README.md", document.baseURI).href;
         fetch(url, { cache: "no-store" }).then(async (response) => {
           if (!response.ok) throw new Error("missing");
-          helpOverlay.innerHTML = renderReadme(await response.text());
+          const markdown = await response.text();
+          helpOverlay.innerHTML = renderReadme(markdown, "help_label");
+          aboutOverlay.innerHTML = renderReadme(markdown, "about_label");
         }).catch(() => {
           log("Help could not be loaded");
         });
@@ -3947,7 +4092,7 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
         pieceElement = element;
       }
 
-      async function applyFacilities(meta, about) {
+      async function applyFacilities(meta) {
         for (const name of Object.keys(meta)) {
           if (!KNOWN_META.has(name)) log("Skipped CsMeta " + name);
         }
@@ -3959,7 +4104,6 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
         resetPixelSampler();
         shaderGeneration += 1;
         rebuildControls(meta.controls || "");
-        aboutOverlay.innerHTML = about;
         if (meta.prompt && promptEditor) promptEditor.setValue(meta.prompt, -1);
         strudelText = String(meta.strudel || "");
         strudelActive = Boolean(strudelText.trim());
@@ -3971,11 +4115,10 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
 
       function syncFacilities(text) {
         const meta = csMetaMap(text);
-        const about = csLicense(text);
         const key = facilitySignature(text);
         facilityQueue = facilityQueue.then(async () => {
           if (key === facilityKey) return;
-          await applyFacilities(meta, about);
+          await applyFacilities(meta);
           facilityKey = key;
         }).catch(() => {
           log("Piece facilities could not be loaded");

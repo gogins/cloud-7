@@ -8,23 +8,46 @@ Michael Gogins
 
 [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7)
 
-cloud-7 is a static page for algorithmic composition. One page holds the piece list, the prompt, the editor, Csound 7, CsoundAC, Strudel, a shader canvas, a piano roll, MIDI, and a soundfile. The same page is served locally or from GitHub Pages, and the layout is the same on a computer and a phone.
+cloud-7 is a static Web application for algorithmic music composition. One HTML page holds the piece list, a prompt editor, a Csound editor, the Csound 7 library, the CsoundAC library, Strudel, a shader canvas, and a piano roll, along with commands for saving generated MIDI and soundfiles. The same page is served locally or from GitHub Pages, and the layout is the same on a computer and a phone.
+
+cloud-7 can take dictation or typing for a prompt, send the prompt to a large language model, and return the result as a new version of a piece. This works on every platform. The model can write, run, and debug Csound, JavaScript, WebGL, and Strudel.
+
+Submit bug reports or suggestions to [https://github.com/gogins/cloud-7/issues](https://github.com/gogins/cloud-7/issues).
 
 ## Getting Started
 
+### Remote
+
+You can run cloud-7 at [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/). Pieces that you create are saved to your local filesystem.
+
+### Local
+
+To use cloud-7 on your own computer, install it in either of these ways:
+
+* Clone [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7) onto your computer.
+* [Download the repository as a ZIP file](https://github.com/gogins/cloud-7/archive/refs/heads/main.zip) and unzip it.
+
+### Artificial Intelligence
+
+You can use cloud-7 without using artificial intelligence at all. 
+
+However, using AI adds enormous power. To use artificial intelligence, you need an Anthropic API account. Paste your API key into the API key field in Settings. The page saves it in your browser's local storage and does not write it into `cloud-7.json`.
+
+## Usage
+
 Open `cloud-7.html`. A local server sends `/` and `/index.html` there. GitHub Pages opens the same page from the site root.
 
-The pieces root is the directory in Settings. It defaults to `~/cloud-7`. **Apply** writes the settings into local storage, and writes `cloud-7.json` with those settings except the API key. When local storage is empty, the page reads `cloud-7.json` and leaves the API key empty.
+The pieces root is the directory in Settings. It defaults to `~/cloud-7`. **Apply** writes your settings into local storage, and writes `cloud-7.json` with those settings except the API key. If your browser has no saved settings, the page reads `cloud-7.json` and leaves the API key empty.
 
-Each piece is a directory in that root. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** records the action in the log.
+Each piece is a directory in that root. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** removes the selected piece's directory and everything in it, clears the editors, and refreshes the piece list.
 
 Five pieces are carried in the page: Cloud Music No. 1, Parametric Lindenmayer, Droner, Cloud Music No. 14, and Trichord Space. A missing piece is copied into the root once. After that, the file on disk is the piece, and a new version replaces that file. If the current file is removed, the page copies the embedded text again. The prompt preamble in `cloud-7-preamble.md` follows the same rule.
 
-Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. **Record** writes `<title>.wav`. Play also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
+Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. **Record** writes `<title>.wav`. **Play** also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
 
 **Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in local storage. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
 
-**Help** shows this document. **About** shows the piece's `<CsLicense>` text, and is empty when that element is missing or blank.
+**Help** and **About** show this document.
 
 ## Menu
 
@@ -32,7 +55,7 @@ The menu is two rows, and both rows stay visible.
 
 | Item | What it does |
 | --- | --- |
-| **Pieces** | Opens the piece list and the row New, New version, Open, Save, Save as, Delete |
+| **Pieces** | Opens the piece list and the commands New, New version, Open, Save, Save as, and Delete |
 | **Prompt** | Opens the prompt |
 | **Edit** | Opens the piece editor, with Search and Replace |
 | **Play** | Starts the piece in Csound. While it is playing, the button pauses and resumes |
@@ -50,7 +73,7 @@ The menu is two rows, and both rows stay visible.
 | **Full screen** | Shows the display full screen |
 | **Settings** | Opens the settings sidebar |
 | **Help** | Opens this document |
-| **About** | Opens the piece license |
+| **About** | Opens this document |
 
 Opening one of Prompt, Edit, Score, Strudel, Log, About, Help, Pieces, or Settings hides the other content overlays. Controls is a popup of its own. Play, Record, and Stop close the overlays.
 
@@ -62,9 +85,9 @@ The shader canvas sits behind the other overlays and does not take focus. The **
 
 **Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
 
-## Inside a piece
+## Inside a Piece
 
-`<CsLicense>` is the About text. These `<CsMeta>` elements are read from the current file:
+These `<CsMeta>` elements are read from the current file:
 
 | Element | Role |
 | --- | --- |
@@ -79,6 +102,8 @@ The shader canvas sits behind the other overlays and does not take focus. The **
 
 A controls row is `folder Name`, a slider `name min max value`, a button `button method Label`, or a choice `choice name current option option`. Trichord Space draws on the shader canvas. Its commands stay on a bar across the top of that canvas, and each command has a tooltip. Selecting a chord plays it.
 
+Additional `<CsMeta>` elements may be developed in the future.
+
 ## Status bar
 
 | Region | Content |
@@ -88,6 +113,3 @@ A controls row is `folder Name`, a slider `name min max value`, a button `button
 | Right | Time |
 | Right | Stereo levels |
 
-## Design
-
-The page is one HTML file. Pieces stay ordinary files in the root, so the same directory can be edited from Cursor and from the page. dat.gui, `@strudel/repl`, and `@csound/browser` are loaded from the CDN on first use and then from the page cache. CsoundAC, PLSystem, Ace, and Three.js are the copies in `deps/`. Those dependency copies are left unchanged.

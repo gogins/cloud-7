@@ -3,6 +3,7 @@
 
 import base64
 import json
+import shutil
 import subprocess
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -187,7 +188,11 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(400)
 
     def do_DELETE(self):
-        if urlparse(self.path).path != "/api/pieces/file":
+        path = urlparse(self.path).path
+        if path == "/api/pieces":
+            self._delete_piece_directory()
+            return
+        if path != "/api/pieces/file":
             self.send_error(404)
             return
         try:
@@ -199,6 +204,28 @@ class Handler(SimpleHTTPRequestHandler):
             target = safe_child(root, body.get("title") or "", filename)
             if target.is_file():
                 target.unlink()
+            self._json({"ok": True})
+        except Exception as error:
+            sys.stderr.write("delete failed: %s\n" % error)
+            self.send_error(400)
+
+    def _delete_piece_directory(self):
+        try:
+            body = json.loads(self._body() or b"{}")
+            root = resolve_root(body.get("root"))
+            title = body.get("title") or ""
+            if not title or title in (".", "..") or "/" in title or "\\" in title:
+                raise ValueError("bad path")
+            child = root / title
+            if child.is_symlink():
+                raise ValueError("directory")
+            directory = safe_child(root, title)
+            if directory == root or directory == PAGE_DIR:
+                raise ValueError("directory")
+            if directory.exists() and not directory.is_dir():
+                raise ValueError("directory")
+            if directory.is_dir():
+                shutil.rmtree(directory)
             self._json({"ok": True})
         except Exception as error:
             sys.stderr.write("delete failed: %s\n" % error)
