@@ -27,11 +27,21 @@ To use cloud-7 on your own computer, install it in either of these ways:
 * Clone [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7) onto your computer.
 * [Download the repository as a ZIP file](https://github.com/gogins/cloud-7/archive/refs/heads/main.zip) and unzip it.
 
+Then, run a local Web server for the directory containing cloud-7.html, e.g.:
+
+```
+/Users/michaelgogins/cloud-7
+michaelgogins@Michaels-MacBook-Pro /Users/michaelgogins/cloud-7 $ python3.12 -m http.server
+Serving HTTP on :: port 8000 (http://[::]:8000/) ...
+```
+
+Open http://localhost:8000/ to use cloud-7. Make sure the fields in **Settings** are correct.
+
 ### Artificial Intelligence
 
 You can use cloud-7 without using artificial intelligence at all. 
 
-However, using AI adds enormous power. To use artificial intelligence, you need an Anthropic API account. Paste your API key into the API key field in Settings. The page saves it in your browser's local storage and does not write it into `cloud-7.json`.
+However, using AI adds enormous power. To use artificial intelligence, you need an Anthropic API account. Paste your API key into the API key field in **Settings**. The page saves it in your browser's local storage and does not write it into `cloud-7.json`.
 
 ## Usage
 
