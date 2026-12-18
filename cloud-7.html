@@ -2295,7 +2295,17 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         log(filename);
       }
 
+      function onAndroid() {
+        return /Android/i.test(navigator.userAgent);
+      }
+
       async function openPiece() {
+        if (onAndroid()) {
+          const input = $("open_file");
+          input.accept = "*/*";
+          input.click();
+          return;
+        }
         try {
           if (window.showOpenFilePicker) {
             const [handle] = await window.showOpenFilePicker({ multiple: false });
@@ -2353,7 +2363,14 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         selectedPiece.text = text;
         try {
           if (selectedPiece.handle && selectedPiece.handle.createWritable) await writeHandle(selectedPiece.handle, text);
-          else selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
+          else if (onAndroid()) {
+            const file = new File([text], selectedPiece.filename, { type: "text/plain" });
+            if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+              await navigator.share({ files: [file], title: selectedPiece.filename });
+            } else {
+              downloadPiece(selectedPiece.filename, text);
+            }
+          } else selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
           savedText = text;
           log("Saved " + selectedPiece.filename);
         } catch (error) {
