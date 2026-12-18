@@ -312,14 +312,22 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 const turn = 60 * Math.PI / 180;
                 const step = 1;
 
+                // Modulation happens at recursion level 3 (the third rewriting pass).
+                // Each production applied at that level emits a zero-length 'M' marker
+                // token; the marker does not move the turtle but records where on the
+                // path (and therefore at what time) a modulation is due.
+                const modulationLevel = 3;
                 let toks = ['X'];
                 for (let i = 0; i < iterations; i++) {
+                    const level = i + 1;
                     const next = [];
                     for (let j = 0; j < toks.length; j++) {
                         const ch = toks[j];
                         if (ch === 'X') {
+                            if (level === modulationLevel) next.push('M');
                             next.push('Y', 'F', '+', 'X', 'F', '+', 'Y');
                         } else if (ch === 'Y') {
+                            if (level === modulationLevel) next.push('M');
                             next.push('X', 'F', '-', 'Y', 'F', '-', 'X');
                         } else {
                             next.push(ch);
@@ -333,6 +341,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 let y = 0;
                 const xs = [0];
                 const ys = [0];
+                const modVertices = [];
                 for (let j = 0; j < toks.length; j++) {
                     const ch = toks[j];
                     if (ch === 'F') {
@@ -344,6 +353,8 @@ function plsCloseGaps(score, maxGap = 0.2) {
                         heading += turn;
                     } else if (ch === '-') {
                         heading -= turn;
+                    } else if (ch === 'M') {
+                        modVertices.push(xs.length - 1);
                     }
                 }
 
@@ -383,6 +394,11 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 const spanX = Math.max(1e-9, maxX - minX);
                 const spanY = Math.max(1e-9, maxY - minY);
                 const tSpan = 140;
+                // Times (in generator units) at which the level-3 modulations fall,
+                // sorted so that they can be consumed in harmony order.
+                const modTimes = modVertices
+                    .map(function (v) { return ((xs[v] - minX) / spanX) * tSpan; })
+                    .sort(function (a, b) { return a - b; });
                 // Provisional KEY span; after conform, rescale to 7 octaves + 12-TET.
                 const kMin = 24;
                 const kSpan = 84;
@@ -403,6 +419,25 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 turtle.rangeSize = 84;
                 turtle.pitv = lsys.pitv;
                 lsys.set_turtle(turtle);
+
+                // Key state for the level-3 modulations: each modulation moves the
+                // tonic up a third and flips the mode (major -> minor -> major ...),
+                // e.g. C major -> E minor -> G major -> B minor -> D major ...
+                const pcNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+                let modRoot = 0;
+                let modMinor = false;
+                let modCount = 0;
+                function nextThirdScale() {
+                    // From a major key go up a major third (to the minor key on the
+                    // mediant); from a minor key go up a minor third (to the major key).
+                    // Build the scale from pitch classes. The named Scale constructor
+                    // looks the name up and can spin forever revoicing it.
+                    const interval = modMinor ? 3 : 4;
+                    modRoot = (modRoot + interval) % 12;
+                    modMinor = !modMinor;
+                    const template = modMinor ? PLSystem.HARMONIC_MINOR_PITCHES : PLSystem.C_MAJOR_PITCHES;
+                    return PLSystem.scale_from_template(template, modRoot);
+                }
 
                 let chordSerial = 0;
                 // Gentle diatonic motion (mostly neighbors / stay); large leaps rarer.
@@ -439,6 +474,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 turtle.scale = initialScale;
                 turtle.degree = 1;
                 turtle.chord = initialChord.clone();
+                let modPtr = 0;
                 for (let h = 0; h <= harmonyCount; h++) {
                     const tHarm = Math.min(tSpan, h * harmonyPeriod);
                     turtle.note.setTime(tHarm);
@@ -453,19 +489,30 @@ function plsCloseGaps(score, maxGap = 0.2) {
                         turtle.chord = PLSystem.chord_at_scale_degree(
                             turtle.scale, turtle.degree, chordVoices);
                         chordSerial += 1;
-                        if (chordSerial > 0 && (chordSerial % 10) === 0) {
-                            const result = PLSystem.modulate_scale(
-                                turtle, modulationVoices, 1);
-                            if (result && result.newScale != null) {
-                                turtle.scale = result.newScale;
+                        // Level-3 modulation: one pending modulation per harmony step.
+                        if (modPtr < modTimes.length && modTimes[modPtr] <= tHarm) {
+                            modPtr += 1;
+                            modCount += 1;
+                            let newScale = nextThirdScale();
+                            if (!newScale) {
+                                const result = PLSystem.modulate_scale(
+                                    turtle, modulationVoices, 1);
+                                if (result && result.newScale != null) {
+                                    newScale = result.newScale;
+                                }
+                            }
+                            if (newScale) {
+                                turtle.scale = newScale;
                                 turtle.degree = 1;
                                 turtle.chord = PLSystem.chord_at_scale_degree(
                                     turtle.scale, 1, chordVoices);
                             }
+                            host.log(`modulation ${modCount} at t=${tHarm.toFixed(2)} to ${pcNames[modRoot]} ${modMinor ? 'minor' : 'major'}\n`);
                         }
                     }
                     lsys.insert_harmony(turtle, turtle.chord, 'Hc', chordVoices);
                 }
+                host.log(`level-${modulationLevel} modulation markers=${modTimes.length}, applied=${modCount}\n`);
                 const scoreCount = lsys.score.size();
                 host.log(`generate: ${(performance.now() - tGen).toFixed(0)}ms, ${scoreCount} notes, ${harmonyCount + 1} harmony steps (time-ordered).\n`);
                 host.log(`bbox x=${spanX.toFixed(2)} y=${spanY.toFixed(2)} vertices=${nVerts}\n`);
@@ -533,6 +580,9 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 alert(err.message);
             }
         }
+</CsMeta>
+<CsMeta prompt>
+At level 3 of recursion, modulate to the next key one third higher, alternating between major and minor.
 </CsMeta>
 <CsLicense>
         <div>

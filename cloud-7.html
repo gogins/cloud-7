@@ -1813,12 +1813,20 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         showContent("editor", null, true);
       }
 
+      function showPiecePrompt(prompt) {
+        if (!promptEditor) return;
+        const next = prompt == null ? "" : String(prompt);
+        if (promptEditor.getValue() === next) return;
+        promptEditor.setValue(next, -1);
+      }
+
       function showPiece(piece, reveal) {
         selectedPiece = piece;
         document.querySelectorAll(".piece-item").forEach((item) => item.classList.remove("is-on"));
         piece.button.classList.add("is-on");
         editor.value = piece.text || "";
         savedText = editor.value;
+        showPiecePrompt(csMetaMap(piece.text || "").prompt || "");
         $("status_title").textContent = piece.title;
         if (reveal) openEditor();
         syncFacilities(piece.text || "").catch(() => log("Piece facilities could not be loaded"));
@@ -2257,12 +2265,12 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
-      async function openPieceFromFile(file) {
+      async function openPieceFromFile(file, sourceHandle) {
         if (!confirmDiscard()) return;
         const text = await file.text();
         const parsed = titleFromFilename(file.name);
         const title = pieceTitle(parsed.title) || "Untitled";
-        let handle = null;
+        let handle = sourceHandle && sourceHandle.createWritable ? sourceHandle : null;
         const filename = currentFilename(title);
         try {
           await mergePiecesFromDisk();
@@ -2278,14 +2286,14 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
         adoptText({ title: title, version: null, filename: filename }, text, handle);
         if (!panels.pieces.classList.contains("is-open")) setPieces(true);
-        log(handle ? filename : "Could not save the piece");
+        log(filename);
       }
 
       async function openPiece() {
         try {
           if (window.showOpenFilePicker) {
             const [handle] = await window.showOpenFilePicker({ multiple: false, types: CSD_TYPE });
-            await openPieceFromFile(await handle.getFile());
+            await openPieceFromFile(await handle.getFile(), handle);
             return;
           }
         } catch (error) {
@@ -4096,7 +4104,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         resetPixelSampler();
         shaderGeneration += 1;
         rebuildControls(meta.controls || "");
-        if (meta.prompt && promptEditor) promptEditor.setValue(meta.prompt, -1);
+        showPiecePrompt(meta.prompt || "");
         strudelText = String(meta.strudel || "");
         strudelActive = Boolean(strudelText.trim());
         if (!strudelActive) haltStrudel();
