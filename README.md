@@ -43,9 +43,7 @@ However, using AI adds enormous power. To use artificial intelligence, you need 
 
 ### File Synchronization
 
-GitHub Pages serves the same page on the MacBook and on the phone. The piece files stay in `~/Dropbox/cloud-7` on the Mac. Each piece is a directory, and the current file is `<title>/<title>.csd`.
-
-On the Mac, open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) in Chrome. **Open** a `.csd` in that Dropbox folder. **Save** writes the same file. Dropbox keeps the folder.
+Open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on any computer or phone. **New**, **Save**, **New version**, and **Delete** keep the pieces in that browser. A local server also writes the pieces folder on that computer. Each piece is a directory, and the current file is `<title>/<title>.csd`.
 
 ## Usage
 
