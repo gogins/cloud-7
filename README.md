@@ -47,7 +47,7 @@ GitHub Pages serves the page. The MacBook and the Android phone are the clients.
 
 1. Make a folder for the pieces and let Dropbox or Syncthing copy it. Each piece is a directory, and the current file is `<title>/<title>.csd`. On the phone, keep that folder on internal storage.
 2. On the MacBook and on the phone, open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/).
-3. **Open** the pieces folder. The current `.csd` files appear in the pieces list. **Save** writes the open piece back into that folder. Dropbox or Syncthing brings it to the other device.
+3. **Open** a `.csd` file. On the phone, open the picker’s menu and choose Dropbox, then `cloud-7`, then the piece directory, then the `.csd`. **Save** writes that same file. Dropbox or Syncthing brings it to the other device.
 
 ## Usage
 
