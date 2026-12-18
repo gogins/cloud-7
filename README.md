@@ -43,13 +43,9 @@ However, using AI adds enormous power. To use artificial intelligence, you need 
 
 ### File Synchronization
 
-GitHub Pages serves the page. The piece files are in the Dropbox folder `/cloud-7`. Chrome on Android cannot see the Dropbox app, so the page talks to Dropbox directly. Work on one piece on one device at a time.
+GitHub Pages serves the same page on the MacBook and on the phone. The piece files stay in `~/Dropbox/cloud-7` on the Mac. Each piece is a directory, and the current file is `<title>/<title>.csd`.
 
-1. On the Mac, that folder is `~/Dropbox/cloud-7`. Each piece is a directory, and the current file is `<title>/<title>.csd`.
-2. Create a Dropbox app at [https://www.dropbox.com/developers/apps](https://www.dropbox.com/developers/apps). Choose Scoped access and Full Dropbox. Under Permissions, turn on `files.metadata.read`, `files.content.read`, and `files.content.write`.
-3. In the app settings, add the redirect URI `https://gogins.github.io/cloud-7/cloud-7.html`.
-4. On the phone, and on the Mac when you use the public page, open [https://gogins.github.io/cloud-7/cloud-7.html](https://gogins.github.io/cloud-7/cloud-7.html). In **Settings**, paste the App key, tap **Connect Dropbox**, and allow access. Do this once on each device.
-5. **Open** lists the pieces in that Dropbox folder. **Save** writes the current file back. Dropbox updates the Mac.
+On the Mac, open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) in Chrome. **Open** a `.csd` in that Dropbox folder. **Save** writes the same file. Dropbox keeps the folder.
 
 ## Usage
 
@@ -99,7 +95,7 @@ Opening one of Prompt, Edit, Score, Strudel, Log, About, Help, Pieces, or Settin
 
 The shader canvas sits behind the other overlays and does not take focus. The **Shader** checkbox in Controls shows or hides it.
 
-**Pieces** is the list of current files, with no title of its own. **Settings** holds the root directory, the MIDI helper, the soundfile helper, the API key, the Dropbox app key, **Connect Dropbox**, **Prompt preamble**, and **Apply**. The API key and the Dropbox connection stay in local storage. Prompt preamble edits `cloud-7-preamble.md`.
+**Pieces** is the list of current files, with no title of its own. **Settings** holds the root directory, the MIDI helper, the soundfile helper, the API key, **Prompt preamble**, and **Apply**. Prompt preamble edits `cloud-7-preamble.md`.
 
 **Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
 
