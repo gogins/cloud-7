@@ -1891,7 +1891,13 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         await writable.close();
       }
 
-      const CSD_TYPE = [{ description: "Csound piece", accept: { "text/plain": [".csd"] } }];
+      const CSD_TYPE = [{
+        description: "Csound piece",
+        accept: {
+          "application/octet-stream": [".csd"],
+          "text/plain": [".csd"]
+        }
+      }];
 
       function pieceTitle(raw) {
         return raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
@@ -2289,8 +2295,69 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         log(filename);
       }
 
+      async function loadPiecesFromDirectory(dirHandle) {
+        const found = [];
+        for await (const [name, handle] of dirHandle.entries()) {
+          if (!name || name.startsWith(".")) continue;
+          if (handle.kind === "file") {
+            const info = pieceInfo(name);
+            if (!info || !info.current) continue;
+            if (found.some((item) => item.title === info.title)) continue;
+            const file = await handle.getFile();
+            found.push({
+              title: info.title,
+              version: null,
+              filename: info.filename,
+              text: await file.text(),
+              handle: handle
+            });
+          } else if (handle.kind === "directory") {
+            if (name === "deps" || name === "__pycache__") continue;
+            let fileHandle = null;
+            try {
+              fileHandle = await handle.getFileHandle(currentFilename(name));
+            } catch (error) {
+              fileHandle = null;
+            }
+            if (!fileHandle) continue;
+            const file = await fileHandle.getFile();
+            found.push({
+              title: name,
+              version: null,
+              filename: currentFilename(name),
+              text: await file.text(),
+              handle: fileHandle
+            });
+          }
+        }
+        found.sort((a, b) => a.title.localeCompare(b.title));
+        for (const info of found) {
+          const existing = pieces.find((piece) => piece.title === info.title);
+          if (existing) {
+            existing.version = null;
+            existing.filename = info.filename;
+            existing.text = info.text;
+            existing.handle = info.handle;
+            existing.embedded = false;
+            existing.button.textContent = info.filename;
+          } else {
+            rememberPiece(info);
+          }
+        }
+        $("piece_empty").hidden = pieces.length > 0;
+        if (!found.length) log("No pieces in that folder");
+        else log(found.length + (found.length === 1 ? " piece" : " pieces"));
+        return found.length;
+      }
+
       async function openPiece() {
         try {
+          if (location.hostname === "gogins.github.io" && window.showDirectoryPicker) {
+            const dirHandle = await window.showDirectoryPicker({ mode: "readwrite", id: "cloud-7-pieces" });
+            await loadPiecesFromDirectory(dirHandle);
+            if (!panels.pieces.classList.contains("is-open")) setPieces(true);
+            return;
+          }
           if (window.showOpenFilePicker) {
             const [handle] = await window.showOpenFilePicker({ multiple: false, types: CSD_TYPE });
             await openPieceFromFile(await handle.getFile(), handle);
