@@ -1188,7 +1188,7 @@
   <aside id="settings_overlay" class="cloud7-overlay settings" aria-labelledby="settings_label" aria-hidden="true" inert>
     <div class="sidebar-body">
       <h2 id="settings_label">Settings</h2>
-      <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="~/cloud-7" value="~/cloud-7"></label>
+      <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="~/Documents/cloud-7" value="~/Documents/cloud-7"></label>
       <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>API key <input id="setting_api_key" type="password" autocomplete="off" spellcheck="false"></label>
@@ -1606,11 +1606,18 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       buttons.about.addEventListener("click", () => showContent("about"));
       const SETTINGS_FILE = "cloud-7.json";
       const SETTINGS_STORE = "cloud-7-settings";
-      const DEFAULT_ROOT = "~/cloud-7";
+      const DEFAULT_ROOT = "~/Documents/cloud-7";
+      const LEGACY_ROOT = "~/cloud-7";
       let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "", preamble: "" };
 
       function preambleOf(value) {
         return value == null ? "" : String(value).trim();
+      }
+
+      function rootOf(value) {
+        const text = String(value || "").trim().replace(/[\\/]+$/, "");
+        if (!text || text === LEGACY_ROOT) return DEFAULT_ROOT;
+        return text;
       }
 
       function readStoredSettings() {
@@ -1627,7 +1634,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       function showStoredSettings(data) {
         settings = {
-          root: String(data.root || "").trim() || DEFAULT_ROOT,
+          root: rootOf(data.root),
           midi: data.midi == null ? "" : String(data.midi),
           soundfile: data.soundfile == null ? "" : String(data.soundfile),
           apiKey: data.apiKey == null ? "" : String(data.apiKey),
@@ -1642,7 +1649,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       function showFileSettings(data) {
         const file = data && typeof data === "object" && !Array.isArray(data) ? data : {};
         settings = {
-          root: String(file.root || "").trim() || DEFAULT_ROOT,
+          root: rootOf(file.root),
           midi: file.midi == null ? "" : String(file.midi),
           soundfile: file.soundfile == null ? "" : String(file.soundfile),
           apiKey: "",
@@ -1673,7 +1680,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       function settingsFromForm() {
         return {
-          root: $("setting_root").value.trim() || DEFAULT_ROOT,
+          root: rootOf($("setting_root").value),
           midi: $("setting_midi").value,
           soundfile: $("setting_soundfile").value,
           apiKey: $("setting_api_key").value,

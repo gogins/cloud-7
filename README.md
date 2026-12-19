@@ -43,13 +43,13 @@ However, using AI adds enormous power. To use artificial intelligence, you need 
 
 ### File Synchronization
 
-On a computer, keep the pieces in a Dropbox folder. Each piece is a directory, and the current file is `<title>/<title>.csd`. **Open** a `.csd` from that folder and **Save** writes the same file. Dropbox copies the folder to your other computers. The pieces stay in your Dropbox. They are not stored in this repository.
+The pieces root defaults to `~/Documents/cloud-7` on Windows, Linux, and macOS. Change it in **Settings** and click **Apply**. The page writes that path into `cloud-7.json`. Each piece is a directory, and the current file is `<title>/<title>.csd`.
 
 ## Usage
 
 Open `cloud-7.html`. A local server sends `/` and `/index.html` there. GitHub Pages opens the same page from the site root.
 
-The pieces root is the directory in Settings. It defaults to `~/cloud-7`. **Apply** writes your settings into local storage, and writes `cloud-7.json` with those settings except the API key. If your browser has no saved settings, the page reads `cloud-7.json` and leaves the API key empty.
+The pieces root is the directory in Settings. It defaults to `~/Documents/cloud-7`. **Apply** writes your settings into local storage, and writes `cloud-7.json` with those settings except the API key. If your browser has no saved settings, the page reads `cloud-7.json` and leaves the API key empty. A saved root of `~/cloud-7` is read as the default.
 
 Each piece is a directory in that root. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** removes the selected piece's directory and everything in it, clears the editors, and refreshes the piece list.
 

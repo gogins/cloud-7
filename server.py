@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 PAGE_DIR = Path(__file__).resolve().parent
-DEFAULT_ROOT = "~/cloud-7"
+DEFAULT_ROOT = "~/Documents/cloud-7"
 HOST = "127.0.0.1"
 PORT = 8765
 
