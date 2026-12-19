@@ -1181,17 +1181,18 @@
   <aside id="pieces_overlay" class="cloud7-overlay" aria-label="Pieces" aria-hidden="true" inert>
     <div class="sidebar-body">
       <ul id="piece_list" class="piece-list"></ul>
-      <p id="piece_empty" class="piece-empty">No pieces in the root directory.</p>
+      <p id="piece_empty" class="piece-empty">No pieces in the repository.</p>
     </div>
   </aside>
 
   <aside id="settings_overlay" class="cloud7-overlay settings" aria-labelledby="settings_label" aria-hidden="true" inert>
     <div class="sidebar-body">
       <h2 id="settings_label">Settings</h2>
-      <label>Root directory <input id="setting_root" type="text" autocomplete="off" placeholder="~/Documents/cloud-7" value="~/Documents/cloud-7"></label>
       <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>API key <input id="setting_api_key" type="password" autocomplete="off" spellcheck="false"></label>
+      <label>GitHub repository <input id="setting_github_repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/pieces"></label>
+      <label>GitHub token <input id="setting_github_token" type="password" autocomplete="off" spellcheck="false"></label>
       <button type="button" id="settings_preamble" class="w3-btn w3-hover-text-light-green">Prompt preamble</button>
       <button type="button" id="settings_apply" class="w3-btn w3-hover-text-light-green">Apply</button>
     </div>
@@ -1589,7 +1590,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       buttons.pieces.addEventListener("click", () => {
         const open = !panels.pieces.classList.contains("is-open");
         setPieces(open);
-        if (open) mergePiecesFromDisk();
+        if (open) {
+          refreshPieceList().catch((error) => {
+            log(error && error.message ? error.message : "Could not read the pieces");
+          });
+        }
       });
       buttons.prompt.addEventListener("click", () => showContent("prompt"));
       $("prompt_send").addEventListener("click", () => {
@@ -1608,7 +1613,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       const SETTINGS_STORE = "cloud-7-settings";
       const DEFAULT_ROOT = "~/Documents/cloud-7";
       const LEGACY_ROOT = "~/cloud-7";
-      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "", preamble: "" };
+      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "", githubRepo: "", githubToken: "", preamble: "" };
 
       function preambleOf(value) {
         return value == null ? "" : String(value).trim();
@@ -1638,12 +1643,15 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           midi: data.midi == null ? "" : String(data.midi),
           soundfile: data.soundfile == null ? "" : String(data.soundfile),
           apiKey: data.apiKey == null ? "" : String(data.apiKey),
+          githubRepo: data.githubRepo == null ? "" : String(data.githubRepo),
+          githubToken: data.githubToken == null ? "" : String(data.githubToken),
           preamble: preambleOf(data.preamble)
         };
-        $("setting_root").value = settings.root;
         $("setting_midi").value = settings.midi;
         $("setting_soundfile").value = settings.soundfile;
         $("setting_api_key").value = settings.apiKey;
+        $("setting_github_repo").value = settings.githubRepo;
+        $("setting_github_token").value = settings.githubToken;
       }
 
       function showFileSettings(data) {
@@ -1653,12 +1661,15 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           midi: file.midi == null ? "" : String(file.midi),
           soundfile: file.soundfile == null ? "" : String(file.soundfile),
           apiKey: "",
+          githubRepo: "",
+          githubToken: "",
           preamble: preambleOf(file.preamble)
         };
-        $("setting_root").value = settings.root;
         $("setting_midi").value = settings.midi;
         $("setting_soundfile").value = settings.soundfile;
         $("setting_api_key").value = "";
+        $("setting_github_repo").value = "";
+        $("setting_github_token").value = "";
       }
 
       async function loadSettings() {
@@ -1678,12 +1689,28 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
+      function githubRepoOf(value) {
+        let text = String(value || "").trim();
+        text = text.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+        const match = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(text);
+        return match ? match[1] + "/" + match[2] : "";
+      }
+
+      function usesGitHub() {
+        return !!(githubRepoOf(settings.githubRepo) && String(settings.githubToken || "").trim());
+      }
+
+      const githubSha = new Map();
+
       function settingsFromForm() {
+        const typedRepo = $("setting_github_repo").value.trim();
         return {
-          root: rootOf($("setting_root").value),
+          root: rootOf(settings.root),
           midi: $("setting_midi").value,
           soundfile: $("setting_soundfile").value,
           apiKey: $("setting_api_key").value,
+          githubRepo: githubRepoOf(typedRepo) || typedRepo,
+          githubToken: $("setting_github_token").value.trim(),
           preamble: preambleOf(settings.preamble)
         };
       }
@@ -1698,7 +1725,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function writeSettings(next) {
-        $("setting_root").value = next.root;
         try {
           localStorage.setItem(SETTINGS_STORE, JSON.stringify(next));
         } catch (error) {
@@ -1721,21 +1747,19 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function applySettings() {
-        const previous = settings.root;
-        if (!(await writeSettings(settingsFromForm()))) return;
-        if (!pieceLibrary && !directoryRoot) return;
-        if (directoryRoot && settings.root === previous) return;
+        const next = settingsFromForm();
+        if (next.githubRepo && !githubRepoOf(next.githubRepo)) {
+          log("GitHub repository is owner/name");
+          return;
+        }
+        $("setting_github_repo").value = next.githubRepo;
+        if (!(await writeSettings(next))) return;
+        githubSha.clear();
         try {
-          if (await chooseDirectoryRoot()) {
-            pieceLibrary = false;
-            await refreshPieceList();
-            await installMissingEmbedded();
-            if (!selectedPiece && pieces[0]) showPiece(pieces[0], false);
-            log(directoryRoot.name);
-          }
+          await refreshPieceList();
+          if (!selectedPiece && pieces[0]) showPiece(pieces[0], false);
         } catch (error) {
-          if (error && error.name === "AbortError") return;
-          log("Choose the cloud-7 folder inside Documents");
+          log(error && error.message ? error.message : "Could not read the pieces");
         }
       }
 
@@ -2076,7 +2100,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           return true;
         } catch (error) {
           if (error && error.name === "AbortError") return false;
-          log("Could not save " + filename);
+          log(error && error.message && error.message !== "unavailable" ? error.message : "Could not save " + filename);
           return false;
         }
       }
@@ -2134,12 +2158,32 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       async function restoreDirectoryRoot() {
         try {
           const handle = await readDirectoryHandle();
-          if (!(await directoryGranted(handle))) return false;
+          if (!handle) return false;
           directoryRoot = handle;
-          return true;
+          return await directoryGranted(handle);
         } catch (error) {
           return false;
         }
+      }
+
+      async function ensureDirectoryWritable() {
+        if (!directoryRoot) {
+          try {
+            directoryRoot = await readDirectoryHandle();
+          } catch (error) {
+            directoryRoot = null;
+          }
+        }
+        if (!directoryRoot) return false;
+        if (directoryRoot.requestPermission) {
+          const permission = await directoryRoot.requestPermission({ mode: "readwrite" });
+          if (permission !== "granted") {
+            log("Allow Documents/cloud-7");
+            return false;
+          }
+        }
+        pieceLibrary = false;
+        return true;
       }
 
       async function chooseDirectoryRoot() {
@@ -2175,8 +2219,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function directorySave(title, filename, text) {
+        if (!(await ensureDirectoryWritable())) throw new Error("Allow Documents/cloud-7");
         const directory = await directoryRoot.getDirectoryHandle(title, { create: true });
         const file = await directory.getFileHandle(filename, { create: true });
+        if (!file.createWritable) throw new Error("This browser cannot write the piece");
         const writable = await file.createWritable();
         await writable.write(text);
         await writable.close();
@@ -2184,6 +2230,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function directoryWriteBytes(title, filename, bytes) {
+        if (!(await ensureDirectoryWritable())) throw new Error("Allow Documents/cloud-7");
         const directory = await directoryRoot.getDirectoryHandle(title, { create: true });
         const file = await directory.getFileHandle(filename, { create: true });
         const writable = await file.createWritable();
@@ -2252,54 +2299,154 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
-      async function pieceFiles() {
-        if (directoryRoot) return directoryFiles();
-        if (pieceLibrary) return libraryFiles();
-        const response = await fetch("/api/pieces", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ root: piecesRoot() })
-        });
-        if (!response.ok) throw new Error("unavailable");
-        const data = await response.json();
-        return data.files || [];
+      function githubMissing() {
+        return new Error("Set the GitHub repository and token in Settings");
       }
 
-      async function saveIntoRoot(title, filename, text) {
-        if (directoryRoot) return directorySave(title, filename, text);
-        if (pieceLibrary) {
-          await librarySave(title, filename, text);
-          return { stored: true };
+      function utf8ToBase64(text) {
+        const bytes = new TextEncoder().encode(String(text || ""));
+        let binary = "";
+        const step = 0x8000;
+        for (let index = 0; index < bytes.length; index += step) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(index, index + step));
         }
-        const response = await fetch("/api/pieces/file", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            root: piecesRoot(),
-            title: title,
-            filename: filename,
-            text: text
-          })
+        return btoa(binary);
+      }
+
+      function base64ToUtf8(text) {
+        const binary = atob(String(text || "").replace(/\s+/g, ""));
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+        return new TextDecoder().decode(bytes);
+      }
+
+      function githubContentPath(title, filename) {
+        return "/contents/" + encodeURIComponent(title) + "/" + encodeURIComponent(filename);
+      }
+
+      async function githubFetch(path, options) {
+        const repo = githubRepoOf(settings.githubRepo);
+        const token = String(settings.githubToken || "").trim();
+        if (!repo || !token) throw githubMissing();
+        const headers = {
+          Accept: "application/vnd.github+json",
+          Authorization: "Bearer " + token,
+          "X-GitHub-Api-Version": "2022-11-28"
+        };
+        if (options && options.body) headers["Content-Type"] = "application/json";
+        return fetch("https://api.github.com/repos/" + repo + path, {
+          method: (options && options.method) || "GET",
+          headers: headers,
+          body: options && options.body ? JSON.stringify(options.body) : undefined,
+          cache: "no-store"
         });
-        if (!response.ok) throw new Error("unavailable");
+      }
+
+      async function githubPayload(response, failed) {
+        const payload = await response.json().catch(() => null);
+        if (response.status === 401 || response.status === 403) throw new Error("GitHub token was refused");
+        if (response.status === 404) throw new Error("GitHub repository was not found");
+        if (!response.ok) throw new Error(failed);
+        return payload;
+      }
+
+      async function githubShaOf(title, filename) {
+        const key = title + "/" + filename;
+        if (githubSha.has(key)) return githubSha.get(key);
+        const response = await githubFetch(githubContentPath(title, filename));
+        if (response.status === 404) return "";
+        const payload = await githubPayload(response, "GitHub repository could not be read");
+        const sha = payload && payload.sha ? String(payload.sha) : "";
+        if (sha) githubSha.set(key, sha);
+        return sha;
+      }
+
+      async function githubFiles() {
+        const response = await githubFetch("/git/trees/HEAD?recursive=1");
+        if (response.status === 409) return [];
+        const tree = await githubPayload(response, "GitHub repository could not be read");
+        const entries = tree && Array.isArray(tree.tree) ? tree.tree : [];
+        const files = [];
+        for (const entry of entries) {
+          if (!entry || entry.type !== "blob" || !entry.path) continue;
+          const parts = String(entry.path).split("/");
+          if (parts.length !== 2 || !/\.csd$/i.test(parts[1])) continue;
+          const blobResponse = await githubFetch("/git/blobs/" + encodeURIComponent(entry.sha));
+          const blob = await githubPayload(blobResponse, "GitHub repository could not be read");
+          const text = blob && blob.encoding === "base64" ? base64ToUtf8(blob.content) : String(blob && blob.content || "");
+          githubSha.set(parts[0] + "/" + parts[1], String(entry.sha));
+          files.push({ dir: parts[0], name: parts[1], text: text });
+        }
+        return files;
+      }
+
+      async function githubSave(title, filename, text) {
+        const key = title + "/" + filename;
+        const body = {
+          message: "Save " + key,
+          content: utf8ToBase64(text)
+        };
+        const sha = await githubShaOf(title, filename);
+        if (sha) body.sha = sha;
+        let response = await githubFetch(githubContentPath(title, filename), { method: "PUT", body: body });
+        if (response.status === 409) {
+          githubSha.delete(key);
+          const fresh = await githubShaOf(title, filename);
+          if (fresh) body.sha = fresh;
+          else delete body.sha;
+          response = await githubFetch(githubContentPath(title, filename), { method: "PUT", body: body });
+        }
+        const payload = await githubPayload(response, "GitHub repository could not be saved");
+        if (payload && payload.content && payload.content.sha) githubSha.set(key, String(payload.content.sha));
         return { stored: true };
       }
 
-      async function deletePieceDirectory(title) {
-        if (directoryRoot) {
-          await directoryRoot.removeEntry(title, { recursive: true });
-          return;
-        }
-        if (pieceLibrary) {
-          await libraryDeleteTitle(title);
-          return;
-        }
-        const response = await fetch("/api/pieces", {
+      async function githubDeleteFile(title, filename) {
+        const key = title + "/" + filename;
+        const sha = await githubShaOf(title, filename);
+        if (!sha) return;
+        const response = await githubFetch(githubContentPath(title, filename), {
           method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ root: piecesRoot(), title: title })
+          body: { message: "Delete " + key, sha: sha }
         });
-        if (!response.ok) throw new Error("unavailable");
+        if (response.status === 404) {
+          githubSha.delete(key);
+          return;
+        }
+        await githubPayload(response, "GitHub repository could not be saved");
+        githubSha.delete(key);
+      }
+
+      async function githubDeleteTitle(title) {
+        const response = await githubFetch("/git/trees/HEAD?recursive=1");
+        if (response.status === 409) return;
+        const tree = await githubPayload(response, "GitHub repository could not be read");
+        const entries = tree && Array.isArray(tree.tree) ? tree.tree : [];
+        const prefix = title + "/";
+        for (const entry of entries) {
+          if (!entry || entry.type !== "blob" || !entry.path) continue;
+          const path = String(entry.path);
+          if (path.indexOf(prefix) !== 0) continue;
+          const filename = path.slice(prefix.length);
+          if (!filename || filename.indexOf("/") >= 0) continue;
+          githubSha.set(title + "/" + filename, String(entry.sha));
+          await githubDeleteFile(title, filename);
+        }
+      }
+
+      async function pieceFiles() {
+        if (!usesGitHub()) throw githubMissing();
+        return githubFiles();
+      }
+
+      async function saveIntoRoot(title, filename, text) {
+        if (!usesGitHub()) throw githubMissing();
+        return githubSave(title, filename, text);
+      }
+
+      async function deletePieceDirectory(title) {
+        if (!usesGitHub()) throw githubMissing();
+        await githubDeleteTitle(title);
       }
 
       function forgetPiece(piece) {
@@ -2311,9 +2458,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function refreshPieceList() {
-        const keptEmbedded = pieces.filter((piece) => piece.embedded && !piece.handle);
         const files = await filesInRoot();
-        const diskTitles = new Set(files.map((info) => info.title));
         const selectedTitle = selectedPiece ? selectedPiece.title : "";
         for (const piece of pieces) {
           if (piece.button) piece.button.remove();
@@ -2333,40 +2478,13 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             selectedPiece = piece;
           }
         }
-        for (const piece of keptEmbedded) {
-          if (diskTitles.has(piece.title)) continue;
-          rememberPiece({
-            title: piece.title,
-            version: null,
-            filename: piece.filename,
-            text: piece.text,
-            handle: null,
-            embedded: true
-          });
-        }
         $("piece_empty").hidden = pieces.length > 0;
+        if (selectedTitle && !selectedPiece) await clearEditors();
       }
 
       async function deleteFromRoot(title, filename) {
-        if (directoryRoot) {
-          const directory = await directoryRoot.getDirectoryHandle(title);
-          await directory.removeEntry(filename);
-          return;
-        }
-        if (pieceLibrary) {
-          await libraryDelete(title, filename);
-          return;
-        }
-        const response = await fetch("/api/pieces/file", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            root: piecesRoot(),
-            title: title,
-            filename: filename
-          })
-        });
-        if (!response.ok) throw new Error("unavailable");
+        if (!usesGitHub()) throw githubMissing();
+        await githubDeleteFile(title, filename);
       }
 
       async function pieceOnDisk(title) {
@@ -2480,6 +2598,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           }
           return true;
         } catch (error) {
+          if (usesGitHub() && error && error.message) log(error.message);
           return false;
         }
       }
@@ -2491,19 +2610,17 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const title = pieceTitle(parsed.title) || "Untitled";
         let handle = sourceHandle && sourceHandle.createWritable ? sourceHandle : null;
         const filename = currentFilename(title);
-        if (directoryRoot || !(handle && pieceLibrary)) {
-          try {
-            await mergePiecesFromDisk();
-            const existing = pieces.find((piece) => piece.title === title);
-            if (existing || await pieceOnDisk(title)) {
-              const currentText = existing ? existing.text : await readStoredCurrent(title);
-              if (currentText != null) await archiveCurrentFile(title, currentText);
-            }
-            handle = (await writeCurrentFile(title, text)).handle;
-          } catch (error) {
-            if (error && error.name === "AbortError") return;
-            if (!error || error.message !== "unavailable") throw error;
+        try {
+          await mergePiecesFromDisk();
+          const existing = pieces.find((piece) => piece.title === title);
+          if (existing || await pieceOnDisk(title)) {
+            const currentText = existing ? existing.text : await readStoredCurrent(title);
+            if (currentText != null) await archiveCurrentFile(title, currentText);
           }
+          handle = (await writeCurrentFile(title, text)).handle;
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          throw error;
         }
         adoptText({ title: title, version: null, filename: filename }, text, handle);
         if (!panels.pieces.classList.contains("is-open")) setPieces(true);
@@ -2577,16 +2694,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const text = editor.value;
         selectedPiece.text = text;
         try {
-          if (selectedPiece.handle && selectedPiece.handle.createWritable) await writeHandle(selectedPiece.handle, text);
-          else if (directoryRoot) selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
-          else if (onAndroid() && !pieceLibrary) {
-            const file = new File([text], selectedPiece.filename, { type: "text/plain" });
-            if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-              await navigator.share({ files: [file], title: selectedPiece.filename });
-            } else {
-              downloadPiece(selectedPiece.filename, text);
-            }
-          }           else selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
+          if (!usesGitHub()) {
+            log("Set the GitHub repository and token in Settings");
+            return;
+          }
+          selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
           savedText = text;
           log("Saved " + selectedPiece.filename);
         } catch (error) {
@@ -2710,6 +2822,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const archivedBody = nextText == null ? savedText : editor.value;
         const filename = currentFilename(title);
         try {
+          if (!usesGitHub()) {
+            log("Set the GitHub repository and token in Settings");
+            return false;
+          }
           const archivedName = await archiveCurrentFile(title, archivedBody);
           const written = await writeCurrentFile(title, replacement);
           selectedPiece.version = null;
@@ -2726,7 +2842,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           return true;
         } catch (error) {
           if (error && error.name === "AbortError") return false;
-          log("Could not save " + filename);
+          log(error && error.message && error.message !== "unavailable" ? error.message : "Could not save " + filename);
           return false;
         }
       }
@@ -2803,6 +2919,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         if (!title) {
           log("Title is empty");
           $("new_piece_title").focus();
+          return;
+        }
+        if (!usesGitHub()) {
+          log("Set the GitHub repository and token in Settings");
           return;
         }
         try {
@@ -5305,26 +5425,21 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       loadSettings().then(async () => {
         await loadPreamble();
-        let onDisk = await mergePiecesFromDisk();
-        if (!onDisk && await restoreDirectoryRoot()) {
-          onDisk = await mergePiecesFromDisk();
+        if (usesGitHub()) {
+          try {
+            await refreshPieceList();
+          } catch (error) {
+            log(error && error.message ? error.message : "Could not read the pieces");
+          }
+        } else {
+          log("Set the GitHub repository and token in Settings");
         }
-        if (!onDisk) {
-          pieceLibrary = true;
-          onDisk = await mergePiecesFromDisk();
-          if (window.showDirectoryPicker) log("Choose Documents/cloud-7 in Settings");
-        }
-        addEmbeddedPieces();
-        if (onDisk) await installMissingEmbedded();
         if (!selectedPiece && pieces[0]) {
           showPiece(pieces[0], false);
           log(pieces[0].filename);
         }
-        if (!pieces.length) await loadSamplePiece();
       }).catch(() => {
-        addEmbeddedPieces();
-        if (!pieces.length) loadSamplePiece();
-        else if (!selectedPiece) showPiece(pieces[0], false);
+        if (selectedPiece) showPiece(selectedPiece, false);
       });
 
       function publishStrudel() {

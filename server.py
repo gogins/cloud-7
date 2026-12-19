@@ -149,6 +149,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if not isinstance(data, dict):
                     raise ValueError("settings")
                 data.pop("apiKey", None)
+                data.pop("githubToken", None)
+                data.pop("githubRepo", None)
                 text = json.dumps(data, indent=2) + "\n"
                 (PAGE_DIR / "cloud-7.json").write_text(text, encoding="utf-8")
             elif path == "/api/preamble":

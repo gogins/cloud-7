@@ -18,7 +18,7 @@ Submit bug reports or suggestions to [https://github.com/gogins/cloud-7/issues](
 
 ### Remote
 
-You can run cloud-7 at [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on the MacBook and on the phone. Piece files stay on those devices. See File Synchronization.
+You can run cloud-7 at [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on the MacBook and on the phone. Pieces are kept in your private GitHub repository. See File Synchronization.
 
 ### Local
 
@@ -33,7 +33,7 @@ Then, in the directory containing cloud-7.html, start:
 python3 server.py
 ```
 
-The page is at http://127.0.0.1:8765/. This server writes each piece into the pieces root. Make sure the fields in **Settings** are correct.
+The page is at http://127.0.0.1:8765/. The local page loads and saves pieces in the same GitHub repository as GitHub Pages. Make sure the fields in **Settings** are correct.
 
 ### Artificial Intelligence
 
@@ -43,17 +43,47 @@ However, using AI adds enormous power. To use artificial intelligence, you need 
 
 ### File Synchronization
 
-The pieces root defaults to `~/Documents/cloud-7` on Windows, Linux, and macOS. On a phone the same folder is `Documents/cloud-7`. Create that folder once in Files if it is missing. Change the root in **Settings** and click **Apply**. On a computer with the local server, the page writes that path into `cloud-7.json`. On GitHub Pages, **Apply** asks you to choose the folder, then the page reads and writes the pieces there. Choose the `cloud-7` folder inside Documents. Each piece is a directory, and the current file is `<title>/<title>.csd`.
+Pieces live in a private GitHub repository. The public `gogins/cloud-7` repository is the application. The local page and GitHub Pages both load and save pieces in that private repository. The piece list shows only the current files in the repository.
+
+Do this once:
+
+1. On GitHub, create a private repository for the pieces. An empty repository is fine. Do not put the pieces in `gogins/cloud-7`.
+2. Open [https://github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new) and create a fine-grained personal access token.
+3. Give the token access only to that private repository.
+4. Set **Contents** to Read and write. GitHub adds **Metadata** Read with it.
+5. Copy the token. GitHub shows it once. The token begins with `github_pat_`.
+6. Open cloud-7, then **Settings**.
+7. Enter the repository as `owner/name`.
+8. Paste the token into **GitHub token**.
+9. Click **Apply**. The token stays in the browser and is not written into `cloud-7.json`.
+
+Do this on each device, including the phone:
+
+1. Open the same cloud-7 page, either locally or at [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/).
+2. Open **Settings**.
+3. Enter the same repository and the same token.
+4. Click **Apply**.
+
+To put a new piece on GitHub:
+
+1. Open **Pieces**.
+2. Click **New**.
+3. Enter a title and click **Create**. The page writes `<title>/<title>.csd` to the repository.
+4. Edit the piece, then click **Save**. **Save** updates that same file on GitHub.
+
+There is no separate push command. **New**, **Save**, **New version**, **Open**, and **Delete** write to the repository. The other device shows the piece when the page loads, or when you open **Pieces**.
+
+To share the pieces with another person, add that person as a collaborator on the private repository. That person then enters the same repository and a token that can write to it.
 
 ## Usage
 
 Open `cloud-7.html`. A local server sends `/` and `/index.html` there. GitHub Pages opens the same page from the site root.
 
-The pieces root is the directory in Settings. It defaults to `~/Documents/cloud-7`. **Apply** writes your settings into local storage, and writes `cloud-7.json` with those settings except the API key. If your browser has no saved settings, the page reads `cloud-7.json` and leaves the API key empty. A saved root of `~/cloud-7` is read as the default. On GitHub Pages, **Apply** also asks you to choose the pieces folder. On a phone, that folder is `Documents/cloud-7`.
+**Apply** writes your settings into local storage, and writes `cloud-7.json` with those settings except the API key and the GitHub token. If your browser has no saved settings, the page reads `cloud-7.json` and leaves the API key and the GitHub token empty.
 
-Each piece is a directory in that root. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** removes the selected piece's directory and everything in it, clears the editors, and refreshes the piece list.
+Each piece is a directory in the GitHub repository. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** removes the selected piece's directory and everything in it, clears the editors, and refreshes the piece list.
 
-Five pieces are carried in the page: Cloud Music No. 1, Parametric Lindenmayer, Droner, Cloud Music No. 14, and Trichord Space. A missing piece is copied into the root once. After that, the file on disk is the piece, and a new version replaces that file. If the current file is removed, the page copies the embedded text again. The prompt preamble in `cloud-7-preamble.md` follows the same rule.
+The piece list shows the current files in the GitHub repository. The prompt preamble in `cloud-7-preamble.md` is copied into place once if that file is missing. After that, the file is the preamble. If the file is removed, the page copies the embedded text again.
 
 Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. **Record** writes `<title>.wav`. **Play** also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
 
@@ -93,7 +123,7 @@ Opening one of Prompt, Edit, Score, Strudel, Log, About, Help, Pieces, or Settin
 
 The shader canvas sits behind the other overlays and does not take focus. The **Shader** checkbox in Controls shows or hides it.
 
-**Pieces** is the list of current files, with no title of its own. **Settings** holds the root directory, the MIDI helper, the soundfile helper, the API key, **Prompt preamble**, and **Apply**. The API key stays in the browser. Prompt preamble edits `cloud-7-preamble.md`.
+**Pieces** is the list of current files, with no title of its own. **Settings** holds the MIDI helper, the soundfile helper, the API key, the GitHub repository, the GitHub token, **Prompt preamble**, and **Apply**. The API key and the GitHub token stay in the browser. Prompt preamble edits `cloud-7-preamble.md`.
 
 **Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
 
