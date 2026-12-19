@@ -421,15 +421,29 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Provisional KEY span; after conform, rescale to 7 octaves + 12-TET.
                 const kMin = 24;
                 const kSpan = 84;
-                // Orchestra sounding instruments 1–18 (see Master gk_Score_instrument).
+                // Orchestra sounding instruments 1–18 (see Master gk_Score_instrument),
+                // except instrument 12 (Blower), which is never used. Instrument 12
+                // would be Blower; there is also no Bower in this orchestra.
                 // gk_Score_instrument is the sound used at recursion level 1; each
-                // deeper level steps to the next instrument (wrapping after 18), so
-                // every level of recursion has a different sound.
+                // deeper level steps to the next allowed instrument (wrapping), so
+                // every level of recursion has a different sound (up to 17 levels
+                // before any sound repeats).
+                const blowerInstrument = 12;
+                const allowedInstruments = [];
+                for (let n = 1; n <= 18; n++) {
+                    if (n !== blowerInstrument) allowedInstruments.push(n);
+                }
                 const instrRaw = Number(host.control_parameters_addon.gk_Score_instrument);
                 const scoreInstr = Math.max(1, Math.min(18,
                     Number.isFinite(instrRaw) ? Math.round(instrRaw) : 6));
+                // Index of the first allowed instrument >= the requested one.
+                let startIndex = 0;
+                for (let n = 0; n < allowedInstruments.length; n++) {
+                    if (allowedInstruments[n] >= scoreInstr) { startIndex = n; break; }
+                    startIndex = n;
+                }
                 function instrumentForLevel(level) {
-                    return ((scoreInstr - 1 + (level - 1)) % 18) + 1;
+                    return allowedInstruments[(startIndex + (level - 1)) % allowedInstruments.length];
                 }
                 const nVerts = xs.length;
 
@@ -614,7 +628,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one third higher, alternating between major and minor. Use different sounds at esch level of recursion by varying the instrument.
+At level 3 of recursion, modulate to the next key one third higher, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower.
 </CsMeta>
 <CsLicense>
         <div>
