@@ -2756,14 +2756,20 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             })
           });
         } catch (error) {
-          throw new Error("The prompt could not be sent");
+          const detail = error && error.message ? error.message : "network error";
+          throw new Error("The prompt could not be sent: " + detail);
         }
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
-          if (response.status === 401 || response.status === 403) throw new Error("API key was refused");
-          throw new Error("The prompt could not be sent");
+          const apiError = payload && payload.error ? payload.error : null;
+          const apiMessage = apiError && (apiError.message || apiError.type) ? String(apiError.message || apiError.type) : "";
+          if (response.status === 401 || response.status === 403) {
+            throw new Error(apiMessage ? "API key was refused: " + apiMessage : "API key was refused");
+          }
+          throw new Error("The prompt could not be sent: " + response.status + (apiMessage ? " " + apiMessage : ""));
         }
-        if (!payload || payload.stop_reason === "max_tokens") throw new Error("The reply was cut off");
+        if (!payload) throw new Error("The prompt reply could not be read");
+        if (payload.stop_reason === "max_tokens") throw new Error("The reply was cut off");
         const blocks = Array.isArray(payload.content) ? payload.content : [];
         const reply = blocks.filter((block) => block && block.type === "text").map((block) => block.text || "").join("");
         if (!reply.trim()) throw new Error("The reply was empty");
