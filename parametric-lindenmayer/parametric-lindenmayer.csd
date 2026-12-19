@@ -316,24 +316,40 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Each production applied at that level emits a zero-length 'M' marker
                 // token; the marker does not move the turtle but records where on the
                 // path (and therefore at what time) a modulation is due.
+                //
+                // Every token also remembers the recursion level at which it was
+                // created (tokLevels). Each drawn segment 'F' therefore knows its
+                // level, and that level selects the instrument (sound) of the note
+                // at the vertex the segment reaches.
                 const modulationLevel = 3;
                 let toks = ['X'];
+                let tokLevels = [0];
                 for (let i = 0; i < iterations; i++) {
                     const level = i + 1;
                     const next = [];
+                    const nextLevels = [];
+                    function emit(token, tokenLevel) {
+                        next.push(token);
+                        nextLevels.push(tokenLevel);
+                    }
                     for (let j = 0; j < toks.length; j++) {
                         const ch = toks[j];
                         if (ch === 'X') {
-                            if (level === modulationLevel) next.push('M');
-                            next.push('Y', 'F', '+', 'X', 'F', '+', 'Y');
+                            if (level === modulationLevel) emit('M', level);
+                            emit('Y', level); emit('F', level); emit('+', level);
+                            emit('X', level); emit('F', level); emit('+', level);
+                            emit('Y', level);
                         } else if (ch === 'Y') {
-                            if (level === modulationLevel) next.push('M');
-                            next.push('X', 'F', '-', 'Y', 'F', '-', 'X');
+                            if (level === modulationLevel) emit('M', level);
+                            emit('X', level); emit('F', level); emit('-', level);
+                            emit('Y', level); emit('F', level); emit('-', level);
+                            emit('X', level);
                         } else {
-                            next.push(ch);
+                            emit(ch, tokLevels[j]);
                         }
                     }
                     toks = next;
+                    tokLevels = nextLevels;
                 }
 
                 let heading = baseTilt;
@@ -341,6 +357,8 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 let y = 0;
                 const xs = [0];
                 const ys = [0];
+                // Recursion level of the segment that reached each vertex.
+                const vertLevels = [1];
                 const modVertices = [];
                 for (let j = 0; j < toks.length; j++) {
                     const ch = toks[j];
@@ -349,6 +367,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                         y += step * Math.sin(heading);
                         xs.push(x);
                         ys.push(y);
+                        vertLevels.push(Math.max(1, tokLevels[j]));
                     } else if (ch === '+') {
                         heading += turn;
                     } else if (ch === '-') {
@@ -403,9 +422,15 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 const kMin = 24;
                 const kSpan = 84;
                 // Orchestra sounding instruments 1–18 (see Master gk_Score_instrument).
+                // gk_Score_instrument is the sound used at recursion level 1; each
+                // deeper level steps to the next instrument (wrapping after 18), so
+                // every level of recursion has a different sound.
                 const instrRaw = Number(host.control_parameters_addon.gk_Score_instrument);
                 const scoreInstr = Math.max(1, Math.min(18,
                     Number.isFinite(instrRaw) ? Math.round(instrRaw) : 6));
+                function instrumentForLevel(level) {
+                    return ((scoreInstr - 1 + (level - 1)) % 18) + 1;
+                }
                 const nVerts = xs.length;
 
                 // Sevenths for sounding harmony; triad (same root/degree) for modulation choice.
@@ -456,14 +481,21 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 turtle.chord = initialChord.clone();
 
                 let tGen = performance.now();
+                const levelNoteCounts = {};
                 for (let i = 0; i < nVerts; i++) {
                     const time = ((xs[i] - minX) / spanX) * tSpan;
                     const key = kMin + ((ys[i] - minY) / spanY) * kSpan;
+                    const vertexLevel = vertLevels[i];
+                    const vertexInstr = instrumentForLevel(vertexLevel);
+                    levelNoteCounts[vertexLevel] = (levelNoteCounts[vertexLevel] || 0) + 1;
                     turtle.note.setTime(time);
                     turtle.note.setKey(key);
                     turtle.note.setDuration(baseNoteDur);
-                    turtle.note.setInstrument(scoreInstr);
+                    turtle.note.setInstrument(vertexInstr);
                     lsys.score.append_event(turtle.note.clone());
+                }
+                for (const lvl in levelNoteCounts) {
+                    host.log(`recursion level ${lvl}: instrument ${instrumentForLevel(Number(lvl))}, ${levelNoteCounts[lvl]} notes\n`);
                 }
                 // Harmony must be time-ordered. The arrowhead path folds in x, so
                 // writing chords during path traversal scrambled the timeline.
@@ -529,7 +561,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                         e.setKey(Math.round(e.getKey()));
                     }
                 }
-                // Keep chosen instrument number; do not rescale channel/instr.
+                // Keep chosen instrument numbers; do not rescale channel/instr.
                 plsRescaleDimension(lsys.score, 5, true, true, 60, 14);
                 // 1) Multiply generated durations by gk_Duration_factor.
                 {
@@ -582,7 +614,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one third higher, alternating between major and minor.
+At level 3 of recursion, modulate to the next key one third higher, alternating between major and minor. Use different sounds at esch level of recursion by varying the instrument.
 </CsMeta>
 <CsLicense>
         <div>
