@@ -1720,8 +1720,23 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return true;
       }
 
-      function applySettings() {
-        writeSettings(settingsFromForm());
+      async function applySettings() {
+        const previous = settings.root;
+        if (!(await writeSettings(settingsFromForm()))) return;
+        if (!pieceLibrary && !directoryRoot) return;
+        if (directoryRoot && settings.root === previous) return;
+        try {
+          if (await chooseDirectoryRoot()) {
+            pieceLibrary = false;
+            await refreshPieceList();
+            await installMissingEmbedded();
+            if (!selectedPiece && pieces[0]) showPiece(pieces[0], false);
+            log(directoryRoot.name);
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          log("Choose the cloud-7 folder inside Documents");
+        }
       }
 
       function openPreamble() {
@@ -2071,6 +2086,110 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       let pieceLibrary = location.protocol === "file:";
+      let directoryRoot = null;
+
+      function openRootDb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("cloud-7-root", 1);
+          request.onupgradeneeded = () => {
+            request.result.createObjectStore("handles");
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      function rootDbRequest(db, mode, run) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("handles", mode);
+          const request = run(tx.objectStore("handles"));
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function readDirectoryHandle() {
+        const db = await openRootDb();
+        try {
+          return await rootDbRequest(db, "readonly", (store) => store.get("root"));
+        } finally {
+          db.close();
+        }
+      }
+
+      async function saveDirectoryHandle(handle) {
+        const db = await openRootDb();
+        try {
+          await rootDbRequest(db, "readwrite", (store) => store.put(handle, "root"));
+        } finally {
+          db.close();
+        }
+      }
+
+      async function directoryGranted(handle) {
+        if (!handle || !handle.queryPermission) return !!handle;
+        return (await handle.queryPermission({ mode: "readwrite" })) === "granted";
+      }
+
+      async function restoreDirectoryRoot() {
+        try {
+          const handle = await readDirectoryHandle();
+          if (!(await directoryGranted(handle))) return false;
+          directoryRoot = handle;
+          return true;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      async function chooseDirectoryRoot() {
+        if (!window.showDirectoryPicker) {
+          log("This browser cannot open a folder");
+          return false;
+        }
+        const handle = await window.showDirectoryPicker({
+          id: "cloud-7-root",
+          mode: "readwrite",
+          startIn: "documents"
+        });
+        if (handle.requestPermission) {
+          const permission = await handle.requestPermission({ mode: "readwrite" });
+          if (permission !== "granted") throw new Error("denied");
+        }
+        directoryRoot = handle;
+        await saveDirectoryHandle(handle);
+        return true;
+      }
+
+      async function directoryFiles() {
+        const files = [];
+        for await (const entry of directoryRoot.values()) {
+          if (entry.kind !== "directory") continue;
+          for await (const child of entry.values()) {
+            if (child.kind !== "file" || !/\.csd$/i.test(child.name)) continue;
+            const file = await child.getFile();
+            files.push({ dir: entry.name, name: child.name, text: await file.text() });
+          }
+        }
+        return files;
+      }
+
+      async function directorySave(title, filename, text) {
+        const directory = await directoryRoot.getDirectoryHandle(title, { create: true });
+        const file = await directory.getFileHandle(filename, { create: true });
+        const writable = await file.createWritable();
+        await writable.write(text);
+        await writable.close();
+        return { stored: true };
+      }
+
+      async function directoryWriteBytes(title, filename, bytes) {
+        const directory = await directoryRoot.getDirectoryHandle(title, { create: true });
+        const file = await directory.getFileHandle(filename, { create: true });
+        const writable = await file.createWritable();
+        await writable.write(bytes);
+        await writable.close();
+      }
 
       function openPieceDb() {
         return new Promise((resolve, reject) => {
@@ -2134,6 +2253,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function pieceFiles() {
+        if (directoryRoot) return directoryFiles();
         if (pieceLibrary) return libraryFiles();
         const response = await fetch("/api/pieces", {
           method: "POST",
@@ -2146,6 +2266,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function saveIntoRoot(title, filename, text) {
+        if (directoryRoot) return directorySave(title, filename, text);
         if (pieceLibrary) {
           await librarySave(title, filename, text);
           return { stored: true };
@@ -2165,6 +2286,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function deletePieceDirectory(title) {
+        if (directoryRoot) {
+          await directoryRoot.removeEntry(title, { recursive: true });
+          return;
+        }
         if (pieceLibrary) {
           await libraryDeleteTitle(title);
           return;
@@ -2223,6 +2348,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function deleteFromRoot(title, filename) {
+        if (directoryRoot) {
+          const directory = await directoryRoot.getDirectoryHandle(title);
+          await directory.removeEntry(filename);
+          return;
+        }
         if (pieceLibrary) {
           await libraryDelete(title, filename);
           return;
@@ -2361,7 +2491,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const title = pieceTitle(parsed.title) || "Untitled";
         let handle = sourceHandle && sourceHandle.createWritable ? sourceHandle : null;
         const filename = currentFilename(title);
-        if (!(handle && pieceLibrary)) {
+        if (directoryRoot || !(handle && pieceLibrary)) {
           try {
             await mergePiecesFromDisk();
             const existing = pieces.find((piece) => piece.title === title);
@@ -2448,6 +2578,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         selectedPiece.text = text;
         try {
           if (selectedPiece.handle && selectedPiece.handle.createWritable) await writeHandle(selectedPiece.handle, text);
+          else if (directoryRoot) selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
           else if (onAndroid() && !pieceLibrary) {
             const file = new File([text], selectedPiece.filename, { type: "text/plain" });
             if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
@@ -3252,6 +3383,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       async function savePieceSoundfile(csound, title, filename) {
         const bytes = await readRecordedFile(csound, filename);
+        if (directoryRoot) {
+          await directoryWriteBytes(title, filename, bytes);
+          return;
+        }
         const response = await fetch("/api/pieces/soundfile", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -3306,6 +3441,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
         const filename = selectedPiece.title + ".mid";
         const bytes = encodeMidi(roll.notes);
+        if (directoryRoot) {
+          await directoryWriteBytes(selectedPiece.title, filename, bytes);
+          log(filename);
+          return;
+        }
         const response = await fetch("/api/pieces/midi", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -5166,9 +5306,13 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       loadSettings().then(async () => {
         await loadPreamble();
         let onDisk = await mergePiecesFromDisk();
+        if (!onDisk && await restoreDirectoryRoot()) {
+          onDisk = await mergePiecesFromDisk();
+        }
         if (!onDisk) {
           pieceLibrary = true;
           onDisk = await mergePiecesFromDisk();
+          if (window.showDirectoryPicker) log("Choose Documents/cloud-7 in Settings");
         }
         addEmbeddedPieces();
         if (onDisk) await installMissingEmbedded();
