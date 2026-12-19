@@ -766,9 +766,17 @@
       font-size: 13px;
     }
 
-    .settings input {
+    .settings input,
+    .settings select {
       box-sizing: border-box;
       width: 100%;
+    }
+
+    .settings select {
+      background: var(--field);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 200, 0.28);
+      padding: 0.35rem 0.5rem;
     }
 
     .about {
@@ -1181,13 +1189,19 @@
   <aside id="pieces_overlay" class="cloud7-overlay" aria-label="Pieces" aria-hidden="true" inert>
     <div class="sidebar-body">
       <ul id="piece_list" class="piece-list"></ul>
-      <p id="piece_empty" class="piece-empty">No pieces in the repository.</p>
+      <p id="piece_empty" class="piece-empty">No pieces in this store.</p>
     </div>
   </aside>
 
   <aside id="settings_overlay" class="cloud7-overlay settings" aria-labelledby="settings_label" aria-hidden="true" inert>
     <div class="sidebar-body">
       <h2 id="settings_label">Settings</h2>
+      <label>Pieces store
+        <select id="setting_pieces_store">
+          <option value="local">Local</option>
+          <option value="github">GitHub</option>
+        </select>
+      </label>
       <label>Open MIDI with <input id="setting_midi" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>Open soundfile with <input id="setting_soundfile" type="text" autocomplete="off" placeholder="Helper"></label>
       <label>API key <input id="setting_api_key" type="password" autocomplete="off" spellcheck="false"></label>
@@ -1613,7 +1627,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       const SETTINGS_STORE = "cloud-7-settings";
       const DEFAULT_ROOT = "~/Documents/cloud-7";
       const LEGACY_ROOT = "~/cloud-7";
-      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "", githubRepo: "", githubToken: "", preamble: "" };
+      let settings = { root: DEFAULT_ROOT, midi: "", soundfile: "", apiKey: "", githubRepo: "", githubToken: "", piecesStore: "github", preamble: "" };
 
       function preambleOf(value) {
         return value == null ? "" : String(value).trim();
@@ -1637,6 +1651,16 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
+      function defaultPiecesStore() {
+        return /(^|\.)github\.io$/.test(location.hostname) ? "github" : "local";
+      }
+
+      function piecesStoreOf(data) {
+        if (data && (data.piecesStore === "local" || data.piecesStore === "github")) return data.piecesStore;
+        if (data && githubRepoOf(data.githubRepo) && String(data.githubToken || "").trim()) return "github";
+        return defaultPiecesStore();
+      }
+
       function showStoredSettings(data) {
         settings = {
           root: rootOf(data.root),
@@ -1645,8 +1669,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           apiKey: data.apiKey == null ? "" : String(data.apiKey),
           githubRepo: data.githubRepo == null ? "" : String(data.githubRepo),
           githubToken: data.githubToken == null ? "" : String(data.githubToken),
+          piecesStore: piecesStoreOf(data),
           preamble: preambleOf(data.preamble)
         };
+        $("setting_pieces_store").value = settings.piecesStore;
         $("setting_midi").value = settings.midi;
         $("setting_soundfile").value = settings.soundfile;
         $("setting_api_key").value = settings.apiKey;
@@ -1663,8 +1689,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           apiKey: "",
           githubRepo: "",
           githubToken: "",
+          piecesStore: defaultPiecesStore(),
           preamble: preambleOf(file.preamble)
         };
+        $("setting_pieces_store").value = settings.piecesStore;
         $("setting_midi").value = settings.midi;
         $("setting_soundfile").value = settings.soundfile;
         $("setting_api_key").value = "";
@@ -1697,7 +1725,33 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       function usesGitHub() {
+        return settings.piecesStore === "github";
+      }
+
+      function usesLocal() {
+        return settings.piecesStore === "local";
+      }
+
+      function githubReady() {
         return !!(githubRepoOf(settings.githubRepo) && String(settings.githubToken || "").trim());
+      }
+
+      function storeLabel() {
+        if (usesLocal()) return "Local";
+        const repo = githubRepoOf(settings.githubRepo);
+        return repo ? "GitHub " + repo : "GitHub";
+      }
+
+      function storeMissing() {
+        if (usesLocal()) return new Error("Local pieces need the local server");
+        return githubMissing();
+      }
+
+      function storeReady() {
+        if (usesLocal()) return true;
+        if (githubReady()) return true;
+        log("Set the GitHub repository and token in Settings");
+        return false;
       }
 
       const githubSha = new Map();
@@ -1711,6 +1765,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           apiKey: $("setting_api_key").value,
           githubRepo: githubRepoOf(typedRepo) || typedRepo,
           githubToken: $("setting_github_token").value.trim(),
+          piecesStore: $("setting_pieces_store").value === "local" ? "local" : "github",
           preamble: preambleOf(settings.preamble)
         };
       }
@@ -1755,6 +1810,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         $("setting_github_repo").value = next.githubRepo;
         if (!(await writeSettings(next))) return;
         githubSha.clear();
+        log(storeLabel());
         try {
           await refreshPieceList();
           if (!selectedPiece && pieces[0]) showPiece(pieces[0], false);
@@ -2434,18 +2490,70 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
+      async function localPieceFiles() {
+        const response = await fetch("/api/pieces", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({})
+        });
+        if (!response.ok) throw new Error("Local pieces need the local server");
+        const data = await response.json();
+        return data.files || [];
+      }
+
+      async function localSave(title, filename, text) {
+        const response = await fetch("/api/pieces/file", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title,
+            filename: filename,
+            text: text
+          })
+        });
+        if (!response.ok) throw new Error("Local pieces need the local server");
+        return { stored: true };
+      }
+
+      async function localDeleteTitle(title) {
+        const response = await fetch("/api/pieces", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: title })
+        });
+        if (!response.ok) throw new Error("Local pieces need the local server");
+      }
+
+      async function localDeleteFile(title, filename) {
+        const response = await fetch("/api/pieces/file", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title,
+            filename: filename
+          })
+        });
+        if (!response.ok) throw new Error("Local pieces need the local server");
+      }
+
       async function pieceFiles() {
-        if (!usesGitHub()) throw githubMissing();
+        if (usesLocal()) return localPieceFiles();
+        if (!githubReady()) throw githubMissing();
         return githubFiles();
       }
 
       async function saveIntoRoot(title, filename, text) {
-        if (!usesGitHub()) throw githubMissing();
+        if (usesLocal()) return localSave(title, filename, text);
+        if (!githubReady()) throw githubMissing();
         return githubSave(title, filename, text);
       }
 
       async function deletePieceDirectory(title) {
-        if (!usesGitHub()) throw githubMissing();
+        if (usesLocal()) {
+          await localDeleteTitle(title);
+          return;
+        }
+        if (!githubReady()) throw githubMissing();
         await githubDeleteTitle(title);
       }
 
@@ -2483,7 +2591,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function deleteFromRoot(title, filename) {
-        if (!usesGitHub()) throw githubMissing();
+        if (usesLocal()) {
+          await localDeleteFile(title, filename);
+          return;
+        }
+        if (!githubReady()) throw githubMissing();
         await githubDeleteFile(title, filename);
       }
 
@@ -2598,7 +2710,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           }
           return true;
         } catch (error) {
-          if (usesGitHub() && error && error.message) log(error.message);
+          if (error && error.message) log(error.message);
           return false;
         }
       }
@@ -2694,10 +2806,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const text = editor.value;
         selectedPiece.text = text;
         try {
-          if (!usesGitHub()) {
-            log("Set the GitHub repository and token in Settings");
-            return;
-          }
+          if (!storeReady()) return;
           selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, text);
           savedText = text;
           log("Saved " + selectedPiece.filename);
@@ -2828,10 +2937,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const archivedBody = nextText == null ? savedText : editor.value;
         const filename = currentFilename(title);
         try {
-          if (!usesGitHub()) {
-            log("Set the GitHub repository and token in Settings");
-            return false;
-          }
+          if (!storeReady()) return false;
           const archivedName = await archiveCurrentFile(title, archivedBody);
           const written = await writeCurrentFile(title, replacement);
           selectedPiece.version = null;
@@ -2927,10 +3033,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           $("new_piece_title").focus();
           return;
         }
-        if (!usesGitHub()) {
-          log("Set the GitHub repository and token in Settings");
-          return;
-        }
+        if (!storeReady()) return;
         try {
           await ensureTemplate();
         } catch (error) {
@@ -5431,14 +5534,13 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       loadSettings().then(async () => {
         await loadPreamble();
-        if (usesGitHub()) {
+        log(storeLabel());
+        if (storeReady()) {
           try {
             await refreshPieceList();
           } catch (error) {
             log(error && error.message ? error.message : "Could not read the pieces");
           }
-        } else {
-          log("Set the GitHub repository and token in Settings");
         }
         if (!selectedPiece && pieces[0]) {
           showPiece(pieces[0], false);

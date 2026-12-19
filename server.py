@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve cloud-7 and write piece files into the root from settings."""
+"""Serve cloud-7 and write piece files into the page directory."""
 
 import base64
 import json
@@ -11,21 +11,17 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 PAGE_DIR = Path(__file__).resolve().parent
-DEFAULT_ROOT = "~/Documents/cloud-7"
 HOST = "127.0.0.1"
 PORT = 8765
+SKIP_DIRS = {"deps", "pieces"}
 
 
-def resolve_root(raw):
-    text = (raw or "").strip() or DEFAULT_ROOT
-    path = Path(text).expanduser()
-    if not path.is_absolute():
-        path = PAGE_DIR / path
-    return path.resolve()
+def resolve_root(raw=None):
+    return PAGE_DIR
 
 
 def piece_file(body, suffix):
-    root = resolve_root(body.get("root"))
+    root = resolve_root()
     title = body.get("title") or ""
     return safe_child(root, title, title + suffix)
 
@@ -123,10 +119,12 @@ class Handler(SimpleHTTPRequestHandler):
             return
         try:
             body = json.loads(self._body() or b"{}")
-            root = resolve_root(body.get("root"))
+            root = resolve_root()
             files = []
             if root.is_dir():
                 for directory in sorted(p for p in root.iterdir() if p.is_dir()):
+                    if directory.name.startswith(".") or directory.name in SKIP_DIRS:
+                        continue
                     for file in sorted(p for p in directory.iterdir() if p.is_file()):
                         if file.suffix.lower() != ".csd":
                             continue
@@ -151,18 +149,22 @@ class Handler(SimpleHTTPRequestHandler):
                 data.pop("apiKey", None)
                 data.pop("githubToken", None)
                 data.pop("githubRepo", None)
+                data.pop("piecesStore", None)
                 text = json.dumps(data, indent=2) + "\n"
                 (PAGE_DIR / "cloud-7.json").write_text(text, encoding="utf-8")
             elif path == "/api/preamble":
                 (PAGE_DIR / "cloud-7-preamble.md").write_text(raw.decode("utf-8"), encoding="utf-8")
             elif path == "/api/pieces/file":
                 body = json.loads(raw or b"{}")
-                root = resolve_root(body.get("root"))
+                root = resolve_root()
                 filename = body.get("filename") or ""
+                title = body.get("title") or ""
+                if title in SKIP_DIRS or title.startswith("."):
+                    raise ValueError("name")
                 if not filename.lower().endswith(".csd"):
                     raise ValueError("name")
-                directory = safe_child(root, body.get("title") or "")
-                target = safe_child(root, body.get("title") or "", filename)
+                directory = safe_child(root, title)
+                target = safe_child(root, title, filename)
                 directory.mkdir(parents=True, exist_ok=True)
                 target.write_text(body.get("text") or "", encoding="utf-8")
             elif path == "/api/pieces/midi":
@@ -199,11 +201,14 @@ class Handler(SimpleHTTPRequestHandler):
             return
         try:
             body = json.loads(self._body() or b"{}")
-            root = resolve_root(body.get("root"))
+            root = resolve_root()
             filename = body.get("filename") or ""
+            title = body.get("title") or ""
+            if title in SKIP_DIRS or title.startswith("."):
+                raise ValueError("name")
             if not filename.lower().endswith(".csd"):
                 raise ValueError("name")
-            target = safe_child(root, body.get("title") or "", filename)
+            target = safe_child(root, title, filename)
             if target.is_file():
                 target.unlink()
             self._json({"ok": True})
@@ -214,10 +219,12 @@ class Handler(SimpleHTTPRequestHandler):
     def _delete_piece_directory(self):
         try:
             body = json.loads(self._body() or b"{}")
-            root = resolve_root(body.get("root"))
+            root = resolve_root()
             title = body.get("title") or ""
             if not title or title in (".", "..") or "/" in title or "\\" in title:
                 raise ValueError("bad path")
+            if title in SKIP_DIRS or title.startswith("."):
+                raise ValueError("directory")
             child = root / title
             if child.is_symlink():
                 raise ValueError("directory")
