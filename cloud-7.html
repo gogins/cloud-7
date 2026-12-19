@@ -1651,6 +1651,67 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
+      function settingsRecord(data) {
+        if (!data || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).length) return null;
+        return data;
+      }
+
+      function openSettingsDb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("cloud-7-settings", 1);
+          request.onupgradeneeded = () => {
+            request.result.createObjectStore("settings");
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      function settingsDbRequest(db, mode, run) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("settings", mode);
+          const request = run(tx.objectStore("settings"));
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function readDbSettings() {
+        const db = await openSettingsDb();
+        try {
+          return settingsRecord(await settingsDbRequest(db, "readonly", (store) => store.get("current")));
+        } finally {
+          db.close();
+        }
+      }
+
+      async function writeDbSettings(data) {
+        const db = await openSettingsDb();
+        try {
+          await settingsDbRequest(db, "readwrite", (store) => store.put(data, "current"));
+        } finally {
+          db.close();
+        }
+      }
+
+      async function requestPersistentStorage() {
+        try {
+          if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+        } catch (error) { /* The browser kept the ordinary storage lifetime. */ }
+      }
+
+      function mergeStoredSettings(primary, secondary) {
+        const first = settingsRecord(primary);
+        const second = settingsRecord(secondary);
+        if (!first) return second;
+        if (!second) return first;
+        const merged = Object.assign({}, second, first);
+        if (!String(merged.apiKey || "").trim() && second.apiKey) merged.apiKey = second.apiKey;
+        if (!String(merged.githubToken || "").trim() && second.githubToken) merged.githubToken = second.githubToken;
+        if (!String(merged.githubRepo || "").trim() && second.githubRepo) merged.githubRepo = second.githubRepo;
+        return merged;
+      }
+
       function defaultPiecesStore() {
         return /(^|\.)github\.io$/.test(location.hostname) ? "github" : "local";
       }
@@ -1700,10 +1761,28 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         $("setting_github_token").value = "";
       }
 
+      function restoreEmptySecrets() {
+        const stored = mergeStoredSettings(settings, readStoredSettings()) || settings;
+        if (!$("setting_api_key").value && stored.apiKey) $("setting_api_key").value = String(stored.apiKey);
+        if (!$("setting_github_token").value && stored.githubToken) $("setting_github_token").value = String(stored.githubToken);
+        if (!$("setting_github_repo").value && stored.githubRepo) $("setting_github_repo").value = String(stored.githubRepo);
+      }
+
       async function loadSettings() {
-        const stored = readStoredSettings();
+        await requestPersistentStorage();
+        let stored = null;
+        try {
+          stored = await readDbSettings();
+        } catch (error) {
+          stored = null;
+        }
+        const local = readStoredSettings();
+        stored = mergeStoredSettings(stored, local);
         if (stored) {
           showStoredSettings(stored);
+          try { await writeDbSettings(stored); } catch (error) { /* The local copy remains available. */ }
+          try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(stored)); } catch (error) { /* IndexedDB kept the durable copy. */ }
+          restoreEmptySecrets();
           log("Settings");
           return;
         }
@@ -1781,11 +1860,14 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       async function writeSettings(next) {
         try {
-          localStorage.setItem(SETTINGS_STORE, JSON.stringify(next));
+          await writeDbSettings(next);
         } catch (error) {
           log("Settings could not be saved");
           return false;
         }
+        try {
+          localStorage.setItem(SETTINGS_STORE, JSON.stringify(next));
+        } catch (error) { /* IndexedDB kept the durable copy. */ }
         settings = next;
         try {
           const response = await fetch("/api/settings", {
@@ -1839,12 +1921,21 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           log("Preamble could not be saved");
           return;
         }
-        const next = settingsFromForm();
-        next.preamble = text;
+        const next = {
+          root: settings.root,
+          midi: settings.midi,
+          soundfile: settings.soundfile,
+          apiKey: settings.apiKey,
+          githubRepo: settings.githubRepo,
+          githubToken: settings.githubToken,
+          piecesStore: settings.piecesStore,
+          preamble: text
+        };
         if (await writeSettings(next)) closePreamble();
       }
 
       buttons.settings.addEventListener("click", () => {
+        restoreEmptySecrets();
         showContent("settings", "input");
       });
       $("settings_apply").addEventListener("click", applySettings);
@@ -2093,12 +2184,15 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return node ? preambleOf(node.textContent) : "";
       }
 
-      function rememberPreamble(text) {
+      async function rememberPreamble(text) {
         settings.preamble = preambleOf(text);
-        const stored = readStoredSettings();
+        let stored = null;
+        try { stored = await readDbSettings(); } catch (error) { stored = null; }
+        stored = mergeStoredSettings(stored, readStoredSettings());
         if (!stored) return;
         stored.preamble = settings.preamble;
-        try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(stored)); } catch (error) { /* The browser kept the previous copy. */ }
+        try { await writeDbSettings(stored); } catch (error) { /* The browser kept the previous copy. */ }
+        try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(stored)); } catch (error) { /* IndexedDB kept the durable copy. */ }
       }
 
       async function writePreambleFile(text) {
@@ -2116,11 +2210,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         try {
           const response = await fetch(new URL("cloud-7-preamble.md", document.baseURI), { cache: "no-store" });
           if (response.ok) {
-            rememberPreamble(await response.text());
+            await rememberPreamble(await response.text());
             return;
           }
         } catch (error) { /* The preamble file is not on this origin. */ }
-        rememberPreamble(embedded);
+        await rememberPreamble(embedded);
         try { await writePreambleFile(embedded); } catch (error) { /* The file is restored when the server can write. */ }
       }
 
@@ -5533,6 +5627,9 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       loadSettings().then(async () => {
+        restoreEmptySecrets();
+        setTimeout(restoreEmptySecrets, 50);
+        setTimeout(restoreEmptySecrets, 300);
         await loadPreamble();
         log(storeLabel());
         if (storeReady()) {

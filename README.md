@@ -39,7 +39,7 @@ The page is at http://127.0.0.1:8765/. In **Settings**, **Pieces store** can be 
 
 You can use cloud-7 without using artificial intelligence at all. 
 
-However, using AI adds enormous power. To use artificial intelligence, you need an Anthropic API account. Paste your API key into the API key field in **Settings**. The page saves it in your browser's local storage and does not write it into `cloud-7.json`.
+However, using AI adds enormous power. To use artificial intelligence, you need an Anthropic API account. Paste your API key into the API key field in **Settings**. The page saves it in IndexedDB on that device and does not write it into `cloud-7.json`.
 
 ### File Synchronization
 
@@ -60,7 +60,7 @@ Do this once:
 7. Set **Pieces store** to **GitHub**.
 8. Enter the repository as `owner/name`.
 9. Paste the token into **GitHub token**.
-10. Click **Apply**. The token stays in the browser and is not written into `cloud-7.json`.
+10. Click **Apply**. The token stays in IndexedDB on that device and is not written into `cloud-7.json`.
 
 Do this on each device, including the phone:
 
@@ -85,7 +85,7 @@ To share the pieces with another person, add that person as a collaborator on th
 
 Open `cloud-7.html`. A local server sends `/` and `/index.html` there. GitHub Pages opens the same page from the site root.
 
-**Apply** writes your settings into local storage, and writes `cloud-7.json` with those settings except the API key and the GitHub token. If your browser has no saved settings, the page reads `cloud-7.json` and leaves the API key and the GitHub token empty.
+**Apply** writes your settings into IndexedDB on that device, and writes `cloud-7.json` with those settings except the API key and the GitHub token. The API key and the GitHub token stay in that IndexedDB copy. Paste them once on each device. The local page and `https://gogins.github.io/cloud-7/` keep separate copies. If the IndexedDB copy is missing, the page reads `cloud-7.json` and leaves the API key and the GitHub token empty.
 
 Each piece is a directory in the chosen store. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** removes the selected piece's directory and everything in it, clears the editors, and refreshes the piece list.
 
@@ -93,7 +93,7 @@ The piece list shows the current files in the chosen store. The prompt preamble 
 
 Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. **Record** writes `<title>.wav`. **Play** also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
 
-**Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in local storage. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
+**Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in IndexedDB. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
 
 **Help** and **About** show this document.
 
@@ -129,7 +129,7 @@ Opening one of Prompt, Edit, Score, Strudel, Log, About, Help, Pieces, or Settin
 
 The shader canvas sits behind the other overlays and does not take focus. The **Shader** checkbox in Controls shows or hides it.
 
-**Pieces** is the list of current files, with no title of its own. **Settings** holds **Pieces store**, the MIDI helper, the soundfile helper, the API key, the GitHub repository, the GitHub token, **Prompt preamble**, and **Apply**. The API key and the GitHub token stay in the browser. Prompt preamble edits `cloud-7-preamble.md`.
+**Pieces** is the list of current files, with no title of its own. **Settings** holds **Pieces store**, the MIDI helper, the soundfile helper, the API key, the GitHub repository, the GitHub token, **Prompt preamble**, and **Apply**. The API key and the GitHub token stay in IndexedDB on that device. Prompt preamble edits `cloud-7-preamble.md`.
 
 **Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
 
