@@ -7,7 +7,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 }
 </CsMeta>
 <CsMeta score>
-; The piano roll follows the notes in CsScore.
+; woo hoo The piano roll follows the notes in CsScore.
 </CsMeta>
 <CsMeta strudel>
 note("c4 eb4 g4 c5").slow(2)
