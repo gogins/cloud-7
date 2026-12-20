@@ -211,7 +211,7 @@ gk_FMWaterBell_vibrato_rate 0 10 6
 folder Guitar
 gk_Guitar_level -50 50 -7.9
 folder Kung2
-gk_Kung2_level -50 50 -0.19
+gk_Kung2_level -50 50 -16.453382
 folder Kung4
 gk_Kung4_level -50 50 2.28
 folder Phaser
