@@ -178,7 +178,7 @@ gk_Reverbsc_pitch_mod 0 2 0.07
 folder Blower
 gk_Blower_level -50 50 1.41
 gk_Blower_attack 0 2 1.5
-gk_Blower_release 0 4 2
+gk_Blower_release 0 4 0.1
 gk_Blower_grainDensity 0 400 245.730141
 gk_Blower_grainDuration 0 0.5 0.037509
 gk_Blower_grainAmplitudeRange 0 400 119.453294
@@ -899,7 +899,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         i_declick_attack = i_attack
         i_declick_release = i_declick_minimum * 2
         ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 1
+        xtratim 0.05
         a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
         ; The envelope of the instrument is the product of the physical envelope times 
         ; the declicking envelope. 
@@ -980,7 +980,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         i_declick_attack = i_attack
         i_declick_release = i_declick_minimum * 2
         ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 1
+        xtratim 0.05
         a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
         ; The envelope of the instrument is the product of the physical envelope times 
         ; the declicking envelope. 
@@ -1070,7 +1070,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         i_declick_attack = .004
         i_declick_release = i_declick_minimum * 2
         ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 1
+        xtratim 0.05
         a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
         ; The envelope of the instrument is the product of the physical envelope times 
         ; the declicking envelope. 
@@ -1141,7 +1141,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         i_sustain = p3
         i_release = 0.01
         ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 1
+        xtratim 0.05
         i_declick_attack init .0008
         i_declick_release init .01
         a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
@@ -1337,7 +1337,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         aoutL = aoutL1+aoutL2
         aoutR = aoutR1+aoutR2
         
-        aenv madsr 0.07,0,1,0.7
+        aenv madsr 0.07,0,1,0.1
         a_out_left = aoutL * aenv * k_gain * i_amplitude
         a_out_right = aoutR * aenv * k_gain * i_amplitude
         ;;; outs aoutL*aenv, aoutR*aenv
@@ -1385,7 +1385,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           i_attack = i(gk_Phaser_attack)
           i_release = i(gk_Phaser_release)
           i_sustain = 1000
-          xtratim i_attack + i_release
+          xtratim i_release + 0.02
           a_envelope transegr 0.0, i_attack / 2.0, 1.5, i_amplitude / 2.0, i_attack / 2.0, -1.5, i_amplitude, i_sustain, 0.0, i_amplitude, i_release / 2.0, 1.5, i_amplitude / 2.0, i_release / 2.0, -1.5, 0
           a1,a2 crosspm gk_Phaser_ratio1, gk_Phaser_ratio2, gk_Phaser_index1, gk_Phaser_index2, i_frequency, gi_Phaser_sine, gi_Phaser_sine
           a_signal = (a1 + a2) * k_gain * a_envelope
@@ -1461,7 +1461,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           k10 = gk_Droner_partial10
           iwaveform = gi_Droner_waveform
           iattack = .5
-          idecay = .5
+          idecay = .1
           isustain = p3
           aenvelope transegr 0.0, iattack / 2.0, 1.5, 1 / 2.0, iattack / 2.0, -1.5, 1, isustain, 0.0, 1, idecay / 2.0, 1.5, 1 / 2.0, idecay / 2.0, -1.5, 0
           ihertz = cpsmidinn(i_midi_key)
@@ -1487,7 +1487,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           i_declick_attack = .005
           i_declick_release = .01
           ; The end of the note must be extended _past_ the end of the release segment.
-          xtratim 1
+          xtratim 0.12
           a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
           ; The envelope of the instrument is the product of the physical envelope times 
           ; the declicking envelope. 
@@ -1511,7 +1511,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           gk_Sweeper_level chnexport "gk_Sweeper_level", 3 ;  0
           gk_Sweeper_midi_dynamic_range init 20
           gk_Sweeper_attack init .125
-          gk_Sweeper_release init .25
+          gk_Sweeper_release init .1
           gk_Sweeper_britel init .01
           gk_Sweeper_briteh init 5
           gk_Sweeper_britels init .5
@@ -1583,7 +1583,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           i_declick_attack = i_attack
           i_declick_release = i_declick_minimum * 2
           ; The end of the note must be extended _past_ the end of the release segment.
-          xtratim 1
+          xtratim irelease + 0.02
           a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
           ; The envelope of the instrument is the product of the physical envelope times 
           ; the declicking envelope. 
@@ -1604,7 +1604,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           gk_Buzzer_level chnexport "gk_Buzzer_level", 3
           gk_Buzzer_midi_dynamic_range chnexport "gk_Buzzer_midi_dynamic_range", 3
           gk_Buzzer_attack init .125
-          gk_Buzzer_release init .25
+          gk_Buzzer_release init .1
           gk_Buzzer_harmonics init 8
           gk_Buzzer_level init 5.1
           gk_Buzzer_midi_dynamic_range init 20
@@ -1629,7 +1629,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           i_attack = i(gk_Buzzer_attack)
           i_release = i(gk_Buzzer_release)
           i_sustain = p3
-          xtratim 1
+          xtratim i_release + 0.02
           a_envelope transegr 0.0, i_attack / 2.0, 1.5, i_amplitude / 2.0, i_attack / 2.0, -1.5, i_amplitude, i_sustain, 0.0, i_amplitude, i_release / 2.0, 1.5, i_amplitude / 2.0, i_release / 2.0, -1.5, 0
           a_signal buzz a_envelope, i_frequency, gk_Buzzer_harmonics, gi_Buzzer_sine
           a_signal = a_signal * k_gain
@@ -1690,7 +1690,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         a_signal vco2 4, ihertz, 12
         kgain = ampdb(gk_Shiner_level) * .5
         ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 1
+        xtratim 0.05
         a_declicking_envelope cossegr 0, .005, 1,  i_duration, 1,  .01, 0
         ; The envelope of the instrument is the product of the physical envelope times 
         ; the declicking envelope. 
@@ -1717,7 +1717,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         gk_Blower_grainAmplitudeRange init 100
         gk_Blower_grainFrequencyRange init 3
         gk_Blower_attack init 1.5 
-        gk_Blower_release init 2
+        gk_Blower_release init 0.1
         gk_Blower_level init 1.41
         gk_Blower_midi_dynamic_range init 20
         gk_Blower_space_left_to_right chnexport "gk_Blower_space_left_to_right", 3
@@ -1773,12 +1773,12 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         iattack = i(gk_Blower_attack)
         i_sustain = p3
         idecay = i(gk_Blower_release)
-        xtratim iattack + idecay
+        xtratim idecay + 0.02
         kenvelope transegr 0.0, iattack / 2.0, 1.5, .5, iattack / 2.0, -1.5, 1, i_sustain, 0.0, 1, idecay / 2.0, 1.5, .5, idecay / 2.0, -1.5, 0
         ; Amp Fqc Dense AmpOff PitchOff GrDur GrTable WinTable MaxGrDur
         // Maybe frequency range should really be pitch range?
-        aoutl grain ip4, ifqc, gk_Blower_grainDensity, gk_Blower_grainAmplitudeRange, gk_Blower_grainFrequencyRange, gk_Blower_grainDuration, igrtab, iwintab, 5
-        aoutr grain ip4, ifqc, gk_Blower_grainDensity, gk_Blower_grainAmplitudeRange, gk_Blower_grainFrequencyRange, gk_Blower_grainDuration, igrtab, iwintab, 5
+        aoutl grain ip4, ifqc, gk_Blower_grainDensity, gk_Blower_grainAmplitudeRange, gk_Blower_grainFrequencyRange, gk_Blower_grainDuration, igrtab, iwintab, 0.5
+        aoutr grain ip4, ifqc, gk_Blower_grainDensity, gk_Blower_grainAmplitudeRange, gk_Blower_grainFrequencyRange, gk_Blower_grainDuration, igrtab, iwintab, 0.5
         a_signal = aoutl + aoutr
         i_attack = .002
         i_release = 0.01
@@ -2024,7 +2024,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
           i_declick_attack = i_attack
           i_declick_release = i_declick_attack * 2
           ; The end of the note must be extended _past_ the end of the release segment.
-          xtratim 1
+          xtratim 0.05
           a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
           ; That envelope is then low-pass filtered to remove most discontinuities.
           a_filtered_envelope tonex a_declicking_envelope, 40, 4
@@ -2043,14 +2043,14 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         
         gk_FilteredSines_level init -0.12
         gi_FilteredSines_attack init 1
-          gi_FilteredSines_release init 1
+          gi_FilteredSines_release init 0.1
         
         gi_FilteredSines_bergeman ftgen 0, 0, 65537, 10, .28, 1, .74, .66, .78, .48, .05, .33, 0.12, .08, .01, .54, 0.19, .08, .05, 0.16, .01, 0.11, .3, .02, 0.2 ; Bergeman f1
         
         instr FilteredSines
         ; Author: Michael Bergeman
         ; Modified by: Michael Gogins
-        xtratim gi_FilteredSines_attack + gi_FilteredSines_release
+        xtratim gi_FilteredSines_release + 0.02
         i_instrument = p1
         i_time = p2
         i_duration = p3
@@ -2181,7 +2181,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         a_declicking_envelope cossegr 0, .006, 1, i_instrument_duration, 1,  .06, 0
         a_envelope = a_physical_envelope * a_declicking_envelope
         a_filtered_envelope tonex a_envelope, 30, 3
-        xtratim 3
+        xtratim 0.08
         ag = a_declicking_envelope * ag
         agleft = a_declicking_envelope * agleft
         agright = a_declicking_envelope * agright
@@ -2266,7 +2266,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         endif
         ;print i_instrument_attack
         ;i_instrument_duration -= (2 * i_instrument_attack)
-        aadsr linsegr 0, i_instrument_attack, 1.0, i_duration, 1.0, i_instrument_attack, 0 ;ADSR envelope
+        aadsr linsegr 0, i_instrument_attack, 1.0, i_duration, 1.0, 0.1, 0 ;ADSR envelope
         amodi linseg 0, i_instrument_attack, 5, i_duration, 3, i_instrument_attack, 0 ;ADSR envelope for I
         amodr linseg gi_Kung4_modulation_ratio_start, i_duration, gi_Kung4_modulation_ratio_end ;r moves from p6->p7 in p3 sec.
         a1 = amodi*(amodr-1/amodr)/2
@@ -2288,7 +2288,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         i_declick_attack = i_attack
         i_declick_release = i_declick_minimum * 2
         ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 5
+        xtratim 0.12
         ;print i_declick_attack
         ;print i_declick_release
         ;print i_duration
@@ -2350,7 +2350,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         iattack = gi_YiString_overlap
         isustain = i_duration
         idecay = gi_YiString_overlap
-        xtratim 1
+        xtratim 0.22
         a_physical_envelope transeg 0.0, iattack / 2.0, 1.5, i_amplitude / 2.0, iattack / 2.0, -1.5, i_amplitude, isustain, 0.0, i_amplitude, idecay / 2.0, 1.5, i_amplitude / 2.0, idecay / 2.0, -1.5, 0
         ;ampenv = madsr:a(1, 0.1, 0.95, 0.5)
         a_signal = vco2(1, i_frequency)
@@ -2362,7 +2362,7 @@ At level 3 of recursion, modulate to the next key one third higher, alternating 
         i_declick_attack = iattack
         i_declick_release = i_declick_attack * 2
         ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 1
+        xtratim 0.22
         a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
         ; The envelope of the instrument is the product of the physical envelope times 
         ; the declicking envelope. 
