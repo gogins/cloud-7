@@ -163,7 +163,7 @@ function() {
 </CsMeta>
 <CsMeta controls>
 folder Master
-gk_MasterOutput_level -50 50 6
+gk_MasterOutput_level -50 50 0
 gk_Iterations 2 20 10 1
 gk_Duration_factor 0 20 2.4
 gk_Harmony_count 1 500 140 1
@@ -460,19 +460,19 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 lsys.set_turtle(turtle);
 
                 // Key state for the level-3 modulations: each modulation moves the
-                // tonic up a second (two semitones) and flips the mode
+                // tonic down a minor third (three semitones) and flips the mode
                 // (major -> minor -> major ...),
-                // e.g. C major -> D minor -> E major -> F# minor -> G# major ...
+                // e.g. C major -> A minor -> F# major -> D# minor -> B major ...
                 const pcNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
                 let modRoot = 0;
                 let modMinor = false;
                 let modCount = 0;
-                function nextSecondScale() {
-                    // Go up a major second, and alternate between major and minor.
+                function nextThirdLowerScale() {
+                    // Go down a third, and alternate between major and minor.
                     // Build the scale from pitch classes. The named Scale constructor
                     // looks the name up and can spin forever revoicing it.
-                    const interval = 2;
-                    modRoot = (modRoot + interval) % 12;
+                    const interval = 3;
+                    modRoot = (modRoot - interval + 12) % 12;
                     modMinor = !modMinor;
                     const template = modMinor ? PLSystem.HARMONIC_MINOR_PITCHES : PLSystem.C_MAJOR_PITCHES;
                     return PLSystem.scale_from_template(template, modRoot);
@@ -539,7 +539,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                         if (modPtr < modTimes.length && modTimes[modPtr] <= tHarm) {
                             modPtr += 1;
                             modCount += 1;
-                            let newScale = nextSecondScale();
+                            let newScale = nextThirdLowerScale();
                             if (!newScale) {
                                 const result = PLSystem.modulate_scale(
                                     turtle, modulationVoices, 1);
@@ -602,41 +602,6 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 const notesAfterTie = lsys.score.size();
                 host.log(`post-process: ${(performance.now() - tGen).toFixed(0)}ms, baseDur=${baseNoteDur}, gk_Duration_factor=${durFactor}, tie ${notesBeforeTie}->${notesAfterTie}.\n`);
 
-                // 5) Let the final notes decay and the reverb tail die out.
-                //    The last notes are lengthened a little so that they ring
-                //    out, and an inaudible marker note (Xing, MIDI velocity 1,
-                //    about -75 dB below nominal) is placed after the reverb
-                //    tail so that the performance does not stop before the
-                //    reverberation has faded away.
-                {
-                    const nEnd = lsys.score.size();
-                    let lastEnd = 0;
-                    for (let i = 0; i < nEnd; i++) {
-                        const e = lsys.score.get(i);
-                        const endTime = e.getTime() + e.getDuration();
-                        if (endTime > lastEnd) lastEnd = endTime;
-                    }
-                    const finalWindow = 6;
-                    const finalExtension = 8;
-                    for (let i = 0; i < nEnd; i++) {
-                        const e = lsys.score.get(i);
-                        if (e.getTime() + e.getDuration() >= lastEnd - finalWindow) {
-                            e.setDuration(e.getDuration() + finalExtension);
-                        }
-                    }
-                    lastEnd += finalExtension;
-                    const reverbTail = 40;
-                    const marker = turtle.note.clone();
-                    marker.setTime(lastEnd + reverbTail - 1);
-                    marker.setDuration(1);
-                    marker.setInstrument(18);
-                    marker.setKey(60);
-                    marker.setVelocity(1);
-                    marker.setPan(0.5);
-                    lsys.score.append_event(marker);
-                    host.log(`ending: last note ends at ${lastEnd.toFixed(2)}, reverb tail marker at ${(lastEnd + reverbTail).toFixed(2)}.\n`);
-                }
-
                 const scoreForDraw = lsys.score;
                 const drawCount = scoreForDraw.size();
                 let kLo = Infinity, kHi = -Infinity, tLo = Infinity, tHi = -Infinity;
@@ -663,7 +628,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one SECOND higher, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower. Also, the piece ends too soon; let final notes decay and reverb tail end,
+At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower. Undo the following: "Also, the piece ends too soon; let final notes decay and reverb tail end." Just extend the f 0 time past the end of the score. Drop the master level by 6 dB.
 </CsMeta>
 <CsLicense>
         <div>
@@ -2517,6 +2482,6 @@ At level 3 of recursion, modulate to the next key one SECOND higher, alternating
           
           </CsInstruments>
           <CsScore>
-          f 0 [ 7 * 60 + 45]
+          f 0 [ 6 * 60 ]
           </CsScore>
         </CsoundSynthesizer>
