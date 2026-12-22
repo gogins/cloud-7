@@ -2,13 +2,13 @@
 
 Michael Gogins
 
-15 December 2026
+22 December 2026
 
 [GNU Lesser General Public License, version 2.1](LICENSE)
 
 [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7)
 
-cloud-7 is a static Web application for algorithmic music composition. One HTML page holds the piece list, a prompt editor, a Csound editor, the Csound 7 library, the CsoundAC library, Strudel, a shader canvas, and a piano roll, along with commands for saving generated MIDI and soundfiles. The same page is served locally or from GitHub Pages, and the layout is the same on a computer and a phone.
+cloud-7 is a static Web application for algorithmic music composition. One HTML page holds the piece list, a prompt editor, a Csound editor, Csound 7, CsoundAC, Strudel, a shader canvas, and a piano roll, along with commands for saving generated MIDI and soundfiles. The same page runs in a browser, on GitHub Pages, or in NW.js. The layout is the same on a computer and a phone.
 
 cloud-7 can take dictation or typing for a prompt, send the prompt to a large language model, and return the result as a new version of a piece. This works on every platform. The model can write, run, and debug Csound, JavaScript, WebGL, and Strudel.
 
@@ -20,9 +20,9 @@ Submit bug reports or suggestions to [https://github.com/gogins/cloud-7/issues](
 
 You can run cloud-7 at [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on the MacBook and on the phone. On GitHub Pages, pieces are kept in the GitHub repository. See File Synchronization.
 
-### Local
+### Local browser
 
-To use cloud-7 on your own computer, install it in either of these ways:
+To use cloud-7 in a browser on your own computer, install it in either of these ways:
 
 * Clone [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7) onto your computer.
 * [Download the repository as a ZIP file](https://github.com/gogins/cloud-7/archive/refs/heads/main.zip) and unzip it.
@@ -35,11 +35,29 @@ python3 server.py
 
 The page is at http://127.0.0.1:8765/. In **Settings**, **Pieces store** can be **Local** or **GitHub**. **Local** keeps pieces in the same directory as `cloud-7.html`. **GitHub** keeps pieces in the repository. Make sure the fields in **Settings** are correct.
 
+The browser uses `@csound/browser`. CsoundAC, Ace, Three.js, and the other page libraries load from `deps/`.
+
+### NW.js
+
+NW.js runs the same `cloud-7.html` as a desktop window. When `csound.node` is available, cloud-7 uses native Csound 7. Native Csound can load opcode plugins and VST plugins. If `csound.node` is not found, the page falls back to `@csound/browser` and writes that in the log.
+
+On this Mac the usual launch is:
+
+```
+python3 ~/playpen.py html-nw cloud-7.html
+```
+
+That command links `cloud-7.html` into the cloud-5 web root and starts NW.js on that directory. The page follows the link back to the real cloud-7 directory, so `deps/`, `README.md`, and `cloud-7.json` still load. `NODE_PATH` must include the directory that contains `csound.node`.
+
+NW.js keeps its own settings copy in `~/Library/Application Support/cloud-7/cloud-7-settings.json`, because that window does not share IndexedDB with the browser or with GitHub Pages. If the API key or GitHub token is empty after the first NW.js launch, paste them once in **Settings** and click **Apply**.
+
+**GitHub** is the practical pieces store in NW.js. **Local** still needs `python3 server.py`. While pieces are coming from GitHub, the status bar and the piece list name the piece being read and the repository, such as `gogins/cloud-7`. A numbered file also shows its version number.
+
 ### Artificial Intelligence
 
-You can use cloud-7 without using artificial intelligence at all. 
+You can use cloud-7 without using artificial intelligence at all.
 
-However, using AI adds enormous power. To use artificial intelligence, you need an Anthropic API account. Paste your API key into the API key field in **Settings**. The page saves it in IndexedDB on that device and does not write it into `cloud-7.json`.
+However, using AI adds enormous power. To use artificial intelligence, you need an Anthropic API account. Paste your API key into the API key field in **Settings**. The page saves it in IndexedDB on that device and does not write it into `cloud-7.json`. NW.js also keeps that key in its own settings file.
 
 ### File Synchronization
 
@@ -47,7 +65,7 @@ However, using AI adds enormous power. To use artificial intelligence, you need 
 
 **Local** keeps each piece in the directory that serves the page, beside `cloud-7.html`. The current file is `<title>/<title>.csd`. Choose **Local**, then click **Apply**. **Local** needs `python3 server.py`. GitHub Pages cannot write that directory.
 
-**GitHub** keeps pieces in a GitHub repository. The public `gogins/cloud-7` repository is the application. The local page and GitHub Pages can both load and save pieces in the pieces repository.
+**GitHub** keeps pieces in a GitHub repository. The public `gogins/cloud-7` repository is the application. The local page, GitHub Pages, and NW.js can all load and save pieces in the pieces repository.
 
 Do this once:
 
@@ -83,15 +101,15 @@ To share the pieces with another person, add that person as a collaborator on th
 
 ## Usage
 
-Open `cloud-7.html`. A local server sends `/` and `/index.html` there. GitHub Pages opens the same page from the site root.
+Open `cloud-7.html`. A local server sends `/` and `/index.html` there. GitHub Pages opens the same page from the site root. NW.js opens the same file as an application window.
 
-**Apply** writes your settings into IndexedDB on that device, and writes `cloud-7.json` with those settings except the API key and the GitHub token. The API key and the GitHub token stay in that IndexedDB copy. Paste them once on each device. The local page and `https://gogins.github.io/cloud-7/` keep separate copies. If the IndexedDB copy is missing, the page reads `cloud-7.json` and leaves the API key and the GitHub token empty.
+**Apply** writes your settings into IndexedDB on that device, and writes `cloud-7.json` with those settings except the API key and the GitHub token. The API key and the GitHub token stay in that IndexedDB copy. Paste them once on each device. The local page, `https://gogins.github.io/cloud-7/`, and NW.js keep separate copies. If the IndexedDB copy is missing, the page reads `cloud-7.json` and leaves the API key and the GitHub token empty. NW.js also reads and writes `cloud-7-settings.json` in its application support directory.
 
 Each piece is a directory in the chosen store. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** removes the selected piece's directory and everything in it, clears the editors, and refreshes the piece list.
 
-The piece list shows the current files in the chosen store. The prompt preamble in `cloud-7-preamble.md` is copied into place once if that file is missing. After that, the file is the preamble. If the file is removed, the page copies the embedded text again.
+The piece list shows the current files in the chosen store. Opening **Pieces**, applying settings, or loading the page reads that store again. A GitHub read reports the piece title, and the version number when the file is numbered, until the files arrive. The prompt preamble in `cloud-7-preamble.md` is copied into place once if that file is missing. After that, the file is the preamble. If the file is removed, the page copies the embedded text again.
 
-Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. **Record** writes `<title>.wav`. **Play** also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
+Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. In the browser, Csound plays through Web Audio. In NW.js with `csound.node`, Csound plays through the native audio device, and the log says **Csound.node**. **Record** writes `<title>.wav`. **Play** also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
 
 **Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in IndexedDB. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
 
@@ -127,11 +145,11 @@ Opening one of Prompt, Edit, Score, Strudel, Log, About, Help, Pieces, or Settin
 
 ## Overlays
 
-The shader canvas sits behind the other overlays and does not take focus. The **Shader** checkbox in Controls shows or hides it.
+The shader canvas sits behind the other overlays and does not take focus. Until a piece supplies its own shader, the canvas shows a moving green field so the overlay is visible. The **Shader** checkbox in Controls shows or hides it.
 
-**Pieces** is the list of current files, with no title of its own. **Settings** holds **Pieces store**, the MIDI helper, the soundfile helper, the API key, the GitHub repository, the GitHub token, **Prompt preamble**, and **Apply**. The API key and the GitHub token stay in IndexedDB on that device. Prompt preamble edits `cloud-7-preamble.md`.
+**Pieces** is the list of current files, with no title of its own. While GitHub is being read, that list names the piece being fetched, and the version number when the file is numbered. **Settings** holds **Pieces store**, the MIDI helper, the soundfile helper, the API key, the GitHub repository, the GitHub token, **Prompt preamble**, and **Apply**. The API key and the GitHub token stay in IndexedDB on that device. Prompt preamble edits `cloud-7-preamble.md`.
 
-**Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
+**Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. The roll is created when **Score** opens. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
 
 ## Inside a Piece
 
@@ -160,4 +178,3 @@ Additional `<CsMeta>` elements may be developed in the future.
 | Left | Last runtime message |
 | Right | Time |
 | Right | Stereo levels |
-

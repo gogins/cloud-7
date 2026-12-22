@@ -8,6 +8,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>cloud-7</title>
+  <script>
+    (function () {
+      try {
+        var req = (typeof require === "function") ? require : (window.require || (window.nw && nw.require));
+        if (!req) return;
+        var fs = req("fs");
+        var path = req("path");
+        var url = req("url");
+        if (location.protocol === "http:" || location.protocol === "https:") return;
+        var candidates = [];
+        if (location.protocol === "file:") candidates.push(decodeURIComponent(location.pathname));
+        try { candidates.push(path.join(process.cwd(), "cloud-7.html")); } catch (error) {}
+        var html = "";
+        for (var i = 0; i < candidates.length; i++) {
+          try {
+            if (candidates[i] && fs.existsSync(candidates[i])) { html = candidates[i]; break; }
+          } catch (error) {}
+        }
+        if (!html) return;
+        var here = path.dirname(html);
+        if (fs.existsSync(path.join(here, "deps/three/three.js"))) return;
+        var realDir = path.dirname(fs.realpathSync(html));
+        if (!fs.existsSync(path.join(realDir, "deps/three/three.js"))) return;
+        var base = document.createElement("base");
+        base.href = url.pathToFileURL(realDir + path.sep).href;
+        document.head.insertBefore(base, document.head.firstChild);
+      } catch (error) { /* The page keeps its original asset directory. */ }
+    }());
+  </script>
   <style>
     /* Tokens follow cloud-5: black viewport, Verdana, sand text, light-green hover. */
     :root {
@@ -1652,6 +1681,80 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
+      function nwSettingsPath() {
+        const req = pageRequire();
+        if (!req || !runningInNwjs()) return null;
+        try {
+          const dataPath = (typeof nw !== "undefined" && nw.App && nw.App.dataPath) ? nw.App.dataPath : "";
+          if (!dataPath) return null;
+          return req("path").join(dataPath, "cloud-7-settings.json");
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function readNwSettingsFile() {
+        const req = pageRequire();
+        const file = nwSettingsPath();
+        if (!req || !file) return null;
+        try {
+          return settingsRecord(JSON.parse(req("fs").readFileSync(file, "utf8")));
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function writeNwSettingsFile(data) {
+        const req = pageRequire();
+        const file = nwSettingsPath();
+        if (!req || !file || !settingsRecord(data)) return false;
+        try {
+          const fs = req("fs");
+          fs.mkdirSync(req("path").dirname(file), { recursive: true });
+          fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+          return true;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      function cloud7PageDir() {
+        const req = pageRequire();
+        if (!req) return null;
+        const fs = req("fs");
+        const path = req("path");
+        const candidates = [];
+        try {
+          if (location.protocol === "file:") candidates.push(decodeURIComponent(location.pathname));
+        } catch (error) { /* The page is not a local file. */ }
+        try {
+          candidates.push(path.join(process.cwd(), "cloud-7.html"));
+        } catch (error) { /* The process directory is unavailable. */ }
+        try {
+          if (typeof nw !== "undefined" && nw.App && nw.App.startPath) {
+            candidates.push(path.join(nw.App.startPath, "cloud-7.html"));
+          }
+        } catch (error) { /* The NW.js app path is unavailable. */ }
+        for (const candidate of candidates) {
+          try {
+            const real = fs.realpathSync(candidate);
+            if (fs.existsSync(real)) return path.dirname(real);
+          } catch (error) { /* Try the next candidate. */ }
+        }
+        return null;
+      }
+
+      function readCloud7JsonFromDisk() {
+        const req = pageRequire();
+        const dir = cloud7PageDir();
+        if (!req || !dir) return null;
+        try {
+          return JSON.parse(req("fs").readFileSync(req("path").join(dir, SETTINGS_FILE), "utf8"));
+        } catch (error) {
+          return null;
+        }
+      }
+
       function settingsRecord(data) {
         if (!data || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).length) return null;
         return data;
@@ -1763,7 +1866,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       function restoreEmptySecrets() {
-        const stored = mergeStoredSettings(settings, readStoredSettings()) || settings;
+        const stored = mergeStoredSettings(settings, mergeStoredSettings(readNwSettingsFile(), readStoredSettings())) || settings;
         if (!$("setting_api_key").value && stored.apiKey) $("setting_api_key").value = String(stored.apiKey);
         if (!$("setting_github_token").value && stored.githubToken) $("setting_github_token").value = String(stored.githubToken);
         if (!$("setting_github_repo").value && stored.githubRepo) $("setting_github_repo").value = String(stored.githubRepo);
@@ -1771,26 +1874,29 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       async function loadSettings() {
         await requestPersistentStorage();
-        let stored = null;
+        let stored = readNwSettingsFile();
         try {
-          stored = await readDbSettings();
-        } catch (error) {
-          stored = null;
-        }
-        const local = readStoredSettings();
-        stored = mergeStoredSettings(stored, local);
+          stored = mergeStoredSettings(stored, await readDbSettings());
+        } catch (error) { /* IndexedDB is empty or unavailable on this origin. */ }
+        stored = mergeStoredSettings(stored, readStoredSettings());
         if (stored) {
           showStoredSettings(stored);
           try { await writeDbSettings(stored); } catch (error) { /* The local copy remains available. */ }
           try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(stored)); } catch (error) { /* IndexedDB kept the durable copy. */ }
+          writeNwSettingsFile(stored);
           restoreEmptySecrets();
           log("Settings");
           return;
         }
         try {
-          const response = await fetch(SETTINGS_FILE, { cache: "no-store" });
-          if (!response.ok) throw new Error("missing");
-          showFileSettings(await response.json());
+          let file = null;
+          try {
+            const response = await fetch(SETTINGS_FILE, { cache: "no-store" });
+            if (response.ok) file = await response.json();
+          } catch (error) { /* The settings file is not on this origin. */ }
+          if (!file) file = readCloud7JsonFromDisk();
+          if (!file) throw new Error("missing");
+          showFileSettings(file);
           log("Settings");
         } catch (error) {
           showFileSettings({});
@@ -1860,15 +1966,20 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function writeSettings(next) {
+        let saved = false;
         try {
           await writeDbSettings(next);
-        } catch (error) {
+          saved = true;
+        } catch (error) { /* NW.js keeps a file copy. */ }
+        try {
+          localStorage.setItem(SETTINGS_STORE, JSON.stringify(next));
+          saved = true;
+        } catch (error) { /* IndexedDB kept the durable copy. */ }
+        if (writeNwSettingsFile(next)) saved = true;
+        if (!saved) {
           log("Settings could not be saved");
           return false;
         }
-        try {
-          localStorage.setItem(SETTINGS_STORE, JSON.stringify(next));
-        } catch (error) { /* IndexedDB kept the durable copy. */ }
         settings = next;
         try {
           const response = await fetch("/api/settings", {
@@ -2194,6 +2305,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         stored.preamble = settings.preamble;
         try { await writeDbSettings(stored); } catch (error) { /* The browser kept the previous copy. */ }
         try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(stored)); } catch (error) { /* IndexedDB kept the durable copy. */ }
+        writeNwSettingsFile(stored);
       }
 
       async function writePreambleFile(text) {
@@ -2512,23 +2624,63 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return sha;
       }
 
-      async function githubFiles() {
-        const response = await githubFetch("/git/trees/HEAD?recursive=1");
-        if (response.status === 409) return [];
-        const tree = await githubPayload(response, "GitHub repository could not be read");
-        const entries = tree && Array.isArray(tree.tree) ? tree.tree : [];
-        const files = [];
-        for (const entry of entries) {
-          if (!entry || entry.type !== "blob" || !entry.path) continue;
-          const parts = String(entry.path).split("/");
-          if (parts.length !== 2 || !/\.csd$/i.test(parts[1])) continue;
-          const blobResponse = await githubFetch("/git/blobs/" + encodeURIComponent(entry.sha));
-          const blob = await githubPayload(blobResponse, "GitHub repository could not be read");
-          const text = blob && blob.encoding === "base64" ? base64ToUtf8(blob.content) : String(blob && blob.content || "");
-          githubSha.set(parts[0] + "/" + parts[1], String(entry.sha));
-          files.push({ dir: parts[0], name: parts[1], text: text });
+      function noteGitHubFetch(message) {
+        const empty = $("piece_empty");
+        if (empty) {
+          empty.textContent = message || "No pieces in this store.";
+          if (message) empty.hidden = false;
+          else empty.hidden = pieces.length > 0;
         }
-        return files;
+        if (!message) {
+          if (/^Fetching /.test(statusMessage.textContent || "")) {
+            statusMessage.textContent = selectedPiece ? selectedPiece.filename : storeLabel();
+          }
+          return;
+        }
+        statusMessage.textContent = message;
+        log(message);
+      }
+
+      function githubFetchSource() {
+        return githubRepoOf(settings.githubRepo) || "GitHub";
+      }
+
+      function githubFetchLabel(filename) {
+        const source = githubFetchSource();
+        const info = pieceInfo(filename);
+        if (!info) return "Fetching " + filename + " from " + source;
+        if (info.version == null) return "Fetching " + info.title + " from " + source;
+        return "Fetching " + info.title + " " + info.version + " from " + source;
+      }
+
+      async function githubFiles() {
+        noteGitHubFetch("Fetching pieces from " + githubFetchSource());
+        try {
+          const response = await githubFetch("/git/trees/HEAD?recursive=1");
+          if (response.status === 409) return [];
+          const tree = await githubPayload(response, "GitHub repository could not be read");
+          const entries = tree && Array.isArray(tree.tree) ? tree.tree : [];
+          const wanted = [];
+          for (const entry of entries) {
+            if (!entry || entry.type !== "blob" || !entry.path) continue;
+            const parts = String(entry.path).split("/");
+            if (parts.length !== 2 || !/\.csd$/i.test(parts[1])) continue;
+            wanted.push({ entry: entry, parts: parts });
+          }
+          const files = [];
+          for (let index = 0; index < wanted.length; index += 1) {
+            const item = wanted[index];
+            noteGitHubFetch(githubFetchLabel(item.parts[1]));
+            const blobResponse = await githubFetch("/git/blobs/" + encodeURIComponent(item.entry.sha));
+            const blob = await githubPayload(blobResponse, "GitHub repository could not be read");
+            const text = blob && blob.encoding === "base64" ? base64ToUtf8(blob.content) : String(blob && blob.content || "");
+            githubSha.set(item.parts[0] + "/" + item.parts[1], String(item.entry.sha));
+            files.push({ dir: item.parts[0], name: item.parts[1], text: text });
+          }
+          return files;
+        } finally {
+          noteGitHubFetch("");
+        }
       }
 
       async function githubSave(title, filename, text) {
@@ -2723,8 +2875,9 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function migrateLegacyPieces() {
+        const files = await pieceFiles();
         const groups = new Map();
-        for (const file of await pieceFiles()) {
+        for (const file of files) {
           const info = pieceInfo(file.name);
           if (!info) continue;
           let group = groups.get(info.title);
@@ -2735,19 +2888,22 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           if (info.current) group.current = true;
           else group.numbered.push({ version: info.version, filename: file.name, text: file.text || "" });
         }
+        let changed = false;
         for (const [title, group] of groups) {
           if (group.current || !group.numbered.length) continue;
           group.numbered.sort((a, b) => b.version - a.version);
           const latest = group.numbered[0];
           await saveIntoRoot(title, currentFilename(title), latest.text);
           await deleteFromRoot(title, latest.filename);
+          changed = true;
         }
+        return { files: files, changed: changed };
       }
 
       async function filesInRoot() {
-        await migrateLegacyPieces();
+        const migrated = await migrateLegacyPieces();
         const found = new Map();
-        for (const file of await pieceFiles()) {
+        for (const file of migrated.changed ? await pieceFiles() : migrated.files) {
           const info = pieceInfo(file.name);
           if (!info || !info.current) continue;
           found.set(info.title, {
@@ -3389,7 +3545,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         tick();
       }
 
-      function pieceForSpeakers(csd, rate, recordFile) {
+      function pieceForSpeakers(csd, rate, recordFile, native) {
         let text = csd.replace(/<CsOptions>([\s\S]*?)<\/CsOptions>/, (block, body) => {
           let args = body.replace(/\bcsound\b/g, " ");
           args = args.replace(/(^|\s)-o\s+\S+/g, " ");
@@ -3401,18 +3557,20 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         if (!/<CsOptions>/.test(text)) {
           text = text.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n<CsOptions>\n-odac\n</CsOptions>");
         }
-        if (!rate) return withRecorder(text, recordFile);
+        if (!native && !rate) return withRecorder(text, recordFile);
         let block = 1;
         const ksmpsMatch = /^\s*ksmps\s*=\s*(\d+)/m.exec(text);
         if (ksmpsMatch) block = Number(ksmpsMatch[1]);
-        if (rate % block !== 0) {
-          block = [100, 64, 50, 32, 25, 20, 16, 10, 8, 5, 4, 2, 1].find((size) => rate % size === 0) || 1;
-          if (/^\s*ksmps\s*=/m.test(text)) text = text.replace(/^(\s*ksmps\s*=\s*)\d+/m, "$1" + block);
-          else text = text.replace("<CsInstruments>", "<CsInstruments>\nksmps = " + block);
+        if (!native && rate) {
+          if (rate % block !== 0) {
+            block = [100, 64, 50, 32, 25, 20, 16, 10, 8, 5, 4, 2, 1].find((size) => rate % size === 0) || 1;
+            if (/^\s*ksmps\s*=/m.test(text)) text = text.replace(/^(\s*ksmps\s*=\s*)\d+/m, "$1" + block);
+            else text = text.replace("<CsInstruments>", "<CsInstruments>\nksmps = " + block);
+          }
+          if (/^\s*sr\s*=/m.test(text)) text = text.replace(/^(\s*sr\s*=\s*)[\d.]+/m, "$1" + rate);
+          else text = text.replace("<CsInstruments>", "<CsInstruments>\nsr = " + rate);
+          if (/^\s*kr\s*=/m.test(text)) text = text.replace(/^(\s*kr\s*=\s*)[\d.]+/m, "$1" + (rate / block));
         }
-        if (/^\s*sr\s*=/m.test(text)) text = text.replace(/^(\s*sr\s*=\s*)[\d.]+/m, "$1" + rate);
-        else text = text.replace("<CsInstruments>", "<CsInstruments>\nsr = " + rate);
-        if (/^\s*kr\s*=/m.test(text)) text = text.replace(/^(\s*kr\s*=\s*)[\d.]+/m, "$1" + (rate / block));
         if (!/gi_cloud5_performance_mode\s+init/.test(text)) {
           const values = controlNumbers();
           const duration = values.gi_cloud5_duration != null ? values.gi_cloud5_duration : 2000000;
@@ -3879,6 +4037,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       function ensureRoll() {
         if (rollScene) return rollScene;
+        if (!panels.score.classList.contains("is-open")) return null;
         if (!window.THREE || !THREE.TrackballControls) {
           log("Piano roll could not be loaded");
           return null;
@@ -3901,6 +4060,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         controls.staticMoving = true;
         controls.dynamicDampingFactor = 0.3;
         rollScene = { renderer, scene, camera, controls, cursor: null };
+        if (panels.shader.classList.contains("is-open") && !(pieceElement && pieceElement.usesShaderCanvas)) {
+          stopShader();
+          shaderBuilt = -1;
+          startShader();
+        }
         return rollScene;
       }
 
@@ -4017,7 +4181,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         rollTime = 0;
         if (!roll.follows) log("Score is not a piano roll");
         else if (roll.notes.length) log("Piano roll");
-        drawPianoRoll();
+        if (panels.score.classList.contains("is-open")) drawPianoRoll();
       }
 
       scoreCanvas.addEventListener("dblclick", () => {
@@ -4026,6 +4190,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         renderRoll();
       });
       new ResizeObserver(() => {
+        if (!panels.score.classList.contains("is-open")) return;
         if (rollScene) resizeRoll();
         else drawPianoRoll();
       }).observe(scoreCanvas);
@@ -4749,8 +4914,15 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         if (transport !== "stopped") transport = "stopped";
         if (token !== performanceToken) return;
         await connectSpeakers(csound);
-        const soundName = record && selectedPiece ? selectedPiece.title + ".wav" : "";
-        const csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate, soundName);
+        const native = !!(csound && csound.backend === "node");
+        let soundName = record && selectedPiece ? selectedPiece.title + ".wav" : "";
+        if (native && soundName) {
+          try {
+            const nodeRequire = pageRequire();
+            if (nodeRequire) soundName = nodeRequire("path").resolve(process.cwd(), soundName);
+          } catch (error) { /* Keep the relative soundfile name. */ }
+        }
+        const csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate, soundName, native);
         const compiled = await csound.compileCSD(csd);
         if (token !== performanceToken) return;
         if (compiled !== 0) {
@@ -5152,8 +5324,8 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         "out vec4 fragColor;",
         "void main() {",
         "  vec2 uv = gl_FragCoord.xy / uResolution;",
-        "  float v = 0.05 + 0.045 * sin(uv.x * 6.0 + uTime * 0.15) * cos(uv.y * 4.0 - uTime * 0.11);",
-        "  fragColor = vec4(v * 0.35, v * 0.5, v * 0.7, 1.0);",
+        "  float v = 0.22 + 0.16 * sin(uv.x * 6.0 + uTime * 0.15) * cos(uv.y * 4.0 - uTime * 0.11);",
+        "  fragColor = vec4(v * 0.18, v * 0.55, v * 0.32, 1.0);",
         "}"
       ].join("\n");
 
@@ -5448,18 +5620,39 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         panels.shader = fresh;
         shaderHost.gl = null;
         shaderHost.canvas = fresh;
+        bindShaderContextEvents(fresh);
         return fresh;
+      }
+
+      function bindShaderContextEvents(canvas) {
+        if (!canvas || canvas.__cloud7ShaderBound) return;
+        canvas.__cloud7ShaderBound = true;
+        canvas.addEventListener("webglcontextlost", (event) => {
+          event.preventDefault();
+          stopShader();
+          shaderHost.gl = null;
+          shaderBuilt = -1;
+        });
+        canvas.addEventListener("webglcontextrestored", () => {
+          shaderBuilt = -1;
+          if (panels.shader.classList.contains("is-open")) startShader();
+        });
       }
 
       function startShader() {
         if (shaderDraw || (pieceElement && pieceElement.usesShaderCanvas)) return;
+        bindShaderContextEvents(shaderCanvas);
         shaderDraw = createShader(shaderCanvas) || createFallback(shaderCanvas);
         const loop = (time) => {
           if (!panels.shader.classList.contains("is-open")) {
             shaderDraw = null;
             return;
           }
-          shaderDraw(time);
+          try {
+            shaderDraw(time);
+          } catch (error) {
+            log("Shader draw failed");
+          }
           shaderFrame = requestAnimationFrame(loop);
         };
         shaderFrame = requestAnimationFrame(loop);
@@ -5714,6 +5907,116 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return embedCsound();
       }
 
+      function pageRequire() {
+        try {
+          if (typeof require === "function") return require;
+        } catch (error) { /* The page is not running with Node. */ }
+        try {
+          if (typeof window !== "undefined" && typeof window.require === "function") return window.require;
+        } catch (error) { /* NW.js did not expose require. */ }
+        try {
+          if (typeof nw !== "undefined" && typeof nw.require === "function") return nw.require;
+        } catch (error) { /* nw.require is absent. */ }
+        return null;
+      }
+
+      function runningInNwjs() {
+        try {
+          if (typeof nw !== "undefined") return true;
+        } catch (error) { /* nw is absent. */ }
+        try {
+          if (typeof process !== "undefined" && process.versions && process.versions.nw) return true;
+        } catch (error) { /* process is absent. */ }
+        try {
+          return /nwjs/i.test(navigator.userAgent || "");
+        } catch (error) {
+          return false;
+        }
+      }
+
+      function wrapCsoundNode(native) {
+        const nodeRequire = pageRequire();
+        const engine = {
+          backend: "node",
+          compileCSD(csd) {
+            const compile = native.compileCSD || native.compileCsdText;
+            return Promise.resolve(compile.call(native, csd));
+          },
+          start() {
+            const started = native.start();
+            if (started !== 0 && started != null) return Promise.resolve(started);
+            native.perform();
+            return Promise.resolve(0);
+          },
+          pause() {
+            native.pause();
+            return Promise.resolve();
+          },
+          resume() {
+            native.resume();
+            return Promise.resolve();
+          },
+          stop() {
+            native.stop();
+            return Promise.resolve();
+          },
+          destroy() {
+            try { native.stop(); } catch (error) { /* The performance is already finished. */ }
+            try { if (typeof native.reset === "function") native.reset(); } catch (error) { /* Reset is optional. */ }
+            return Promise.resolve();
+          },
+          getScoreTime() {
+            return Promise.resolve(native.getScoreTime());
+          },
+          setControlChannel(name, value) {
+            native.setControlChannel(name, value);
+          },
+          inputMessage(line) {
+            native.inputMessage(line);
+          },
+          readScore(line) {
+            native.readScore(line);
+          },
+          getNode() {
+            return Promise.resolve(null);
+          },
+          getAudioContext() {
+            return Promise.resolve(outputContext);
+          },
+          fs: {
+            readFile(filename) {
+              if (!nodeRequire) return Promise.reject(new Error("missing"));
+              const fs = nodeRequire("fs");
+              const path = nodeRequire("path");
+              const cleaned = String(filename || "").replace(/^\//, "");
+              const candidates = [filename, cleaned, path.resolve(process.cwd(), cleaned)];
+              for (const candidate of candidates) {
+                try {
+                  if (candidate && fs.existsSync(candidate)) return Promise.resolve(fs.readFileSync(candidate));
+                } catch (error) { /* Try the next path. */ }
+              }
+              return Promise.reject(new Error("empty"));
+            }
+          }
+        };
+        native.setMessageCallback((message) => log(message));
+        if (typeof native.setPerformanceEndedCallback === "function") {
+          native.setPerformanceEndedCallback(() => onPerformanceEnded());
+        }
+        return engine;
+      }
+
+      async function embedBrowserCsound() {
+        const context = outputContext;
+        if (!context) return null;
+        const module = await import("https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js");
+        const Csound = module.Csound || module.default;
+        const csound = await Csound({ audioContext: context, autoConnect: true });
+        csound.on("message", (message) => log(message));
+        csound.on("realtimePerformanceEnded", () => onPerformanceEnded());
+        return csound;
+      }
+
       function embedCsound() {
         if (globalThis.csound) return Promise.resolve(globalThis.csound);
         if (csoundLoading) return csoundLoading;
@@ -5724,11 +6027,25 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
               csoundLoading = null;
               return null;
             }
-            const module = await import("https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js");
-            const Csound = module.Csound || module.default;
-            const csound = await Csound({ audioContext: context, autoConnect: true });
-            csound.on("message", (message) => log(message));
-            csound.on("realtimePerformanceEnded", () => onPerformanceEnded());
+            if (runningInNwjs()) {
+              const nodeRequire = pageRequire();
+              if (nodeRequire) {
+                try {
+                  const native = nodeRequire("csound.node");
+                  const csound = wrapCsoundNode(native);
+                  publishCsound(csound);
+                  log("Csound.node");
+                  return csound;
+                } catch (error) {
+                  log("csound.node was not found; using @csound/browser");
+                }
+              }
+            }
+            const csound = await embedBrowserCsound();
+            if (!csound) {
+              csoundLoading = null;
+              return null;
+            }
             publishCsound(csound);
             log("Csound");
             log("Web Audio " + context.sampleRate + " Hz");
