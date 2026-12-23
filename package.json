@@ -1,6 +1,6 @@
 {
   "name": "cloud-7",
-  "main": "http://127.0.0.1:8765/cloud-7.html",
+  "main": "cloud-7.html",
   "nodejs": true,
   "node-remote": "<all_urls>",
   "window": {

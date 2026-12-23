@@ -49,17 +49,17 @@ The browser uses `@csound/browser`. CsoundAC, Ace, Three.js, and the other page 
 
 NW.js runs the same `cloud-7.html` as a desktop window. When `csound.node` is available, cloud-7 uses native Csound 7. Native Csound can load opcode plugins and VST plugins. If `csound.node` is not found, the page falls back to `@csound/browser` and writes that in the log.
 
-On a computer the usual launch is:
+On a computer, open a terminal in the cloud-7 root directory, the directory that contains `package.json` and `cloud-7.html`, and start NW.js on the real path of that directory:
 
 ```
-python3 ~/playpen.py html-nw cloud-7.html
+/Applications/nwjs.app/Contents/MacOS/nwjs "$(pwd -P)"
 ```
 
-That command links `cloud-7.html` into the cloud-5 web root and starts NW.js on that directory. The page follows the link back to the real cloud-7 directory, so `deps/`, `README.md`, and `cloud-7.json` still load. `NODE_PATH` must include the directory that contains `csound.node`.
+`package.json` opens `cloud-7.html` from that directory. `NODE_PATH` must include the directory that contains `csound.node`.
 
 NW.js keeps its own settings copy in its application support directory. On a computer running macOS that file is `~/Library/Application Support/cloud-7/cloud-7-settings.json`. That window does not share IndexedDB with the browser or with GitHub Pages.
 
-**GitHub** is the practical pieces store in NW.js. **Local** still needs `python3 server.py`.
+NW.js can use **Local** or **GitHub**. **Local** writes pieces, MIDI, and soundfiles in the cloud-7 directory from the page. **GitHub** uses the repository and token in Settings. `python3 server.py` is for **Local** in a browser.
 
 ### 2. Apply Settings
 
@@ -73,9 +73,9 @@ To use artificial intelligence, paste an Anthropic API key into **API key**. The
 
 ### 3. Store and synchronize pieces
 
-**Settings** has **Pieces store**: **Local** or **GitHub**. The piece list shows only the chosen store. Switching stores reloads the list. It does not copy pieces from one store to the other.
+**Settings** has **Pieces store**: **Local** or **GitHub**. This choice is available in the browser and in NW.js. The piece list shows only the chosen store. Switching stores reloads the list. It does not copy pieces from one store to the other.
 
-**Local** keeps each piece in the directory that serves the page, beside `cloud-7.html`. The current file is `<title>/<title>.csd`. Choose **Local**, then click **Apply**. **Local** needs `python3 server.py`. GitHub Pages cannot write that directory.
+**Local** keeps each piece in the directory that serves the page, beside `cloud-7.html`. The current file is `<title>/<title>.csd`. Choose **Local**, then click **Apply**. In a browser, **Local** needs `python3 server.py`. In NW.js, the page writes that directory itself. GitHub Pages cannot write that directory.
 
 **GitHub** keeps pieces in a GitHub repository. The public `gogins/cloud-7` repository is the application. The local page, GitHub Pages, and NW.js can all load and save pieces in the pieces repository.
 
