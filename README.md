@@ -2,7 +2,7 @@
 
 Michael Gogins
 
-22 December 2026
+23 December 2026
 
 [GNU Lesser General Public License, version 2.1](LICENSE)
 
@@ -16,66 +16,80 @@ cloud-7 can also be used without artificial intelligence, like any other Csound 
 
 Submit bug reports or suggestions to [https://github.com/gogins/cloud-7/issues](https://github.com/gogins/cloud-7/issues).
 
-## Getting Started
+## Installation
 
-Start by opening the page, then apply Settings, including the pieces store.
+Choose one way to open cloud-7, then continue with Configuration.
 
-### 1. Open the page
+### GitHub Pages
 
-Use one of these three ways.
+1. Open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on a computer, a phone, or another device.
+2. Continue with Configuration. On GitHub Pages, pieces are kept in a GitHub repository.
 
-#### GitHub Pages
+### Files on a computer
 
-Open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on a computer, a phone, or another device. On GitHub Pages, pieces are kept in the GitHub repository. See Store and synchronize pieces.
+A local browser session and NW.js both need the cloud-7 files on that computer.
 
-#### Local browser
+1. Clone [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7), or [download the repository as a ZIP file](https://github.com/gogins/cloud-7/archive/refs/heads/main.zip) and unzip it.
+2. Keep `cloud-7.html`, `package.json`, `deps/`, and the other root files together. That directory is the cloud-7 root.
 
-To use cloud-7 in a browser on your own computer, install it in either of these ways:
+### Local browser
 
-* Clone [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7) onto your computer.
-* [Download the repository as a ZIP file](https://github.com/gogins/cloud-7/archive/refs/heads/main.zip) and unzip it.
-
-Then, in the directory containing `cloud-7.html`, start:
+1. Install the files on a computer, as above.
+2. In the cloud-7 root directory, start:
 
 ```
 python3 server.py
 ```
 
-The page is at http://127.0.0.1:8765/. A local server sends `/` and `/index.html` there.
+3. Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). The server sends `/` and `/index.html` to `cloud-7.html`.
+4. Continue with Configuration.
 
-The browser uses `@csound/browser`. CsoundAC, Ace, Three.js, and the other page libraries load from `deps/`.
+The browser uses `@csound/browser`. CsoundAC, Ace, Three.js, and the other page libraries load from `deps/`. **Local** pieces need this server.
 
-#### NW.js
+### NW.js
 
-NW.js runs the same `cloud-7.html` as a desktop window. When `csound.node` is available, cloud-7 uses native Csound 7. Native Csound can load opcode plugins and VST plugins. If `csound.node` is not found, the page falls back to `@csound/browser` and writes that in the log.
+NW.js runs `cloud-7.html` as a desktop window. `package.json` in the cloud-7 root opens that file.
 
-On a computer, open a terminal in the cloud-7 root directory, the directory that contains `package.json` and `cloud-7.html`, and start NW.js on the real path of that directory:
+1. Install the files on a computer, as above.
+2. Install [NW.js](https://nwjs.io/).
+3. For native Csound, install Csound 7 and `csound.node`, then put the directory that contains `csound.node` on `NODE_PATH`. If `csound.node` is not found, cloud-7 uses `@csound/browser` and writes that in the log. Native Csound can load opcode plugins and VST plugins.
+4. Open a terminal in the cloud-7 root directory.
+5. Start NW.js on the real path of that directory. On macOS:
 
 ```
 /Applications/nwjs.app/Contents/MacOS/nwjs "$(pwd -P)"
 ```
 
-`package.json` opens `cloud-7.html` from that directory. `NODE_PATH` must include the directory that contains `csound.node`.
+6. Continue with Configuration.
 
-NW.js keeps its own settings copy in its application support directory. On a computer running macOS that file is `~/Library/Application Support/cloud-7/cloud-7-settings.json`. That window does not share IndexedDB with the browser or with GitHub Pages.
+NW.js can use **Local** or **GitHub**. **Local** writes pieces, MIDI, and soundfiles in the cloud-7 root. NW.js keeps its own settings copy in `cloud-7-settings.json` in its application support directory. On a computer running macOS that file is `~/Library/Application Support/cloud-7/Default/cloud-7-settings.json`. That window does not share IndexedDB with the browser or with GitHub Pages.
 
-NW.js can use **Local** or **GitHub**. **Local** writes pieces, MIDI, and soundfiles in the cloud-7 directory from the page. **GitHub** uses the repository and token in Settings. `python3 server.py` is for **Local** in a browser.
+## Configuration
 
-### 2. Apply Settings
+Do this after the page is open. Repeat it on each device, because the local page, GitHub Pages, and NW.js keep separate settings copies.
 
-Open **Settings**. Fill in the fields that this session needs, then click **Apply**.
+1. Open **Settings**.
+2. Set **Pieces store** to **Local** or **GitHub**.
+3. If the store is **GitHub**, enter the repository as `owner/name` and paste the GitHub token. See GitHub store below.
+4. To use artificial intelligence, paste an Anthropic API key into **API key**.
+5. Set **Open MIDI with** and **Open soundfile with** to the helpers that the **MIDI** and **Soundfile** buttons should use.
+6. If needed, open **Prompt preamble** and edit the preamble.
+7. Click **Apply**.
 
-**Apply** writes the settings into IndexedDB on that device, and writes `cloud-7.json` with those settings except the API key and the GitHub token. The API key and the GitHub token stay in that IndexedDB copy. Paste them once on each device. The local page, `https://gogins.github.io/cloud-7/`, and NW.js keep separate copies. If the IndexedDB copy is missing, the page reads `cloud-7.json` and leaves the API key and the GitHub token empty. NW.js also reads and writes `cloud-7-settings.json` in its application support directory.
+**Apply** writes the settings into IndexedDB on that device, and writes `cloud-7.json` with those settings except the API key and the GitHub token. The API key and the GitHub token stay in that IndexedDB copy. If the IndexedDB copy is missing, the page reads `cloud-7.json` and leaves the API key and the GitHub token empty. NW.js also reads and writes `cloud-7-settings.json`.
 
-To use artificial intelligence, paste an Anthropic API key into **API key**. The page saves it in IndexedDB on that device and does not write it into `cloud-7.json`. NW.js also keeps that key in its own settings file. If the API key or GitHub token is empty after the first NW.js launch, paste them once in **Settings** and click **Apply**.
+The piece list shows only the chosen store. Switching stores reloads the list. It does not copy pieces from one store to the other.
 
-**Open MIDI with** and **Open soundfile with** name the helpers that the **MIDI** and **Soundfile** buttons use. **Prompt preamble** edits `cloud-7-preamble.md`.
+### Local store
 
-### 3. Store and synchronize pieces
+**Local** keeps each piece in the cloud-7 root, beside `cloud-7.html`. The current file is `<title>/<title>.csd`.
 
-**Settings** has **Pieces store**: **Local** or **GitHub**. This choice is available in the browser and in NW.js. The piece list shows only the chosen store. Switching stores reloads the list. It does not copy pieces from one store to the other.
+1. Set **Pieces store** to **Local**.
+2. Click **Apply**.
 
-**Local** keeps each piece in the directory that serves the page, beside `cloud-7.html`. The current file is `<title>/<title>.csd`. Choose **Local**, then click **Apply**. In a browser, **Local** needs `python3 server.py`. In NW.js, the page writes that directory itself. GitHub Pages cannot write that directory.
+In a browser, **Local** needs `python3 server.py`. In NW.js, the page writes that directory itself. GitHub Pages cannot write that directory.
+
+### GitHub store
 
 **GitHub** keeps pieces in a GitHub repository. The public `gogins/cloud-7` repository is the application. The local page, GitHub Pages, and NW.js can all load and save pieces in the pieces repository.
 
@@ -92,7 +106,7 @@ Do this once:
 9. Paste the token into **GitHub token**.
 10. Click **Apply**. The token stays in IndexedDB on that device and is not written into `cloud-7.json`.
 
-Do this on each device, including the phone:
+Do this on each later device, including the phone:
 
 1. Open the same cloud-7 page, either locally or at [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/).
 2. Open **Settings**.
@@ -100,26 +114,29 @@ Do this on each device, including the phone:
 4. Enter the same repository and the same token.
 5. Click **Apply**.
 
-To put a new piece on GitHub:
-
-1. Open **Pieces**.
-2. Click **New**.
-3. Enter a title and click **Create**. The page writes `<title>/<title>.csd` to the repository.
-4. Edit the piece, then click **Save**. **Save** updates that same file on GitHub.
-
-There is no separate push command. **New**, **Save**, **New version**, **Open**, and **Delete** write to the repository. The other device shows the piece when the page loads, or when you open **Pieces**.
-
 To share the pieces with another person, add that person as a collaborator on the private repository. That person then enters the same repository and a token that can write to it.
 
-## Usage
+## Use
 
-Open the page. GitHub Pages opens it from the site root. NW.js opens the same file as an application window.
+1. Open **Pieces** and choose a piece, or create one with **New**.
+2. Edit the piece in **Edit**, or send a prompt from **Prompt**.
+3. Click **Play** to hear it. **Play** also writes `<title>.mid`.
+4. Click **Save** to keep the current text.
 
 Each piece is a directory in the chosen store. The current file is `<title>/<title>.csd`. **New** asks for a title and creates that file. **New version** copies the current text to `<title>.<number>.csd`, using the next higher number, and replaces `<title>.csd`. **Open** saves the chosen `.csd` as `<title>/<title>.csd`, and archives the current file first when that title is already there. **Save** writes the current file. **Save as** writes a new title. **Delete** removes the selected piece's directory and everything in it, clears the editors, and refreshes the piece list.
 
+To put a new piece in the chosen store:
+
+1. Open **Pieces**.
+2. Click **New**.
+3. Enter a title and click **Create**. The page writes `<title>/<title>.csd`.
+4. Edit the piece, then click **Save**.
+
+There is no separate push command. **New**, **Save**, **New version**, **Open**, and **Delete** write to the chosen store. Another device using the same GitHub store shows the piece when the page loads, or when you open **Pieces**.
+
 The piece list shows the current files in the chosen store. Opening **Pieces**, applying settings, or loading the page reads that store again. A GitHub read reports the piece title, and the version number when the file is numbered, until the files arrive. While pieces are coming from GitHub, the status bar and the piece list name the piece being read and the repository, such as `gogins/cloud-7`. The prompt preamble in `cloud-7-preamble.md` is copied into place once if that file is missing. After that, the file is the preamble. If the file is removed, the page copies the embedded text again.
 
-Choose a piece, then **Play**. The button becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. In the browser, Csound plays through Web Audio. In NW.js with `csound.node`, Csound plays through the native audio device, and the log says **Csound.node**. **Record** writes `<title>.wav`. **Play** also writes `<title>.mid`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
+**Play** becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. In the browser, Csound plays through Web Audio. In NW.js with `csound.node`, Csound plays through the native audio device, and the log says **Csound.node**. **Record** writes `<title>.wav`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
 
 **Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in IndexedDB. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
 
