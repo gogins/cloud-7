@@ -8,7 +8,7 @@ Michael Gogins
 
 [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7)
 
-cloud-7 is a static Web application for algorithmic music composition. One HTML page holds a list of pieces, a prompt editor, a Csound editor, Csound 7, CsoundAC, Strudel, a shader canvas, and a piano roll, along with commands for saving generated MIDI and soundfiles. The same page runs in a Web browser served either locally or from GitHub Pages, or in NW.js. The layout is the same on a computer and a phone.
+cloud-7 is a static Web application for algorithmic music composition. One HTML page holds a list of pieces, a prompt editor, a Csound editor, Csound 7, CsoundAC, Strudel, a shader canvas, and a three-dimensional piano roll, along with commands for saving generated MIDI and soundfiles. The same page runs in a Web browser served either locally or from GitHub Pages, or in NW.js. The layout is the same on a computer or a phone.
 
 cloud-7 can take dictation or typing for a prompt, send the prompt to a large language model, and return the result as a new version of a piece. This works on every platform. The model can write, run, and debug Csound, JavaScript, WebGL, and Strudel.
 
