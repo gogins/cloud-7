@@ -24,7 +24,8 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
 prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 ```
 
-- Set `0dbfs = 1`. 
+- Set `0dbfs = 1`.
+- For a piece with a `<CsMeta score>` generator, Play holds Csound past the last notes, their releases, and the reverb tail. Do not compute that hold, or an `f 0` time for it, in the piece. Strudel pieces, and pieces without a `<CsMeta score>` element, keep their own duration.
 
 ## CsoundAC
 

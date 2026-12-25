@@ -1372,7 +1372,8 @@ These instructions apply when you are asked to create or revise a cloud-7 compos
 prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 ```
 
-- Set `0dbfs = 1`. 
+- Set `0dbfs = 1`.
+- For a piece with a `<CsMeta score>` generator, Play holds Csound past the last notes, their releases, and the reverb tail. Do not compute that hold, or an `f 0` time for it, in the piece. Strudel pieces, and pieces without a `<CsMeta score>` element, keep their own duration.
 
 ## CsoundAC
 
@@ -4689,9 +4690,119 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }).join("\n");
       }
 
+      function scoreNoteEnd(score) {
+        let end = 0;
+        const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+        let previous = null;
+        for (const raw of String(score || "").split("\n")) {
+          const line = raw.replace(/;.*$/, "").replace(/\/\/.*$/, "").trim();
+          if (!line || (line[0] !== "i" && line[0] !== "I")) continue;
+          const rest = /^i[\d.]/i.test(line) ? line.slice(1).trim() : line.replace(/^i\s+/i, "");
+          const tokens = rest ? rest.split(/\s+/) : [];
+          if (previous) {
+            for (let i = 0; i < tokens.length; i++) {
+              if (tokens[i] === "." && previous[i] != null) tokens[i] = previous[i];
+            }
+          }
+          if (tokens.length < 3 || !tokens.every((token) => number.test(token))) continue;
+          previous = tokens;
+          const start = Number(tokens[1]);
+          const dur = Number(tokens[2]);
+          if (!(start >= 0)) continue;
+          const off = dur > 0 ? start + dur : start;
+          if (off > end) end = off;
+        }
+        return end;
+      }
+
+      function maxReleaseSeconds(csd) {
+        let release = 0;
+        const values = controlNumbers();
+        for (const [name, value] of Object.entries(values)) {
+          if (/release/i.test(name) && value > release) release = value;
+        }
+        const text = String(csd || "");
+        const patterns = [
+          /\b(?:gk|gi)_[A-Za-z0-9_]*release[A-Za-z0-9_]*\s+init\s+([0-9.]+)/gi,
+          /^\s*(?:gk|gi)_[A-Za-z0-9_]*release[A-Za-z0-9_]*\s+[0-9.]+\s+[0-9.]+\s+([0-9.]+)/gim
+        ];
+        for (const pattern of patterns) {
+          let match;
+          while ((match = pattern.exec(text))) {
+            const value = Number(match[1]);
+            if (value > release) release = value;
+          }
+        }
+        return release;
+      }
+
+      function reverbTailSeconds(csd) {
+        const text = String(csd || "");
+        if (!/\breverbsc2?\b|\bfreeverb\b|\breverb2?\b/i.test(text)) return 0;
+        let feedback = null;
+        const values = controlNumbers();
+        for (const [name, value] of Object.entries(values)) {
+          if (/feedback|fblvl/i.test(name) && value > 0 && value < 1) {
+            feedback = feedback == null ? value : Math.max(feedback, value);
+          }
+        }
+        if (feedback == null) {
+          const match = /\b(?:gk|gi)_[A-Za-z0-9_]*(?:feedback|fblvl)[A-Za-z0-9_]*\s+init\s+([0-9.]+)/i.exec(text);
+          if (match) feedback = Number(match[1]);
+        }
+        if (!(feedback > 0)) feedback = 0.85;
+        if (feedback >= 0.999) return 60;
+        // Longest reverbsc delay is about 0.094 s. RT60 is the time to fall 60 dB.
+        const delay = 4127 / 44100;
+        const loops = Math.log(0.001) / Math.log(Math.min(feedback, 0.998));
+        return Math.max(4, delay * loops);
+      }
+
+      function scoreHoldSeconds(score) {
+        let hold = 0;
+        const pattern = /(^|\n)\s*f\s*0\s+([^\n;]+)/g;
+        let match;
+        while ((match = pattern.exec(String(score || "")))) {
+          const value = Number(String(match[2]).trim());
+          if (value > hold) hold = value;
+        }
+        return hold;
+      }
+
+      function extendPerformance(csd, score) {
+        const end = scoreNoteEnd(score);
+        if (!(end > 0)) return score;
+        const tail = maxReleaseSeconds(csd) + reverbTailSeconds(csd);
+        const hold = Math.max(end + Math.max(tail, 2), scoreHoldSeconds(score));
+        let next = String(score).replace(/(^|\n)\s*f\s*0\s+[^\n]*/g, "$1").trim();
+        next = next.replace(/(^|\n)\s*e\s*(?=\n|$)/g, "$1").trim();
+        const stamp = hold.toFixed(6).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+        return next + "\nf 0 " + stamp + "\ne";
+      }
+
+      function csScoreBody(csd) {
+        const found = /<CsScore>([\s\S]*?)<\/CsScore>/.exec(String(csd || ""));
+        return found ? found[1] : "";
+      }
+
+      function shouldExtendPerformance(csd) {
+        const meta = csMetaMap(csd);
+        if (String(meta.strudel || "").trim()) return false;
+        return /<CsMeta\s+score[\s>]/i.test(String(csd || ""));
+      }
+
+      function scoreHoldLines(score) {
+        return String(score || "").split("\n").filter((line) => /^\s*f\s*0\s+\S/.test(line));
+      }
+
       function replaceCsScore(csd, body) {
         let score = String(body).replace(/^\s*<CsScore>/, "").replace(/<\/CsScore>\s*$/, "").trim();
         if (!score) return csd;
+        if (shouldExtendPerformance(csd)) score = extendPerformance(csd, score);
+        else if (!scoreHoldLines(score).length) {
+          const held = scoreHoldLines(csScoreBody(csd));
+          if (held.length) score += "\n" + held.join("\n");
+        }
         if (!/(^|\n)\s*e\s*($|\n)/.test(score + "\n")) score += "\ne";
         const block = "<CsScore>\n" + score + "\n</CsScore>";
         if (/<CsScore>[\s\S]*?<\/CsScore>/.test(csd)) return csd.replace(/<CsScore>[\s\S]*?<\/CsScore>/, block);
@@ -5148,14 +5259,44 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return eventsToScore(host.score.events);
       }
 
+      async function saveGeneratedScore(generated) {
+        const score = String(generated || "").trim();
+        if (!selectedPiece || !score) return;
+        const piece = selectedPiece;
+        const next = replaceCsScore(editor.value, score);
+        if (next === editor.value) return;
+        if (pieceEditor) {
+          const cursor = pieceEditor.getCursorPosition();
+          const scroll = pieceEditor.session.getScrollTop();
+          pieceEditor.setValue(next, -1);
+          pieceEditor.moveCursorToPosition(cursor);
+          pieceEditor.session.setScrollTop(scroll);
+        } else {
+          editor.value = next;
+        }
+        piece.text = next;
+        try {
+          if (!storeReady()) return;
+          piece.handle = await saveIntoRoot(piece.title, piece.filename, next);
+          if (selectedPiece === piece) savedText = next;
+          log("Saved generated score in " + piece.filename);
+        } catch (error) {
+          log("Could not save generated score in " + piece.filename);
+        }
+      }
+
       async function preparePerformanceScore(csd) {
         await syncFacilities(csd);
         let next = applyControlInits(csd, controlNumbers());
         const meta = csMetaMap(csd);
         const generated = await runScoreTag(meta.score || "");
-        if (generated.trim()) next = replaceCsScore(next, generated);
+        if (generated.trim()) {
+          next = replaceCsScore(next, generated);
+          await saveGeneratedScore(generated);
+        }
         const live = await generatedElementScore();
         if (live.trim()) next = replaceCsScore(next, live);
+        else if (!generated.trim() && shouldExtendPerformance(next)) next = replaceCsScore(next, csScoreBody(next));
         return next;
       }
 

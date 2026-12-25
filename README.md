@@ -136,7 +136,7 @@ There is no separate push command. **New**, **Save**, **New version**, **Open**,
 
 The piece list shows the current files in the chosen store. Opening **Pieces**, applying settings, or loading the page reads that store again. A GitHub read reports the piece title, and the version number when the file is numbered, until the files arrive. While pieces are coming from GitHub, the status bar and the piece list name the piece being read and the repository, such as `gogins/cloud-7`. The prompt preamble in `cloud-7-preamble.md` is copied into place once if that file is missing. After that, the file is the preamble. If the file is removed, the page copies the embedded text again.
 
-**Play** becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. In the browser, Csound plays through Web Audio. In NW.js with `csound.node`, Csound plays through the native audio device, and the log says **Csound.node**. **Record** writes `<title>.wav`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
+**Play** becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. When the piece has a `<CsMeta score>` generator, Play, Record, and MIDI write the generated notes into `<CsScore>`, replacing whatever was there, and save the `.csd`. That saved score gets an `f 0` statement that keeps Csound running past the last notes, their releases, and the reverb tail, so the file can then be played with standalone Csound. Pieces do not need to compute that hold themselves. Live scores from a piece element are written into the performed `CsScore`. Strudel pieces, and pieces without a `<CsMeta score>` element, keep their own duration, which may be indefinite. In the browser, Csound plays through Web Audio. In NW.js with `csound.node`, Csound plays through the native audio device, and the log says **Csound.node**. **Record** writes `<title>.wav`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
 
 **Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in IndexedDB. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
 
@@ -151,7 +151,7 @@ The menu is two rows, and both rows stay visible.
 | **Pieces** | Opens the piece list and the commands New, New version, Open, Save, Save as, and Delete |
 | **Prompt** | Opens the prompt |
 | **Edit** | Opens the piece editor, with Search and Replace |
-| **Play** | Starts the piece in Csound. While it is playing, the button pauses and resumes |
+| **Play** | Starts the piece in Csound. While it is playing, the button pauses and resumes. A generated or live score is written into `CsScore`. A `<CsMeta score>` piece that is not a Strudel piece continues past the last notes and reverb tail |
 | **Record** | Starts the piece and writes `<title>.wav` |
 | **Stop** | Ends the performance |
 | **MIDI** | Opens `<title>.mid` with the MIDI helper |
@@ -186,11 +186,11 @@ These `<CsMeta>` elements are read from the current file:
 | --- | --- |
 | `shader`, `vertex` | Fragment and vertex sources for the shader canvas |
 | `controls` | Rows for the Controls popup |
-| `strudel` | The Strudel pattern |
-| `score` | Code that replaces `CsScore` when Play starts |
+| `strudel` | The Strudel pattern. Play does not add a finite performance hold |
+| `score` | Code that generates the score. Play, Record, and MIDI write that score into `CsScore`, replacing its previous contents, and save the piece. Unless the piece is also a Strudel piece, performance then continues past the last notes and reverb tail |
+| `element` | A custom element and its script, for a piece with its own graphics. A live score from that element is written into the performed `CsScore` |
 | `prompt` | The prompt stored with the piece |
 | `sample` | Reads the shader image and turns it into notes |
-| `element` | A custom element and its script, for a piece with its own graphics |
 | `before`, `after` | Hooks around Play |
 
 A controls row is `folder Name`, a slider `name min max value`, a button `button method Label`, or a choice `choice name current option option`. Trichord Space draws on the shader canvas. Its commands stay on a bar across the top of that canvas, and each command has a tooltip. Selecting a chord plays it.
