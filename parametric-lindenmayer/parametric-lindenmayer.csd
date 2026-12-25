@@ -690,7 +690,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower. Undo the following: Also, the piece ends too soon; let final notes decay and reverb tail end. Just extend the f 0 time past the end of the score. Rescale loudness so maximum is -6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds in time from the lower right corner, without altering pitches. Implement this shear in the L system rules. Use the FMWaterBell as the first voice, and equalize loudness of voices.
+At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument. Use FMWaterBell, but don't use Blower or Bower. Equalize the loudness of the voices.  Let final notes decay and reverb tail end before Csound stops; just extend the f 0 time past the end of the score. Rescale loudness so maximum is -6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds in time from the lower right corner, without altering pitches. Implement this shear in the L system rules.
 </CsMeta>
 <CsLicense>
         <div>
