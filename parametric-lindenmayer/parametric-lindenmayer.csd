@@ -169,7 +169,7 @@ gk_Duration_factor 0 20 2.4
 gk_Harmony_count 1 500 140 1
 gk_Score_duration 30 900 198
 gk_Base_tilt 0 360 90
-gk_Score_instrument 1 16 1 1
+gk_Score_instrument 1 18 10 1
 folder Reverbsc
 gk_Reverbsc_level -50 50 0
 gk_Reverbsc_feedback 0 0.99 0.95
@@ -334,9 +334,11 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 //
                 // The axiom begins with 'S', the global shear operator. 'S' is a
                 // rewriting-rule symbol that rewrites to itself; when the turtle
-                // interprets it, every subsequent step vector is passed through a
-                // shear transformation (time += k * key), so the whole triangle is
-                // sheared in time while the key (pitch) axis is untouched.
+                // interprets it, every vertex from then on is passed through a
+                // shear transformation (time += k * (key - lowest key)), so the whole
+                // triangle is sheared in time about its lower edge. The lower right
+                // corner (and the whole bottom edge) does not move, and the key
+                // (pitch) axis is untouched.
                 const modulationLevel = 3;
                 let toks = ['S', 'X'];
                 let tokLevels = [0, 0];
@@ -372,10 +374,12 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 }
 
                 // Turtle interpretation of the rewritten string. mirrorSign flips the
-                // time axis; shearK is the shear coefficient, which takes effect only
-                // once the 'S' token has been interpreted. The shear is a linear map
-                // applied to each step vector: dx' = dx + k * dy, dy' = dy.
-                function interpretTurtle(mirrorSign, shearK) {
+                // time axis. shearK is the shear coefficient and shearRef is the key
+                // coordinate that stays fixed (the lowest key of the triangle); the
+                // shear takes effect once the 'S' token has been interpreted:
+                // x' = x + k * (y - shearRef), y' = y. The turtle position itself is
+                // kept unsheared; only the recorded vertices are sheared.
+                function interpretTurtle(mirrorSign, shearK, shearRef) {
                     let heading = baseTilt;
                     let px = 0;
                     let py = 0;
@@ -388,11 +392,9 @@ function plsCloseGaps(score, maxGap = 0.2) {
                     for (let j = 0; j < toks.length; j++) {
                         const ch = toks[j];
                         if (ch === 'F') {
-                            const dx = mirrorSign * Math.cos(heading);
-                            const dy = Math.sin(heading);
-                            px += step * (dx + (shearing ? shearK : 0) * dy);
-                            py += step * dy;
-                            gx.push(px);
+                            px += step * mirrorSign * Math.cos(heading);
+                            py += step * Math.sin(heading);
+                            gx.push(px + (shearing ? shearK * (py - shearRef) : 0));
                             gy.push(py);
                             gl.push(Math.max(1, tokLevels[j]));
                         } else if (ch === '+') {
@@ -403,6 +405,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                             gm.push(gx.length - 1);
                         } else if (ch === 'S') {
                             shearing = true;
+                            gx[0] = shearK * (0 - shearRef);
                         }
                     }
                     return { xs: gx, ys: gy, levels: gl, mods: gm };
@@ -421,7 +424,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Pass 1: unsheared drawing, used to decide whether to mirror so that
                 // the tall (vertical) side is at max time (the right side).
                 let mirrorSign = 1;
-                let geom = interpretTurtle(1, 0);
+                let geom = interpretTurtle(1, 0, 0);
                 let bnd = boundsOf(geom);
                 {
                     const epsX = 1e-6 * Math.max(1e-9, bnd.maxX - bnd.minX);
@@ -441,51 +444,45 @@ function plsCloseGaps(score, maxGap = 0.2) {
                     const rightSpan = rightMaxY - rightMinY;
                     if (leftSpan > rightSpan) {
                         mirrorSign = -1;
-                        geom = interpretTurtle(-1, 0);
+                        geom = interpretTurtle(-1, 0, 0);
                         bnd = boundsOf(geom);
                     }
                 }
-                const geomHeight = Math.max(1e-9, bnd.maxY - bnd.minY);
+                // Bounds of the unsheared triangle; these define the time and key
+                // normalization so that the shear does not move the lower right corner.
+                const unsheared = { minX: bnd.minX, maxX: bnd.maxX, minY: bnd.minY, maxY: bnd.maxY };
+                const unshearedSpanX = Math.max(1e-9, unsheared.maxX - unsheared.minX);
+                const geomHeight = Math.max(1e-9, unsheared.maxY - unsheared.minY);
 
-                // Global shear: the upper right corner of the triangle (max time, max
-                // key) is moved 2 seconds later than the lower right corner, with the
-                // key (pitch) of every vertex unchanged. The final score is rescaled to
-                // scoreDuration, so the 2 seconds are converted to generator time
-                // units (tSpan units cover about scoreDuration seconds after allowing
-                // for the last note's duration). The shear coefficient k is then
-                // solved by fixed-point iteration, because the sheared width that
-                // normalizes to tSpan itself depends on k.
+                // Global shear, implemented by the 'S' symbol of the L-system: the
+                // upper right corner of the triangle (max time, max key) is moved 2
+                // seconds later than the lower right corner, which stays where it is,
+                // and the key (pitch) of every vertex is unchanged. The final score is
+                // rescaled to scoreDuration, so the 2 seconds are converted to
+                // generator time units (tSpan units cover about scoreDuration seconds
+                // after allowing for the last note's duration). The unsheared triangle
+                // is laid out over tSpanBase units and the shear adds shearUnits, so
+                // the whole sheared score spans tSpan units. The shear coefficient k
+                // has a closed form because normalization uses the unsheared width.
                 const shearSeconds = 2;
                 const shearUnits = shearSeconds * (tSpan + baseNoteDur * durFactor) / scoreDuration;
-                let shearK = 0;
-                for (let it = 0; it < 50; it++) {
-                    const gs = interpretTurtle(mirrorSign, shearK);
-                    const bs = boundsOf(gs);
-                    const width = Math.max(1e-9, bs.maxX - bs.minX);
-                    const kNew = shearUnits * width / (tSpan * geomHeight);
-                    const done = Math.abs(kNew - shearK) < 1e-12;
-                    shearK = kNew;
-                    if (done) break;
-                }
-                geom = interpretTurtle(mirrorSign, shearK);
-                bnd = boundsOf(geom);
-                host.log(`L-system shear k=${shearK.toFixed(6)} (upper right corner +${shearSeconds}s, pitches unchanged)\n`);
+                const tSpanBase = tSpan - shearUnits;
+                const shearK = shearUnits * unshearedSpanX / (tSpanBase * geomHeight);
+                geom = interpretTurtle(mirrorSign, shearK, unsheared.minY);
+                host.log(`L-system shear k=${shearK.toFixed(6)} (upper right corner +${shearSeconds}s, lower right corner and pitches unchanged)\n`);
 
                 const xs = geom.xs;
                 const ys = geom.ys;
                 const vertLevels = geom.levels;
                 const modVertices = geom.mods;
-                const minX = bnd.minX;
-                const maxX = bnd.maxX;
-                const minY = bnd.minY;
-                const maxY = bnd.maxY;
-
-                const spanX = Math.max(1e-9, maxX - minX);
-                const spanY = Math.max(1e-9, maxY - minY);
+                const minX = unsheared.minX;
+                const minY = unsheared.minY;
+                const spanX = unshearedSpanX;
+                const spanY = geomHeight;
                 // Times (in generator units) at which the level-3 modulations fall,
                 // sorted so that they can be consumed in harmony order.
                 const modTimes = modVertices
-                    .map(function (v) { return ((xs[v] - minX) / spanX) * tSpan; })
+                    .map(function (v) { return ((xs[v] - minX) / spanX) * tSpanBase; })
                     .sort(function (a, b) { return a - b; });
                 // Provisional KEY span; after conform, rescale to 7 octaves + 12-TET.
                 const kMin = 24;
@@ -493,11 +490,10 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Orchestra sounding instruments 1–18 (see Master gk_Score_instrument),
                 // except instrument 12 (Blower), which is never used. There is also no
                 // Bower in this orchestra.
-                // gk_Score_instrument is the sound used at recursion level 1; each
-                // deeper level steps to the next allowed instrument (wrapping), so
-                // every level of recursion has a different sound (up to 17 levels
-                // before any sound repeats). FMWaterBell is instrument 10, the first
-                // sound in the generated score.
+                // gk_Score_instrument is the sound used at recursion level 1 (default
+                // 10, FMWaterBell); each deeper level steps to the next allowed
+                // instrument (wrapping), so every level of recursion has a different
+                // sound (up to 17 levels before any sound repeats).
                 const blowerInstrument = 12;
                 const allowedInstruments = [];
                 for (let n = 1; n <= 18; n++) {
@@ -505,7 +501,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 }
                 const instrRaw = Number(host.control_parameters_addon.gk_Score_instrument);
                 const scoreInstr = Math.max(1, Math.min(18,
-                    Number.isFinite(instrRaw) ? Math.round(instrRaw) : 1));
+                    Number.isFinite(instrRaw) ? Math.round(instrRaw) : 10));
                 // Index of the first allowed instrument >= the requested one.
                 let startIndex = 0;
                 for (let n = 0; n < allowedInstruments.length; n++) {
@@ -563,8 +559,8 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 let tGen = performance.now();
                 const levelNoteCounts = {};
                 for (let i = 0; i < nVerts; i++) {
-                    const time = ((xs[i] - minX) / spanX) * tSpan;
-                    const key = kMin + ((ys[i] - minY) / spanY) * kSpan;
+                    const time = ((xs[i] - minX) / spanX) * tSpanBase;
+                    const key = kMin + ((geom.ys[i] - minY) / spanY) * kSpan;
                     const vertexLevel = vertLevels[i];
                     const vertexInstr = instrumentForLevel(vertexLevel);
                     levelNoteCounts[vertexLevel] = (levelNoteCounts[vertexLevel] || 0) + 1;
@@ -691,7 +687,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument. Use FMWaterBell, but don't use Blower or Bower. Equalize the loudness of the voices.  Let final notes decay and reverb tail end before Csound stops; just extend the f 0 time past the end of the score. Rescale loudness so maximum is -6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds, without altering pitches. Implement this shear in the L system rules.
+At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument. Use FMWaterBell, but don't use Blower or Bower. Equalize the loudness of the voices.  Let final notes decay and reverb tail end before Csound stops; just extend the f 0 time past the end of the score. Rescale loudness so maximum is -6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds, without altering the lower right corner or the pitches. Implement this shear in the L system rules.
 </CsMeta>
 <CsLicense>
         <div>
