@@ -169,7 +169,7 @@ gk_Duration_factor 0 20 2.4
 gk_Harmony_count 1 500 140 1
 gk_Score_duration 30 900 198
 gk_Base_tilt 0 360 90
-gk_Score_instrument 1 16 6 1
+gk_Score_instrument 1 16 1 1
 folder Reverbsc
 gk_Reverbsc_level -50 50 0
 gk_Reverbsc_feedback 0 0.99 0.95
@@ -241,7 +241,7 @@ gk_Sweeper_britehs 0 4 0.747302
 folder TubularBell
 gk_TubularBell_level -50 50 -7.9
 folder Harpsichord
-gk_Harpsichord_level -50 50 -5.36
+gk_Harpsichord_level -50 50 -7.9
 folder YiString
 gk_YiString_level -50 50 -5.09
 folder Xing
@@ -311,6 +311,16 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 const baseTilt = baseTiltDeg * Math.PI / 180;
                 const turn = 60 * Math.PI / 180;
                 const step = 1;
+                const tSpan = 140;
+
+                // Generated base duration; gk_Duration_factor applied in post-process.
+                const baseNoteDur = 0.08 * 1.75;
+                const durFactorRaw = Number(host.control_parameters_addon.gk_Duration_factor);
+                const durFactor = (Number.isFinite(durFactorRaw) && durFactorRaw > 0) ? durFactorRaw : 1;
+                // Total score duration (seconds); needed here to express the shear in seconds.
+                const scoreDurRaw = Number(host.control_parameters_addon.gk_Score_duration);
+                const scoreDuration = (Number.isFinite(scoreDurRaw) && scoreDurRaw > 0)
+                    ? scoreDurRaw : (5 * 60);
 
                 // Modulation happens at recursion level 3 (the third rewriting pass).
                 // Each production applied at that level emits a zero-length 'M' marker
@@ -321,9 +331,15 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // created (tokLevels). Each drawn segment 'F' therefore knows its
                 // level, and that level selects the instrument (sound) of the note
                 // at the vertex the segment reaches.
+                //
+                // The axiom begins with 'S', the global shear operator. 'S' is a
+                // rewriting-rule symbol that rewrites to itself; when the turtle
+                // interprets it, every subsequent step vector is passed through a
+                // shear transformation (time += k * key), so the whole triangle is
+                // sheared in time while the key (pitch) axis is untouched.
                 const modulationLevel = 3;
-                let toks = ['X'];
-                let tokLevels = [0];
+                let toks = ['S', 'X'];
+                let tokLevels = [0, 0];
                 for (let i = 0; i < iterations; i++) {
                     const level = i + 1;
                     const next = [];
@@ -334,7 +350,10 @@ function plsCloseGaps(score, maxGap = 0.2) {
                     }
                     for (let j = 0; j < toks.length; j++) {
                         const ch = toks[j];
-                        if (ch === 'X') {
+                        if (ch === 'S') {
+                            // Shear rule: S -> S (global operator persists).
+                            emit('S', 0);
+                        } else if (ch === 'X') {
                             if (level === modulationLevel) emit('M', level);
                             emit('Y', level); emit('F', level); emit('+', level);
                             emit('X', level); emit('F', level); emit('+', level);
@@ -352,67 +371,117 @@ function plsCloseGaps(score, maxGap = 0.2) {
                     tokLevels = nextLevels;
                 }
 
-                let heading = baseTilt;
-                let x = 0;
-                let y = 0;
-                const xs = [0];
-                const ys = [0];
-                // Recursion level of the segment that reached each vertex.
-                const vertLevels = [1];
-                const modVertices = [];
-                for (let j = 0; j < toks.length; j++) {
-                    const ch = toks[j];
-                    if (ch === 'F') {
-                        x += step * Math.cos(heading);
-                        y += step * Math.sin(heading);
-                        xs.push(x);
-                        ys.push(y);
-                        vertLevels.push(Math.max(1, tokLevels[j]));
-                    } else if (ch === '+') {
-                        heading += turn;
-                    } else if (ch === '-') {
-                        heading -= turn;
-                    } else if (ch === 'M') {
-                        modVertices.push(xs.length - 1);
+                // Turtle interpretation of the rewritten string. mirrorSign flips the
+                // time axis; shearK is the shear coefficient, which takes effect only
+                // once the 'S' token has been interpreted. The shear is a linear map
+                // applied to each step vector: dx' = dx + k * dy, dy' = dy.
+                function interpretTurtle(mirrorSign, shearK) {
+                    let heading = baseTilt;
+                    let px = 0;
+                    let py = 0;
+                    let shearing = false;
+                    const gx = [0];
+                    const gy = [0];
+                    // Recursion level of the segment that reached each vertex.
+                    const gl = [1];
+                    const gm = [];
+                    for (let j = 0; j < toks.length; j++) {
+                        const ch = toks[j];
+                        if (ch === 'F') {
+                            const dx = mirrorSign * Math.cos(heading);
+                            const dy = Math.sin(heading);
+                            px += step * (dx + (shearing ? shearK : 0) * dy);
+                            py += step * dy;
+                            gx.push(px);
+                            gy.push(py);
+                            gl.push(Math.max(1, tokLevels[j]));
+                        } else if (ch === '+') {
+                            heading += turn;
+                        } else if (ch === '-') {
+                            heading -= turn;
+                        } else if (ch === 'M') {
+                            gm.push(gx.length - 1);
+                        } else if (ch === 'S') {
+                            shearing = true;
+                        }
                     }
+                    return { xs: gx, ys: gy, levels: gl, mods: gm };
+                }
+                function boundsOf(g) {
+                    let bMinX = Infinity, bMaxX = -Infinity, bMinY = Infinity, bMaxY = -Infinity;
+                    for (let i = 0; i < g.xs.length; i++) {
+                        if (g.xs[i] < bMinX) bMinX = g.xs[i];
+                        if (g.xs[i] > bMaxX) bMaxX = g.xs[i];
+                        if (g.ys[i] < bMinY) bMinY = g.ys[i];
+                        if (g.ys[i] > bMaxY) bMaxY = g.ys[i];
+                    }
+                    return { minX: bMinX, maxX: bMaxX, minY: bMinY, maxY: bMaxY };
                 }
 
-                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-                for (let i = 0; i < xs.length; i++) {
-                    if (xs[i] < minX) minX = xs[i];
-                    if (xs[i] > maxX) maxX = xs[i];
-                    if (ys[i] < minY) minY = ys[i];
-                    if (ys[i] > maxY) maxY = ys[i];
-                }
-                // If the tall (vertical) side landed at min x, mirror so it is at max x.
+                // Pass 1: unsheared drawing, used to decide whether to mirror so that
+                // the tall (vertical) side is at max time (the right side).
+                let mirrorSign = 1;
+                let geom = interpretTurtle(1, 0);
+                let bnd = boundsOf(geom);
                 {
-                    const epsX = 1e-6 * Math.max(1e-9, maxX - minX);
+                    const epsX = 1e-6 * Math.max(1e-9, bnd.maxX - bnd.minX);
                     let leftMinY = Infinity, leftMaxY = -Infinity;
                     let rightMinY = Infinity, rightMaxY = -Infinity;
-                    for (let i = 0; i < xs.length; i++) {
-                        if (xs[i] <= minX + epsX) {
-                            if (ys[i] < leftMinY) leftMinY = ys[i];
-                            if (ys[i] > leftMaxY) leftMaxY = ys[i];
+                    for (let i = 0; i < geom.xs.length; i++) {
+                        if (geom.xs[i] <= bnd.minX + epsX) {
+                            if (geom.ys[i] < leftMinY) leftMinY = geom.ys[i];
+                            if (geom.ys[i] > leftMaxY) leftMaxY = geom.ys[i];
                         }
-                        if (xs[i] >= maxX - epsX) {
-                            if (ys[i] < rightMinY) rightMinY = ys[i];
-                            if (ys[i] > rightMaxY) rightMaxY = ys[i];
+                        if (geom.xs[i] >= bnd.maxX - epsX) {
+                            if (geom.ys[i] < rightMinY) rightMinY = geom.ys[i];
+                            if (geom.ys[i] > rightMaxY) rightMaxY = geom.ys[i];
                         }
                     }
                     const leftSpan = leftMaxY - leftMinY;
                     const rightSpan = rightMaxY - rightMinY;
                     if (leftSpan > rightSpan) {
-                        for (let i = 0; i < xs.length; i++) {
-                            xs[i] = -xs[i];
-                        }
-                        const tmp = minX;
-                        minX = -maxX;
-                        maxX = -tmp;
+                        mirrorSign = -1;
+                        geom = interpretTurtle(-1, 0);
+                        bnd = boundsOf(geom);
                     }
                 }
+                const geomHeight = Math.max(1e-9, bnd.maxY - bnd.minY);
+
+                // Global shear: the upper right corner of the triangle (max time, max
+                // key) is moved 2 seconds later than the lower right corner, with the
+                // key (pitch) of every vertex unchanged. The final score is rescaled to
+                // scoreDuration, so the 2 seconds are converted to generator time
+                // units (tSpan units cover about scoreDuration seconds after allowing
+                // for the last note's duration). The shear coefficient k is then
+                // solved by fixed-point iteration, because the sheared width that
+                // normalizes to tSpan itself depends on k.
+                const shearSeconds = 2;
+                const shearUnits = shearSeconds * (tSpan + baseNoteDur * durFactor) / scoreDuration;
+                let shearK = 0;
+                for (let it = 0; it < 50; it++) {
+                    const gs = interpretTurtle(mirrorSign, shearK);
+                    const bs = boundsOf(gs);
+                    const width = Math.max(1e-9, bs.maxX - bs.minX);
+                    const kNew = shearUnits * width / (tSpan * geomHeight);
+                    const done = Math.abs(kNew - shearK) < 1e-12;
+                    shearK = kNew;
+                    if (done) break;
+                }
+                geom = interpretTurtle(mirrorSign, shearK);
+                bnd = boundsOf(geom);
+                host.log(`L-system shear k=${shearK.toFixed(6)} (upper right corner +${shearSeconds}s, pitches unchanged)\n`);
+
+                const xs = geom.xs;
+                const ys = geom.ys;
+                const vertLevels = geom.levels;
+                const modVertices = geom.mods;
+                const minX = bnd.minX;
+                const maxX = bnd.maxX;
+                const minY = bnd.minY;
+                const maxY = bnd.maxY;
+
                 const spanX = Math.max(1e-9, maxX - minX);
                 const spanY = Math.max(1e-9, maxY - minY);
-                const tSpan = 140;
                 // Times (in generator units) at which the level-3 modulations fall,
                 // sorted so that they can be consumed in harmony order.
                 const modTimes = modVertices
@@ -424,10 +493,10 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Orchestra sounding instruments 1–18 (see Master gk_Score_instrument),
                 // except instrument 12 (Blower), which is never used. There is also no
                 // Bower in this orchestra.
-                // gk_Score_instrument is the sound used at recursion level 1; each
-                // deeper level steps to the next allowed instrument (wrapping), so
-                // every level of recursion has a different sound (up to 17 levels
-                // before any sound repeats).
+                // gk_Score_instrument is the sound used at recursion level 1 (default 1,
+                // FMWaterBell, the first voice); each deeper level steps to the next
+                // allowed instrument (wrapping), so every level of recursion has a
+                // different sound (up to 17 levels before any sound repeats).
                 const blowerInstrument = 12;
                 const allowedInstruments = [];
                 for (let n = 1; n <= 18; n++) {
@@ -435,7 +504,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 }
                 const instrRaw = Number(host.control_parameters_addon.gk_Score_instrument);
                 const scoreInstr = Math.max(1, Math.min(18,
-                    Number.isFinite(instrRaw) ? Math.round(instrRaw) : 6));
+                    Number.isFinite(instrRaw) ? Math.round(instrRaw) : 1));
                 // Index of the first allowed instrument >= the requested one.
                 let startIndex = 0;
                 for (let n = 0; n < allowedInstruments.length; n++) {
@@ -482,10 +551,6 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Gentle diatonic motion (mostly neighbors / stay); large leaps rarer.
                 const rootSteps = [0, 0, 1, -1, 1, -1, 4, -3];
 
-                // Generated base duration; gk_Duration_factor applied in post-process.
-                const baseNoteDur = 0.08 * 1.75;
-                const durFactorRaw = Number(host.control_parameters_addon.gk_Duration_factor);
-                const durFactor = (Number.isFinite(durFactorRaw) && durFactorRaw > 0) ? durFactorRaw : 1;
                 turtle.magnitude[1] = durFactor;
                 turtle.note.setDuration(baseNoteDur);
                 turtle.note.setStatus(144);
@@ -586,9 +651,6 @@ function plsCloseGaps(score, maxGap = 0.2) {
                     }
                 }
                 // 2) Rescale to the specified total duration (notes + harmony timeline).
-                const scoreDurRaw = Number(host.control_parameters_addon.gk_Score_duration);
-                const scoreDuration = (Number.isFinite(scoreDurRaw) && scoreDurRaw > 0)
-                    ? scoreDurRaw : (5 * 60);
                 if (typeof lsys.score.setDurationFromZero === 'function') {
                     lsys.score.setDurationFromZero(scoreDuration);
                 } else {
@@ -628,7 +690,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower. Undo the following: "Also, the piece ends too soon; let final notes decay and reverb tail end." Just extend the f 0 time past the end of the score. Drop the master level by 6 dB.
+At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument. Use FMWaterBell, but don't use Blower or Bower. Equalize the loudness of the voices.  Let final notes decay and reverb tail end before Csound stops; just extend the f 0 time past the end of the score. Rescale loudness so maximum is -6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds in time from the lower right corner, without altering pitches. Implement this shear in the L system rules.
 </CsMeta>
 <CsLicense>
         <div>
@@ -705,7 +767,7 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           sr = 48000
           ksmps = 128
           nchnls = 2
-          0dbfs = 3
+          0dbfs = 1
           
           ; Ensure the same random stream for each rendering.
           ; rand, randh, randi, rnd(x) and birnd(x) are not affected by seed.
@@ -1129,7 +1191,10 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
         gk_Harpsichord_midi_dynamic_range chnexport "gk_Harpsichord_midi_dynamic_range", 3
         gk_Harpsichord_space_left_to_right chnexport "gk_Harpsichord_space_left_to_right", 3
         
-        gk_Harpsichord_level init -5.36
+        ; The five voices that were calibrated to peak at -24 dBFS (FMWaterBell,
+        ; Guitar, Plucked, TubularBell, Harpsichord) share the same level so that
+        ; their loudness is equal.
+        gk_Harpsichord_level init -7.9
         gk_Harpsichord_pick init .075
         gk_Harpsichord_reflection init .5
         gk_Harpsichord_pluck init .75
@@ -1630,7 +1695,7 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
           outleta "outleft", a_out_left
           outleta "outright", a_out_right
-          outs a_out_left, a_out_right
+          ; (A direct "outs" here bypassed the master level; all sound now goes through MasterOutput.)
           endin
             
           gk_Buzzer_attack chnexport "gk_Buzzer_attack", 3
@@ -2459,13 +2524,33 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           instr MasterOutput
           aleft inleta "inleft"
           aright inleta "inright"
-          k_gain = ampdb(gk_MasterOutput_level)
+          ; The instruments were calibrated for 0dbfs = 3; with 0dbfs = 1 the
+          ; fixed factor 1/3 keeps the overall level the same.
+          k_gain = ampdb(gk_MasterOutput_level) / 3
           printks2 "Master gain: %f\n", k_gain
-          iamp init 1
           aleft butterlp aleft, 18000
           aright butterlp aright, 18000
-          a_out_left = aleft * k_gain
-          a_out_right = aright * k_gain
+          a_scaled_left = aleft * k_gain
+          a_scaled_right = aright * k_gain
+          ; Loudness ceiling: the maximum level of the whole piece is -6 dBFS.
+          ; A short look-ahead peak limiter rides the gain down only when the
+          ; mix would exceed the ceiling; everything below it is left untouched.
+          i_ceiling = ampdb(-6)
+          i_lookahead = 0.005
+          a_abs_left = abs(a_scaled_left)
+          a_abs_right = abs(a_scaled_right)
+          a_magnitude max a_abs_left, a_abs_right
+          a_envelope follow2 a_magnitude, 0.0005, 0.3
+          a_floor = i_ceiling
+          a_envelope_floored max a_envelope, a_floor
+          a_limit_gain = i_ceiling / a_envelope_floored
+          a_delayed_left delay a_scaled_left, i_lookahead
+          a_delayed_right delay a_scaled_right, i_lookahead
+          a_limited_left = a_delayed_left * a_limit_gain
+          a_limited_right = a_delayed_right * a_limit_gain
+          ; Safety: soft-clip anything that slips past the limiter attack.
+          a_out_left clip a_limited_left, 0, i_ceiling, 0.8
+          a_out_right clip a_limited_right, 0, i_ceiling, 0.8
           outs a_out_left, a_out_right
         ; k_times times 
         ; printks "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, nstrstr(p1), p1, k_times, p3, p4, p5, p7, active(p1), k(a_left), k(a_right)
@@ -2482,6 +2567,6 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           
           </CsInstruments>
           <CsScore>
-          f 0 [ 6 * 60 ]
+          f 0 [ 7 * 60 ]
           </CsScore>
         </CsoundSynthesizer>
