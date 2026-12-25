@@ -163,13 +163,13 @@ function() {
 </CsMeta>
 <CsMeta controls>
 folder Master
-gk_MasterOutput_level -50 50 -6
+gk_MasterOutput_level -50 50 0
 gk_Iterations 2 20 10 1
 gk_Duration_factor 0 20 2.4
 gk_Harmony_count 1 500 140 1
 gk_Score_duration 30 900 198
 gk_Base_tilt 0 360 90
-gk_Score_instrument 1 16 6 1
+gk_Score_instrument 1 16 1 1
 folder Reverbsc
 gk_Reverbsc_level -50 50 0
 gk_Reverbsc_feedback 0 0.99 0.95
@@ -241,7 +241,7 @@ gk_Sweeper_britehs 0 4 0.747302
 folder TubularBell
 gk_TubularBell_level -50 50 -7.9
 folder Harpsichord
-gk_Harpsichord_level -50 50 -5.36
+gk_Harpsichord_level -50 50 -7.9
 folder YiString
 gk_YiString_level -50 50 -5.09
 folder Xing
@@ -493,10 +493,10 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Orchestra sounding instruments 1–18 (see Master gk_Score_instrument),
                 // except instrument 12 (Blower), which is never used. There is also no
                 // Bower in this orchestra.
-                // gk_Score_instrument is the sound used at recursion level 1; each
-                // deeper level steps to the next allowed instrument (wrapping), so
-                // every level of recursion has a different sound (up to 17 levels
-                // before any sound repeats).
+                // gk_Score_instrument is the sound used at recursion level 1 (default 1,
+                // FMWaterBell, the first voice); each deeper level steps to the next
+                // allowed instrument (wrapping), so every level of recursion has a
+                // different sound (up to 17 levels before any sound repeats).
                 const blowerInstrument = 12;
                 const allowedInstruments = [];
                 for (let n = 1; n <= 18; n++) {
@@ -504,7 +504,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 }
                 const instrRaw = Number(host.control_parameters_addon.gk_Score_instrument);
                 const scoreInstr = Math.max(1, Math.min(18,
-                    Number.isFinite(instrRaw) ? Math.round(instrRaw) : 6));
+                    Number.isFinite(instrRaw) ? Math.round(instrRaw) : 1));
                 // Index of the first allowed instrument >= the requested one.
                 let startIndex = 0;
                 for (let n = 0; n < allowedInstruments.length; n++) {
@@ -690,7 +690,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower. Undo the following: "Also, the piece ends too soon; let final notes decay and reverb tail end." Just extend the f 0 time past the end of the score. Drop the master level by 6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds in time without altering pitches. Implement this shear in the L system rules.
+At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower. Undo the following: Also, the piece ends too soon; let final notes decay and reverb tail end. Just extend the f 0 time past the end of the score. Rescale loudness so maximum is -6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds in time from the lower right corner, without altering pitches. Implement this shear in the L system rules. Use the FMWaterBell as the first voice, and equalize loudness of voices.
 </CsMeta>
 <CsLicense>
         <div>
@@ -1156,7 +1156,10 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
         gk_Harpsichord_midi_dynamic_range chnexport "gk_Harpsichord_midi_dynamic_range", 3
         gk_Harpsichord_space_left_to_right chnexport "gk_Harpsichord_space_left_to_right", 3
         
-        gk_Harpsichord_level init -5.36
+        ; The five voices that were calibrated to peak at -24 dBFS (FMWaterBell,
+        ; Guitar, Plucked, TubularBell, Harpsichord) share the same level so that
+        ; their loudness is equal.
+        gk_Harpsichord_level init -7.9
         gk_Harpsichord_pick init .075
         gk_Harpsichord_reflection init .5
         gk_Harpsichord_pluck init .75
@@ -2509,10 +2512,10 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
         prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
         endin
 
-          gk_MasterOutput_level chnexport "gk_MasterOutput_level", 3 ; -6
+          gk_MasterOutput_level chnexport "gk_MasterOutput_level", 3 ; 0
           gS_MasterOutput_filename chnexport "gS_MasterOutput_filename", 3 ; ""
           
-          gk_MasterOutput_level init -6
+          gk_MasterOutput_level init 0
           gS_MasterOutput_filename init ""
         
           chn_k "gk_MasterOutput_output_level_left", 3
@@ -2522,15 +2525,32 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           aleft inleta "inleft"
           aright inleta "inright"
           ; The instruments were calibrated for 0dbfs = 3; with 0dbfs = 1 the
-          ; fixed factor 1/3 keeps the overall level the same. The master
-          ; level (now -6 dB by default) is applied on top of that.
+          ; fixed factor 1/3 keeps the overall level the same.
           k_gain = ampdb(gk_MasterOutput_level) / 3
           printks2 "Master gain: %f\n", k_gain
-          iamp init 1
           aleft butterlp aleft, 18000
           aright butterlp aright, 18000
-          a_out_left = aleft * k_gain
-          a_out_right = aright * k_gain
+          a_scaled_left = aleft * k_gain
+          a_scaled_right = aright * k_gain
+          ; Loudness ceiling: the maximum level of the whole piece is -6 dBFS.
+          ; A short look-ahead peak limiter rides the gain down only when the
+          ; mix would exceed the ceiling; everything below it is left untouched.
+          i_ceiling = ampdb(-6)
+          i_lookahead = 0.005
+          a_abs_left = abs(a_scaled_left)
+          a_abs_right = abs(a_scaled_right)
+          a_magnitude max a_abs_left, a_abs_right
+          a_envelope follow2 a_magnitude, 0.0005, 0.3
+          a_floor = i_ceiling
+          a_envelope_floored max a_envelope, a_floor
+          a_limit_gain = i_ceiling / a_envelope_floored
+          a_delayed_left delay a_scaled_left, i_lookahead
+          a_delayed_right delay a_scaled_right, i_lookahead
+          a_limited_left = a_delayed_left * a_limit_gain
+          a_limited_right = a_delayed_right * a_limit_gain
+          ; Safety: soft-clip anything that slips past the limiter attack.
+          a_out_left clip a_limited_left, 0, i_ceiling, 0.8
+          a_out_right clip a_limited_right, 0, i_ceiling, 0.8
           outs a_out_left, a_out_right
         ; k_times times 
         ; printks "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, nstrstr(p1), p1, k_times, p3, p4, p5, p7, active(p1), k(a_left), k(a_right)
