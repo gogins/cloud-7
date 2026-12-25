@@ -493,10 +493,11 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // Orchestra sounding instruments 1–18 (see Master gk_Score_instrument),
                 // except instrument 12 (Blower), which is never used. There is also no
                 // Bower in this orchestra.
-                // gk_Score_instrument is the sound used at recursion level 1 (default 1,
-                // FMWaterBell, the first voice); each deeper level steps to the next
-                // allowed instrument (wrapping), so every level of recursion has a
-                // different sound (up to 17 levels before any sound repeats).
+                // gk_Score_instrument is the sound used at recursion level 1; each
+                // deeper level steps to the next allowed instrument (wrapping), so
+                // every level of recursion has a different sound (up to 17 levels
+                // before any sound repeats). FMWaterBell is instrument 10, the first
+                // sound in the generated score.
                 const blowerInstrument = 12;
                 const allowedInstruments = [];
                 for (let n = 1; n <= 18; n++) {
@@ -768,6 +769,9 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           ksmps = 128
           nchnls = 2
           0dbfs = 1
+          ; Standalone Csound does not inject these cloud-7 globals.
+          gi_cloud5_performance_mode init 1
+          gS_cloud5_soundfile_name init "parametric-lindenmayer.wav"
           
           ; Ensure the same random stream for each rendering.
           ; rand, randh, randi, rnd(x) and birnd(x) are not affected by seed.
@@ -831,107 +835,47 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           prealloc 8, 20
           prealloc 9, 20
         
-        gi_Kung4_detune_cents chnexport "gk_Kung4_detune_cents", 3
-        gi_Kung4_detune_cents init 8
-        gk_Kung4_level chnexport "gk_Kung4_level", 3
-        gk_Kung4_level init 2.28
-        gk_Kung4_midi_dynamic_range chnexport "gk_Kung4_midi_dynamic_range", 3
-        gk_Kung4_midi_dynamic_range init 30
-        gk_Kung4_space_left_to_right chnexport "gk_Kung4_space_left_to_right", 3
-        gk_Kung4_space_left_to_right init .5
-        gi_Kung4_modulation_ratio_start chnexport "gi_Kung4_modulation_ratio_start", 3
-        gi_Kung4_modulation_ratio_start init 1.7
-        gi_Kung4_modulation_ratio_end chnexport "gi_Kung4_modulation_ratio_end", 3
-        gi_Kung4_modulation_ratio_end init .5
-        
-        gi_Kung4_sine ftgen 0, 0, 65537, 10, 1
-        gi_Kung4_cosine ftgen 0, 0, 65537, 11, 1
-        gi_Kung4_ln ftgen 0, 9, 65537, -12, 20.0  ;unscaled ln(I(x)) from 0 to 20.0
-        /**
-         * This is yet another attempt to adapt this beautiful sound for use in 
-         * wider contexts.
-         */
-        instr Kung4
-        i_instrument = p1
-        i_time = p2
-        ; Make indefinite notes last no longer than the physical decay.
-        i_instrument_duration = 999999
-        if p3 == -1 then
-        i_duration = i_instrument_duration
-        else
-        i_duration = p3
-        endif
-        ;print i_duration
-        i_midi_key = p4
-        i_midi_dynamic_range = i(gk_Kung4_midi_dynamic_range)
-        i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.5 - i_midi_dynamic_range / 2)
-        k_space_front_to_back = p6
-        if p7 ==0 then
-        k_space_left_to_right = gk_Kung4_space_left_to_right
-        else
-        k_space_left_to_right = p7
-        endif
-        k_space_bottom_to_top = p8
-        i_phase = p9
-        i_frequency = cpsmidinn(i_midi_key)
-        ; Adjust the following value until "overall amps" at the end of performance is about -6 dB.
-        i_level_correction = 130 + 8 + 6
-        i_normalization = ampdb(-i_level_correction) / 2
-        i_amplitude = ampdb(i_midi_velocity) * i_normalization
-        k_gain = ampdb(gk_Kung4_level)
-        ishift = gi_Kung4_detune_cents/12000
-        ipch = cpsmidinn(i_midi_key)
-        ioct = octmidinn(i_midi_key)
-        kvib poscil 1/120, ipch/50, gi_Kung4_sine
-        ; The instrument envelope should observe limits.
-        if (i_duration > 10) then
-        i_instrument_attack = 10 / 3
-        elseif (i_duration < 1) then
-        i_instrument_attack = 1 / 3
-        else
-        i_instrument_attack = i_duration / 3
-        endif
-        ;print i_instrument_attack
-        ;i_instrument_duration -= (2 * i_instrument_attack)
-        aadsr linsegr 0, i_instrument_attack, 1.0, i_duration, 1.0, 0.1, 0 ;ADSR envelope
-        amodi linseg 0, i_instrument_attack, 5, i_duration, 3, i_instrument_attack, 0 ;ADSR envelope for I
-        amodr linseg gi_Kung4_modulation_ratio_start, i_duration, gi_Kung4_modulation_ratio_end ;r moves from p6->p7 in p3 sec.
-        a1 = amodi*(amodr-1/amodr)/2
-        a1ndx = abs(a1*2/20) ;a1*2 is normalized from 0-1.
-        a2 = amodi*(amodr+1/amodr)/2
-        a3 tablei a1ndx, gi_Kung4_ln, 1 ;lookup tbl in f3, normal index
-        ao1 poscil a1, ipch, gi_Kung4_cosine ;cosine
-        a4 = exp(-0.5*a3+ao1)
-        ao2 poscil a2*ipch, ipch, gi_Kung4_cosine ;cosine
-        a_out_left poscil 1000*aadsr*a4, ao2+cpsoct(ioct+ishift), gi_Kung4_sine ;fnl outleft
-        a_out_right poscil 1000*aadsr*a4, ao2+cpsoct(ioct-ishift), gi_Kung4_sine ;fnl outright
-        i_declick_minimum = .003
-        i_attack = .001 / i_frequency + i_declick_minimum
-        i_exponent = 7
-        a_physical_envelope = aadsr ;  transeg 0,   i_attack, i_exponent,  1,   i_duration, -i_exponent,  0
-        ; The de-clicking envelope must have attack and release segments that damp 
-        ; artifacts in the signal. The duration of these segments depends on 
-        ; the behavior of the instrument, and may vary as a function of frequency.
-        i_declick_attack = i_attack
-        i_declick_release = i_declick_minimum * 2
-        ; The end of the note must be extended _past_ the end of the release segment.
-        xtratim 0.12
-        ;print i_declick_attack
-        ;print i_declick_release
-        ;print i_duration
-        a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
-        ; The envelope of the instrument is the product of the physical envelope times 
-        ; the declicking envelope. 
-        a_envelope = a_physical_envelope * a_declicking_envelope
-        ; That envelope is then low-pass filtered to remove most discontinuities.
-        a_filtered_envelope tonex a_envelope, 40, 4
-        a_out_left = a_out_left * i_amplitude * a_filtered_envelope * k_gain 
-        a_out_right = a_out_right * i_amplitude * a_filtered_envelope * k_gain 
-        
-        outleta "outleft", a_out_left 
-        outleta "outright", a_out_right
-        prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
-        endin
+          gk_Buzzer_attack chnexport "gk_Buzzer_attack", 3
+          gk_Buzzer_release chnexport "gk_Buzzer_release", 3
+          gk_Buzzer_harmonics chnexport "gk_Buzzer_harmonics", 3
+          gk_Buzzer_level chnexport "gk_Buzzer_level", 3
+          gk_Buzzer_midi_dynamic_range chnexport "gk_Buzzer_midi_dynamic_range", 3
+          gk_Buzzer_attack init .125
+          gk_Buzzer_release init .1
+          gk_Buzzer_harmonics init 8
+          gk_Buzzer_level init 5.1
+          gk_Buzzer_midi_dynamic_range init 20
+          gi_Buzzer_sine ftgen 0, 0, 65537, 10, 1
+          instr Buzzer
+          i_instrument = p1
+          i_time = p2
+          i_duration = p3
+          i_midi_key = p4
+          i_midi_dynamic_range = i(gk_Buzzer_midi_dynamic_range)
+          i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.5 - i_midi_dynamic_range / 2)
+          k_space_front_to_back = p6
+          k_space_left_to_right = p7
+          k_space_bottom_to_top = p8
+          i_phase = p9
+          i_frequency = cpsmidinn(i_midi_key)
+          ; Adjust the following value until "overall amps" at the end of performance is about -6 dB.
+          i_level_correction = 75
+          i_normalization = ampdb(-i_level_correction) / 2
+          i_amplitude = ampdb(i_midi_velocity) * i_normalization
+          k_gain = ampdb(gk_Buzzer_level)
+          i_attack = i(gk_Buzzer_attack)
+          i_release = i(gk_Buzzer_release)
+          i_sustain = p3
+          xtratim i_release + 0.02
+          a_envelope transegr 0.0, i_attack / 2.0, 1.5, i_amplitude / 2.0, i_attack / 2.0, -1.5, i_amplitude, i_sustain, 0.0, i_amplitude, i_release / 2.0, 1.5, i_amplitude / 2.0, i_release / 2.0, -1.5, 0
+          a_signal buzz a_envelope, i_frequency, gk_Buzzer_harmonics, gi_Buzzer_sine
+          a_signal = a_signal * k_gain
+          prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
+          a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
+          outleta "outleft", a_out_left
+          outleta "outright", a_out_right
+          ;printks "Buzzer         i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
+          endin
 
           gk_Guitar_midi_dynamic_range chnexport "gk_Guitar_midi_dynamic_range", 3 ; 127
         gk_Guitar_midi_dynamic_range init 30
@@ -1698,46 +1642,71 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           ; (A direct "outs" here bypassed the master level; all sound now goes through MasterOutput.)
           endin
             
-          gk_Buzzer_attack chnexport "gk_Buzzer_attack", 3
-          gk_Buzzer_release chnexport "gk_Buzzer_release", 3
-          gk_Buzzer_harmonics chnexport "gk_Buzzer_harmonics", 3
-          gk_Buzzer_level chnexport "gk_Buzzer_level", 3
-          gk_Buzzer_midi_dynamic_range chnexport "gk_Buzzer_midi_dynamic_range", 3
-          gk_Buzzer_attack init .125
-          gk_Buzzer_release init .1
-          gk_Buzzer_harmonics init 8
-          gk_Buzzer_level init 5.1
-          gk_Buzzer_midi_dynamic_range init 20
-          gi_Buzzer_sine ftgen 0, 0, 65537, 10, 1
-          instr Buzzer
+          //////////////////////////////////////////////
+          // Original by Steven Yi.
+          // Adapted by Michael Gogins.
+          //////////////////////////////////////////////
+          gk_FMWaterBell_level chnexport "gk_FMWaterBell_level", 3 ; 0
+          gi_FMWaterBell_attack chnexport "gi_FMWaterBell_attack", 3 ; 0.002
+          gi_FMWaterBell_release chnexport "gi_FMWaterBell_release", 3 ; 0.01
+          gi_FMWaterBell_sustain chnexport "gi_FMWaterBell_sustain", 3 ; 20
+          gi_FMWaterBell_sustain_level chnexport "gi_FMWaterBell_sustain_level", 3 ; .1
+          gk_FMWaterBell_index chnexport "gk_FMWaterBell_index", 3 ; .5
+          gk_FMWaterBell_crossfade chnexport "gk_FMWaterBell_crossfade", 3 ; .5
+          gk_FMWaterBell_vibrato_depth chnexport "gk_FMWaterBell_vibrato_depth", 3 ; 0.05
+          gk_FMWaterBell_vibrato_rate chnexport "gk_FMWaterBell_vibrato_rate", 3 ; 6
+          gk_FMWaterBell_midi_dynamic_range chnexport "gk_FMWaterBell_midi_dynamic_range", 3 ; 20
+          gk_FMWaterBell_level init -7.9
+          gi_FMWaterBell_attack init 0.002
+          gi_FMWaterBell_release init 0.01
+          gi_FMWaterBell_sustain init 20
+          gi_FMWaterBell_sustain_level init .1
+          gk_FMWaterBell_index init .5
+          gk_FMWaterBell_crossfade init .5
+          gk_FMWaterBell_vibrato_depth init 0.05
+          gk_FMWaterBell_vibrato_rate init 6
+          gk_FMWaterBell_midi_dynamic_range init 20
+          gk_FMWaterBell_space_left_to_right chnexport "gk_FMWaterBell_space_left_to_right", 3
+          gk_FMWaterBell_space_left_to_right init .5
+          gi_FMWaterBell_cosine ftgen 0, 0, 65537, 11, 1
+          instr FMWaterBell
           i_instrument = p1
           i_time = p2
           i_duration = p3
+          ; One of the envelopes in this instrument should be releasing, and use this:
+          i_sustain = 1000
+          xtratim gi_FMWaterBell_attack + gi_FMWaterBell_release
           i_midi_key = p4
-          i_midi_dynamic_range = i(gk_Buzzer_midi_dynamic_range)
-          i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.5 - i_midi_dynamic_range / 2)
+          i_midi_dynamic_range = i(gk_FMWaterBell_midi_dynamic_range)
+          i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.6 - i_midi_dynamic_range / 2)
           k_space_front_to_back = p6
+          if p7 == 0 then
+          k_space_left_to_right = gk_FMWaterBell_space_left_to_right
+          else
           k_space_left_to_right = p7
+          endif
           k_space_bottom_to_top = p8
           i_phase = p9
           i_frequency = cpsmidinn(i_midi_key)
           ; Adjust the following value until "overall amps" at the end of performance is about -6 dB.
-          i_level_correction = 75
+          i_level_correction = 80
           i_normalization = ampdb(-i_level_correction) / 2
-          i_amplitude = ampdb(i_midi_velocity) * i_normalization
-          k_gain = ampdb(gk_Buzzer_level)
-          i_attack = i(gk_Buzzer_attack)
-          i_release = i(gk_Buzzer_release)
-          i_sustain = p3
-          xtratim i_release + 0.02
-          a_envelope transegr 0.0, i_attack / 2.0, 1.5, i_amplitude / 2.0, i_attack / 2.0, -1.5, i_amplitude, i_sustain, 0.0, i_amplitude, i_release / 2.0, 1.5, i_amplitude / 2.0, i_release / 2.0, -1.5, 0
-          a_signal buzz a_envelope, i_frequency, gk_Buzzer_harmonics, gi_Buzzer_sine
-          a_signal = a_signal * k_gain
-          prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
+          i_amplitude = ampdb(i_midi_velocity) * i_normalization * 1.6
+          k_gain = ampdb(gk_FMWaterBell_level)
+          i_releasing_attack = 3 / min(i_frequency, 256)
+          i_releasing_release = .01
+          a_signal fmbell	1, i_frequency, gk_FMWaterBell_index, gk_FMWaterBell_crossfade, gk_FMWaterBell_vibrato_depth, gk_FMWaterBell_vibrato_rate, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine ;, gi_FMWaterBell_sustain
+          a_envelope transeg 0, gi_FMWaterBell_attack, 6,  1, gi_FMWaterBell_sustain, -6,  0
+          a_declicking cossegr 0, i_releasing_attack, 1, gi_FMWaterBell_sustain - 1, 1, i_releasing_release, 0
+          ;;;a_signal = a_signal * i_amplitude * a_envelope * a_declicking * k_gain
+          ; Calibrated so MIDI velocity 80 peaks at -24 dBFS (0dbfs=3), independent of gk_*_level.
+          i_ref_level_scale = 6.76429068
+          a_signal = a_signal * i_amplitude * a_envelope * a_declicking * k_gain * i_ref_level_scale
           a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
           outleta "outleft", a_out_left
           outleta "outright", a_out_right
-          ;printks "Buzzer         i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
+          prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
+          ;printks "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
           endin
             
         gk_Shiner_midi_dynamic_range chnexport "gk_Shiner_midi_dynamic_range", 3 ;  127
@@ -2290,72 +2259,107 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
         prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
         endin
         
-          //////////////////////////////////////////////
-          // Original by Steven Yi.
-          // Adapted by Michael Gogins.
-          //////////////////////////////////////////////
-          gk_FMWaterBell_level chnexport "gk_FMWaterBell_level", 3 ; 0
-          gi_FMWaterBell_attack chnexport "gi_FMWaterBell_attack", 3 ; 0.002
-          gi_FMWaterBell_release chnexport "gi_FMWaterBell_release", 3 ; 0.01
-          gi_FMWaterBell_sustain chnexport "gi_FMWaterBell_sustain", 3 ; 20
-          gi_FMWaterBell_sustain_level chnexport "gi_FMWaterBell_sustain_level", 3 ; .1
-          gk_FMWaterBell_index chnexport "gk_FMWaterBell_index", 3 ; .5
-          gk_FMWaterBell_crossfade chnexport "gk_FMWaterBell_crossfade", 3 ; .5
-          gk_FMWaterBell_vibrato_depth chnexport "gk_FMWaterBell_vibrato_depth", 3 ; 0.05
-          gk_FMWaterBell_vibrato_rate chnexport "gk_FMWaterBell_vibrato_rate", 3 ; 6
-          gk_FMWaterBell_midi_dynamic_range chnexport "gk_FMWaterBell_midi_dynamic_range", 3 ; 20
-          gk_FMWaterBell_level init -7.9
-          gi_FMWaterBell_attack init 0.002
-          gi_FMWaterBell_release init 0.01
-          gi_FMWaterBell_sustain init 20
-          gi_FMWaterBell_sustain_level init .1
-          gk_FMWaterBell_index init .5
-          gk_FMWaterBell_crossfade init .5
-          gk_FMWaterBell_vibrato_depth init 0.05
-          gk_FMWaterBell_vibrato_rate init 6
-          gk_FMWaterBell_midi_dynamic_range init 20
-          gk_FMWaterBell_space_left_to_right chnexport "gk_FMWaterBell_space_left_to_right", 3
-          gk_FMWaterBell_space_left_to_right init .5
-          gi_FMWaterBell_cosine ftgen 0, 0, 65537, 11, 1
-          instr FMWaterBell
-          i_instrument = p1
-          i_time = p2
-          i_duration = p3
-          ; One of the envelopes in this instrument should be releasing, and use this:
-          i_sustain = 1000
-          xtratim gi_FMWaterBell_attack + gi_FMWaterBell_release
-          i_midi_key = p4
-          i_midi_dynamic_range = i(gk_FMWaterBell_midi_dynamic_range)
-          i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.6 - i_midi_dynamic_range / 2)
-          k_space_front_to_back = p6
-          if p7 == 0 then
-          k_space_left_to_right = gk_FMWaterBell_space_left_to_right
-          else
-          k_space_left_to_right = p7
-          endif
-          k_space_bottom_to_top = p8
-          i_phase = p9
-          i_frequency = cpsmidinn(i_midi_key)
-          ; Adjust the following value until "overall amps" at the end of performance is about -6 dB.
-          i_level_correction = 80
-          i_normalization = ampdb(-i_level_correction) / 2
-          i_amplitude = ampdb(i_midi_velocity) * i_normalization * 1.6
-          k_gain = ampdb(gk_FMWaterBell_level)
-          i_releasing_attack = 3 / min(i_frequency, 256)
-          i_releasing_release = .01
-          a_signal fmbell	1, i_frequency, gk_FMWaterBell_index, gk_FMWaterBell_crossfade, gk_FMWaterBell_vibrato_depth, gk_FMWaterBell_vibrato_rate, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine, gi_FMWaterBell_cosine ;, gi_FMWaterBell_sustain
-          a_envelope transeg 0, gi_FMWaterBell_attack, 6,  1, gi_FMWaterBell_sustain, -6,  0
-          a_declicking cossegr 0, i_releasing_attack, 1, gi_FMWaterBell_sustain - 1, 1, i_releasing_release, 0
-          ;;;a_signal = a_signal * i_amplitude * a_envelope * a_declicking * k_gain
-          ; Calibrated so MIDI velocity 80 peaks at -24 dBFS (0dbfs=3), independent of gk_*_level.
-          i_ref_level_scale = 6.76429068
-          a_signal = a_signal * i_amplitude * a_envelope * a_declicking * k_gain * i_ref_level_scale
-          a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
-          outleta "outleft", a_out_left
-          outleta "outright", a_out_right
-          prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
-          ;printks "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
-          endin
+        gi_Kung4_detune_cents chnexport "gk_Kung4_detune_cents", 3
+        gi_Kung4_detune_cents init 8
+        gk_Kung4_level chnexport "gk_Kung4_level", 3
+        gk_Kung4_level init 2.28
+        gk_Kung4_midi_dynamic_range chnexport "gk_Kung4_midi_dynamic_range", 3
+        gk_Kung4_midi_dynamic_range init 30
+        gk_Kung4_space_left_to_right chnexport "gk_Kung4_space_left_to_right", 3
+        gk_Kung4_space_left_to_right init .5
+        gi_Kung4_modulation_ratio_start chnexport "gi_Kung4_modulation_ratio_start", 3
+        gi_Kung4_modulation_ratio_start init 1.7
+        gi_Kung4_modulation_ratio_end chnexport "gi_Kung4_modulation_ratio_end", 3
+        gi_Kung4_modulation_ratio_end init .5
+        
+        gi_Kung4_sine ftgen 0, 0, 65537, 10, 1
+        gi_Kung4_cosine ftgen 0, 0, 65537, 11, 1
+        gi_Kung4_ln ftgen 0, 9, 65537, -12, 20.0  ;unscaled ln(I(x)) from 0 to 20.0
+        /**
+         * This is yet another attempt to adapt this beautiful sound for use in 
+         * wider contexts.
+         */
+        instr Kung4
+        i_instrument = p1
+        i_time = p2
+        ; Make indefinite notes last no longer than the physical decay.
+        i_instrument_duration = 999999
+        if p3 == -1 then
+        i_duration = i_instrument_duration
+        else
+        i_duration = p3
+        endif
+        ;print i_duration
+        i_midi_key = p4
+        i_midi_dynamic_range = i(gk_Kung4_midi_dynamic_range)
+        i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.5 - i_midi_dynamic_range / 2)
+        k_space_front_to_back = p6
+        if p7 ==0 then
+        k_space_left_to_right = gk_Kung4_space_left_to_right
+        else
+        k_space_left_to_right = p7
+        endif
+        k_space_bottom_to_top = p8
+        i_phase = p9
+        i_frequency = cpsmidinn(i_midi_key)
+        ; Adjust the following value until "overall amps" at the end of performance is about -6 dB.
+        i_level_correction = 130 + 8 + 6
+        i_normalization = ampdb(-i_level_correction) / 2
+        i_amplitude = ampdb(i_midi_velocity) * i_normalization
+        k_gain = ampdb(gk_Kung4_level)
+        ishift = gi_Kung4_detune_cents/12000
+        ipch = cpsmidinn(i_midi_key)
+        ioct = octmidinn(i_midi_key)
+        kvib poscil 1/120, ipch/50, gi_Kung4_sine
+        ; The instrument envelope should observe limits.
+        if (i_duration > 10) then
+        i_instrument_attack = 10 / 3
+        elseif (i_duration < 1) then
+        i_instrument_attack = 1 / 3
+        else
+        i_instrument_attack = i_duration / 3
+        endif
+        ;print i_instrument_attack
+        ;i_instrument_duration -= (2 * i_instrument_attack)
+        aadsr linsegr 0, i_instrument_attack, 1.0, i_duration, 1.0, 0.1, 0 ;ADSR envelope
+        amodi linseg 0, i_instrument_attack, 5, i_duration, 3, i_instrument_attack, 0 ;ADSR envelope for I
+        amodr linseg gi_Kung4_modulation_ratio_start, i_duration, gi_Kung4_modulation_ratio_end ;r moves from p6->p7 in p3 sec.
+        a1 = amodi*(amodr-1/amodr)/2
+        a1ndx = abs(a1*2/20) ;a1*2 is normalized from 0-1.
+        a2 = amodi*(amodr+1/amodr)/2
+        a3 tablei a1ndx, gi_Kung4_ln, 1 ;lookup tbl in f3, normal index
+        ao1 poscil a1, ipch, gi_Kung4_cosine ;cosine
+        a4 = exp(-0.5*a3+ao1)
+        ao2 poscil a2*ipch, ipch, gi_Kung4_cosine ;cosine
+        a_out_left poscil 1000*aadsr*a4, ao2+cpsoct(ioct+ishift), gi_Kung4_sine ;fnl outleft
+        a_out_right poscil 1000*aadsr*a4, ao2+cpsoct(ioct-ishift), gi_Kung4_sine ;fnl outright
+        i_declick_minimum = .003
+        i_attack = .001 / i_frequency + i_declick_minimum
+        i_exponent = 7
+        a_physical_envelope = aadsr ;  transeg 0,   i_attack, i_exponent,  1,   i_duration, -i_exponent,  0
+        ; The de-clicking envelope must have attack and release segments that damp 
+        ; artifacts in the signal. The duration of these segments depends on 
+        ; the behavior of the instrument, and may vary as a function of frequency.
+        i_declick_attack = i_attack
+        i_declick_release = i_declick_minimum * 2
+        ; The end of the note must be extended _past_ the end of the release segment.
+        xtratim 0.12
+        ;print i_declick_attack
+        ;print i_declick_release
+        ;print i_duration
+        a_declicking_envelope cossegr 0, i_declick_attack, 1,  i_duration, 1,  i_declick_release, 0
+        ; The envelope of the instrument is the product of the physical envelope times 
+        ; the declicking envelope. 
+        a_envelope = a_physical_envelope * a_declicking_envelope
+        ; That envelope is then low-pass filtered to remove most discontinuities.
+        a_filtered_envelope tonex a_envelope, 40, 4
+        a_out_left = a_out_left * i_amplitude * a_filtered_envelope * k_gain 
+        a_out_right = a_out_right * i_amplitude * a_filtered_envelope * k_gain 
+        
+        outleta "outleft", a_out_left 
+        outleta "outright", a_out_right
+        prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
+        endin
         gk_YiString_midi_dynamic_range chnexport "gk_YiString_midi_dynamic_range", 3 ;  127
         gk_YiString_level chnexport "gk_YiString_level", 3 ;  0
         gk_YiString_reverb_send chnexport "gk_YiString_reverb_send", 3 ;  .5
