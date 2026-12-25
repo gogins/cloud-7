@@ -332,7 +332,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 // level, and that level selects the instrument (sound) of the note
                 // at the vertex the segment reaches.
                 //
-                // The axiom begins with 'S', the global shear operator. 'S' is a
+                // The axiom begins with 'S', the global affine shear operator. 'S' is a
                 // rewriting-rule symbol that rewrites to itself; when the turtle
                 // interprets it, every vertex from then on is passed through a
                 // shear transformation (time += k * (key - lowest key)), so the whole
@@ -454,7 +454,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
                 const unshearedSpanX = Math.max(1e-9, unsheared.maxX - unsheared.minX);
                 const geomHeight = Math.max(1e-9, unsheared.maxY - unsheared.minY);
 
-                // Global shear, implemented by the 'S' symbol of the L-system: the
+                // Global affine shear, implemented by the 'S' symbol of the L-system: the
                 // upper right corner of the triangle (max time, max key) is moved 2
                 // seconds later than the lower right corner, which stays where it is,
                 // and the key (pitch) of every vertex is unchanged. The final score is
@@ -687,7 +687,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
         }
 </CsMeta>
 <CsMeta prompt>
-At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument. Use FMWaterBell, but don't use Blower or Bower. Equalize the loudness of the voices.  Let final notes decay and reverb tail end before Csound stops; just extend the f 0 time past the end of the score. Rescale loudness so maximum is -6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds, without altering the lower right corner or the pitches. Implement this shear in the L system rules.
+At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument. Use FMWaterBell, but don't use Blower or Bower. Equalize the loudness of the voices.  Let final notes decay and reverb tail end before Csound stops; just extend the f 0 time 4 seconds past the end of the last note. Rescale loudness so maximum is -6 dB. Use a global affine shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds, without altering the lower right corner or the pitches. But implement this shear in the L system rules.
 </CsMeta>
 <CsLicense>
         <div>
@@ -2567,6 +2567,8 @@ At level 3 of recursion, modulate to the next key one third lower, alternating b
           
           </CsInstruments>
           <CsScore>
-          f 0 [ 7 * 60 ]
+          ; The last note ends at the score duration (gk_Score_duration, 198 s);
+          ; f 0 runs 4 seconds past that so the final notes and the reverb tail die away.
+          f 0 [ 198 + 4 ]
           </CsScore>
         </CsoundSynthesizer>
