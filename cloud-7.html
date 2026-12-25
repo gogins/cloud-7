@@ -594,6 +594,9 @@
       color: #fff;
       border: 1px solid rgba(255, 255, 200, 0.28);
       padding: 0.35rem 0.5rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      overflow-x: hidden;
     }
 
     #preamble_dialog textarea:focus {
@@ -753,6 +756,14 @@
       min-height: 0;
       overflow: hidden;
       background: transparent;
+    }
+
+    #prompt_text .ace_scrollbar-h {
+      display: none !important;
+    }
+
+    #prompt_text .ace_scroller {
+      overflow-x: hidden;
     }
 
     .ace_editor {
@@ -1382,7 +1393,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       let pieceEditor = null;
       let promptEditor = null;
 
-      function createAce(id, mode, spell, placeholder) {
+      function createAce(id, mode, spell, placeholder, wrap) {
         const ed = ace.edit(id, {
           theme: "ace/theme/tomorrow_night",
           mode: mode,
@@ -1391,7 +1402,8 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           showPrintMargin: false,
           displayIndentGuides: false,
           useWorker: false,
-          wrap: false,
+          wrap: wrap ? "free" : false,
+          indentedSoftWrap: false,
           behavioursEnabled: false,
           highlightActiveLine: true,
           showFoldWidgets: true,
@@ -1414,9 +1426,12 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           return;
         }
         ace.config.set("basePath", ACE_BASE);
-        pieceEditor = createAce("editor_text", "ace/mode/csound_document", false, "");
-        promptEditor = createAce("prompt_text", "ace/mode/text", true, "Prompt");
-        promptEditor.setOption("wrap", true);
+        pieceEditor = createAce("editor_text", "ace/mode/csound_document", false, "", false);
+        promptEditor = createAce("prompt_text", "ace/mode/text", true, "Prompt", true);
+        promptEditor.session.setUseWrapMode(true);
+        promptEditor.session.setOption("wrap", "free");
+        promptEditor.session.setOption("indentedSoftWrap", false);
+        promptEditor.setOption("indentedSoftWrap", false);
       }
 
       function aceField(ed) {
@@ -1585,6 +1600,12 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           const ed = name === "editor" ? pieceEditor : promptEditor;
           requestAnimationFrame(() => {
             if (!ed) return;
+            if (name === "prompt") {
+              ed.session.setUseWrapMode(true);
+              ed.session.setOption("wrap", "free");
+              ed.session.setOption("indentedSoftWrap", false);
+              ed.setOption("indentedSoftWrap", false);
+            }
             ed.resize(true);
             ed.focus();
           });
@@ -3393,7 +3414,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           return;
         }
         setPromptBusy(true);
-        log("Sending");
+        log("Waiting for response...");
         try {
           const reply = await requestPiece(key, selectedPiece.title, prompt, editor.value);
           const csd = extractCsd(reply);

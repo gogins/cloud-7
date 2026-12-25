@@ -18,21 +18,21 @@ Submit bug reports or suggestions to [https://github.com/gogins/cloud-7/issues](
 
 ## Installation
 
-Choose one way to open cloud-7, then continue with Configuration.
+### Local Files
 
-### GitHub Pages
-
-1. Open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on a computer, a phone, or another device.
-2. Continue with Configuration. On GitHub Pages, pieces are kept in a GitHub repository.
-
-### Files on a computer
-
-A local browser session and NW.js both need the cloud-7 files on that computer.
+A local Web server and NW.js both need the cloud-7 files on the computer.
 
 1. Clone [https://github.com/gogins/cloud-7](https://github.com/gogins/cloud-7), or [download the repository as a ZIP file](https://github.com/gogins/cloud-7/archive/refs/heads/main.zip) and unzip it.
 2. Keep `cloud-7.html`, `package.json`, `deps/`, and the other root files together. That directory is the cloud-7 root.
 
-### Local browser
+Choose one way to open cloud-7, then continue with Configuration.
+
+### Web Server is GitHub Pages
+
+1. Open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on a computer, a phone, or another device.
+2. Continue with Configuration. On GitHub Pages, pieces are kept in a GitHub repository.
+
+### Local Web Server
 
 1. Install the files on a computer, as above.
 2. In the cloud-7 root directory, start:
@@ -176,7 +176,7 @@ The shader canvas sits behind the other overlays and does not take focus. Until 
 
 **Pieces** is the list of current files, with no title of its own. While GitHub is being read, that list names the piece being fetched, and the version number when the file is numbered. **Settings** holds **Pieces store**, the MIDI helper, the soundfile helper, the API key, the GitHub repository, the GitHub token, **Prompt preamble**, and **Apply**. The API key and the GitHub token stay in IndexedDB on that device. Prompt preamble edits `cloud-7-preamble.md`.
 
-**Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. The roll is created when **Score** opens. Drag to orbit, the wheel zooms, and the right button pans. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
+**Edit** and **Prompt** use the Ace editor in `deps/ace/`. **Strudel** uses `@strudel/repl`. Its pattern can play through Csound. **Score** is a piano-roll view of the `CsScore` notes, drawn with the Three.js copy in `deps/three/`. The roll is created when **Score** opens. Drag to orbit, the wheel zooms, and the right button pans. Double-click the roll to return immediately to the original fitted view. A note belongs on the roll when every `i` statement uses p4 as a pitch-class (`8.00` is middle C) or every `i` statement uses p4 as a MIDI key.
 
 ## Inside a Piece
 
