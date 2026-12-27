@@ -27,12 +27,30 @@
             <p>I compose algorithmic and electroacoustic music, and build tools for
                 making music in Web browsers (and other places) with
                 <a href="https://csound.com/">Csound</a>,
-                <a href="https://github.com/gogins/csound-ac">CsoundAC</a>, and
-                related systems.</p>
+                <a href="https://github.com/gogins/csound-ac">CsoundAC</a>, 
+                artificial intelligence, and other systems.
+            </p>
 
             <h2 id="studio">cloud-7</h2>
-            <p>Pieces play here in the browser, performed by Csound.
-                <a href="cloud-7.html">Open cloud-7</a>.</p>
+            <p><a href="cloud-7.html">cloud-7</a> is my current studio environment. It 
+                replaces cloud-5. Advantages include:</p>
+            <ul>
+                <li>Uses the standard <a href="https://github.com/csound/csound/tree/main/csound/browser"><code>@csound/browser</code></a> build for WASM.</li>
+                <li>Can also use <code>NW.js</code> to run <code>csound.nwjs</code>, a native build of Csound 
+                    for the desktop; this enables use of plugin opcodes, VST3 plugins, and other features.  </li>
+                <li>Uses standard Strudel.</li>
+                <li>More natural and intuitive interface -- 
+                    an application, instead of a toolkit.</li>
+                <li>A piece is a single .csd file that embeds custom code in <code>&lt;CsMeta&gt;</code> tags.</li>
+                <li>Users can work on their computer with a local Web server, or they can 
+                    create a GitHub repository for storing their work; that enables users to work 
+                    on pieces in any environment, including smartphones and tablets.
+                    Pieces can be shared with others, and can be used in other projects.</li>
+                <li>Users can use artificial intelligence via verbal or textual prompts 
+                    to create and edit pieces.
+                </li>
+            </ul>
+                
 
             <h2 id="evoking-harmony-via-convolution">Evoking Harmony via Convolution</h2>
             <ul class="media-list">
