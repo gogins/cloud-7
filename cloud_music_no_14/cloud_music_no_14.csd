@@ -107,7 +107,7 @@
                 </svg>
             </a>
 </CsLicense>
-<CsMeta shader>
+<CsMeta cloud7-shader>
 #version 300 es
             #line 187
             precision highp float;
@@ -266,17 +266,17 @@
         //fragColor = vec4(uv.x,uv.y,0.,1.0);
     }
 </CsMeta>
-<CsMeta vertex>
+<CsMeta cloud7-vertex>
 #version 300 es
         in vec2 inPos;
         void main() {
             gl_Position = vec4(inPos.xy, 0.0, 1.0);
         }
 </CsMeta>
-<CsMeta sample>
+<CsMeta cloud7-sample>
 row
 </CsMeta>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Composition
 NoteTempo 0 200 172.849656
 NoteDensity 5 200 88.877813

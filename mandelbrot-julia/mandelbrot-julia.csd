@@ -1,5 +1,5 @@
 <CsoundSynthesizer>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Master
 gk_MasterOutput_level -50 50 7
 gk_Iterations 2 9 4 1
@@ -283,7 +283,7 @@ gk_Xing_level -50 50 0
         </p></div>
     
 </CsLicense>
-<CsMeta element>
+<CsMeta cloud7-element>
 mandelbrot-julia deps/mandelbrot-julia.js
 </CsMeta>
           <CsOptions>

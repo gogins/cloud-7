@@ -84,10 +84,10 @@
                     </dl>
                 </div>
 </CsLicense>
-<CsMeta element>
+<CsMeta cloud7-element>
 trichord-space deps/trichord-space.js
 </CsMeta>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Master
 gk_ReverbSC_feedback 0 1 0.85
 gi_ReverbSC_delay_modulation 0 3 0.35

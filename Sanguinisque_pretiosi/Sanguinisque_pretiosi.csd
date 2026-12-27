@@ -23,10 +23,10 @@ movement modulates up 4 semitones to just G-sharp Phrygian. A bridging
 G-sharp hold then yields to section 3 back in E Phrygian, with quartal
 voices under the cantus as the high voice (centered).
 </CsLicense>
-<CsMeta prompt>
+<CsMeta cloud7-prompt>
 Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and Droner. Keep the studio form, just intonation, pans, loudness, and 0dbfs.
 </CsMeta>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Master
 gk_MasterOutput_level -50 50 -9
 folder Reverb
@@ -44,7 +44,7 @@ gk_ChebyshevPoly_level -50 50 2
 folder Droner
 gk_Droner_level -50 50 2.5
 </CsMeta>
-<CsMeta score>
+<CsMeta cloud7-score>
 async function () {
     const tempo = 25.111111;
     const legato = 1.5;

@@ -1,5 +1,5 @@
 <CsoundSynthesizer>
-<CsMeta shader>
+<CsMeta cloud7-shader>
 #version 300 es
         #line 2184
         precision highp float;
@@ -131,7 +131,7 @@
         }
         
 </CsMeta>
-<CsMeta before>
+<CsMeta cloud7-before>
 function() {
                 let total_loudness_location = this.uniform_locations['total_loudness'];
                 let spectral_tilt_location = this.uniform_locations['spectral_tilt'];
@@ -161,7 +161,7 @@ function() {
                 }
             }
 </CsMeta>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Master
 gk_MasterOutput_level -50 50 0
 gk_Iterations 2 20 10 1
@@ -247,7 +247,7 @@ gk_YiString_level -50 50 -5.09
 folder Xing
 gk_Xing_level -50 50 -5.4
 </CsMeta>
-<CsMeta score>
+<CsMeta cloud7-score>
 async function () {
 function plsRescaleDimension(score, dimension, rescaleMinimum, rescaleRange, minimum, range) {
             PLSystem.rescale_score_dimension(
@@ -701,7 +701,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
             }
         }
 </CsMeta>
-<CsMeta prompt>
+<CsMeta cloud7-prompt>
 At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument. Use FMWaterBell, but don't use Blower or Bower. Equalize the loudness of the voices. Rescale loudness so maximum is -6 dB. Use a global shear transformation that extends the highest pitch in time: push higher pitches farther forward in time, by 3 seconds at the highest pitch relative to the lowest pitch, without altering the pitches. Implement this shear in the parametric L-system rules by making the translation in time a function of the pitch.
 </CsMeta>
 <CsLicense>

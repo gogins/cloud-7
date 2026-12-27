@@ -1,5 +1,5 @@
 <CsoundSynthesizer>
-<CsMeta shader>
+<CsMeta cloud7-shader>
 #version 300 es
         #line 2196
         precision highp float;
@@ -159,7 +159,7 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
   
     
 </CsMeta>
-<CsMeta vertex>
+<CsMeta cloud7-vertex>
 #version 300 es
         in vec2 inPos;
         void main() {
@@ -167,7 +167,7 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
         }
     
 </CsMeta>
-<CsMeta strudel>
+<CsMeta cloud7-strudel>
 const csac = await import('../csoundac.mjs');
 csac.diagnostic_level(csac.NEVER);
 

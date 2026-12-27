@@ -1,5 +1,5 @@
 <CsoundSynthesizer>
-<CsMeta shader>
+<CsMeta cloud7-shader>
 #version 300 es
         #line 2184
         precision highp float;
@@ -131,7 +131,7 @@
         }
         
 </CsMeta>
-<CsMeta before>
+<CsMeta cloud7-before>
 function() {
                 let total_loudness_location = this.uniform_locations['total_loudness'];
                 let spectral_tilt_location = this.uniform_locations['spectral_tilt'];
@@ -161,7 +161,7 @@ function() {
                 }
             }
 </CsMeta>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Master
 gk_MasterOutput_level -50 50 -6
 gk_Iterations 2 20 10 1
@@ -247,7 +247,7 @@ gk_YiString_level -50 50 -5.09
 folder Xing
 gk_Xing_level -50 50 -5.4
 </CsMeta>
-<CsMeta score>
+<CsMeta cloud7-score>
 async function () {
 function plsRescaleDimension(score, dimension, rescaleMinimum, rescaleRange, minimum, range) {
             PLSystem.rescale_score_dimension(
@@ -689,7 +689,7 @@ function plsCloseGaps(score, maxGap = 0.2) {
             }
         }
 </CsMeta>
-<CsMeta prompt>
+<CsMeta cloud7-prompt>
 At level 3 of recursion, modulate to the next key one third lower, alternating between major and minor. Use different sounds at each level of recursion by varying the instrument, but don't use Blower or Bower. Undo the following: "Also, the piece ends too soon; let final notes decay and reverb tail end." Just extend the f 0 time past the end of the score. Drop the master level by 6 dB. Use a global shear transformation to move the upper right corner of the Sierpinski triangle forward 2 seconds in time without altering pitches. Implement this shear in the L system rules.
 </CsMeta>
 <CsLicense>

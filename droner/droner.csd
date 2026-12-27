@@ -1,5 +1,5 @@
 <CsoundSynthesizer>
-<CsMeta shader>
+<CsMeta cloud7-shader>
 #version 300 es
         #line 2285
         precision highp float;
@@ -131,7 +131,7 @@
         }
         
 </CsMeta>
-<CsMeta before>
+<CsMeta cloud7-before>
 function() {
                 let total_loudness_location = this.uniform_locations['total_loudness'];
                 let spectral_tilt_location = this.uniform_locations['spectral_tilt'];
@@ -161,7 +161,7 @@ function() {
         }
       }
 </CsMeta>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Master
 gk_MasterOutput_level -50 50 -50
 gi_cloud5_duration 0 1200 720
@@ -189,7 +189,7 @@ gk_Sweeper_briteh 0 4 0.826141
 gk_Sweeper_britels 0 4 3.325113
 gk_Sweeper_britehs 0 4 0.378956
 </CsMeta>
-<CsMeta strudel>
+<CsMeta cloud7-strudel>
 const csac = await import('../csoundac.mjs');
 
 let scale = csac.Scale('C_major');

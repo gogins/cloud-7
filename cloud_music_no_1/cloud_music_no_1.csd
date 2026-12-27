@@ -1,5 +1,5 @@
 <CsoundSynthesizer>
-<CsMeta shader>
+<CsMeta cloud7-shader>
 #version 300 es
             #line 1160
             precision highp float;
@@ -140,7 +140,7 @@
                   
     
 </CsMeta>
-<CsMeta vertex>
+<CsMeta cloud7-vertex>
 #version 300 es
             in vec2 inPos;
             void main() {
@@ -148,10 +148,10 @@
             }
     
 </CsMeta>
-<CsMeta sample>
+<CsMeta cloud7-sample>
 row
 </CsMeta>
-<CsMeta controls>
+<CsMeta cloud7-controls>
 folder Master
 gk_overlap 0 20 4.262228
 gk_MasterOutput_level -50 50 0
