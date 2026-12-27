@@ -29,7 +29,7 @@ Choose one way to open cloud-7, then continue with Configuration.
 
 ### Web Server is GitHub Pages
 
-1. Open [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/) on a computer, a phone, or another device.
+1. Open [https://gogins.github.io/cloud-7.html](https://gogins.github.io/cloud-7.html) on a computer, a phone, or another device. The portal at [https://gogins.github.io/](https://gogins.github.io/) also opens cloud-7.
 2. Continue with Configuration. On GitHub Pages, pieces are kept in a GitHub repository.
 
 ### Local Web Server
@@ -41,7 +41,7 @@ Choose one way to open cloud-7, then continue with Configuration.
 python3 server.py
 ```
 
-3. Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). The server sends `/` and `/index.html` to `cloud-7.html`.
+3. Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). The server serves `index.html` at `/`.
 4. Continue with Configuration.
 
 The browser uses `@csound/browser`. CsoundAC, Ace, Three.js, and the other page libraries load from `deps/`. **Local** pieces need this server.
@@ -108,7 +108,7 @@ Do this once:
 
 Do this on each later device, including the phone:
 
-1. Open the same cloud-7 page, either locally or at [https://gogins.github.io/cloud-7/](https://gogins.github.io/cloud-7/).
+1. Open the same cloud-7 page, either locally or at [https://gogins.github.io/cloud-7.html](https://gogins.github.io/cloud-7.html).
 2. Open **Settings**.
 3. Set **Pieces store** to **GitHub**.
 4. Enter the same repository and the same token.
