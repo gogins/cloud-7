@@ -1374,6 +1374,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
 - Set `0dbfs = 1`.
 - For a piece with a `<CsMeta cloud7-score>` generator, Play holds Csound past the last notes, their releases, and the reverb tail. Do not compute that hold, or an `f 0` time for it, in the piece. Strudel pieces, and pieces without a `<CsMeta cloud7-score>` element, keep their own duration.
+- `<CsMeta cloud7-score-realtime>` holds JavaScript that writes score events to the performing `csound` object during Play. It does not generate or replace `<CsScore>`. Play keeps Csound running so the performance can continue indefinitely.
 
 ## CsoundAC
 
@@ -3847,7 +3848,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           const udo = "opcode ampmidid, i, ii\nivel, irange xin\nxout ampdbfs((ivel - 127) * irange / 127)\nendop\n";
           text = text.replace("<CsInstruments>", "<CsInstruments>\n" + udo);
         }
-        if ((pieceSamples || strudelText.trim()) && !/(^|\n)\s*f\s+0\s+\d/.test(text)) {
+        if ((pieceSamples || strudelText.trim() || String(pieceRealtimeSource || "").trim()) && !/(^|\n)\s*f\s+0\s+\d/.test(text)) {
           const hold = "f 0 2000000";
           if (/<CsScore>/.test(text)) text = text.replace("<CsScore>", "<CsScore>\n" + hold);
           else text = text.replace("</CsoundSynthesizer>", "<CsScore>\n" + hold + "\n</CsScore>\n</CsoundSynthesizer>");
@@ -3903,6 +3904,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       function onPerformanceEnded() {
         if (ignorePerformanceEnd || transport === "stopped") return;
+        haltRealtimeScore();
         const engine = globalThis.csound;
         transport = "stopped";
         setPlaying(false);
@@ -4482,7 +4484,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         requestAnimationFrame(rollFrame);
       })();
 
-      const KNOWN_META = new Set(["cloud7-shader", "cloud7-vertex", "cloud7-before", "cloud7-after", "cloud7-controls", "cloud7-strudel", "cloud7-score", "cloud7-prompt", "cloud7-element", "cloud7-sample"]);
+      const KNOWN_META = new Set(["cloud7-shader", "cloud7-vertex", "cloud7-before", "cloud7-after", "cloud7-controls", "cloud7-strudel", "cloud7-score", "cloud7-score-realtime", "cloud7-prompt", "cloud7-element", "cloud7-sample"]);
       const aboutOverlay = $("about_overlay");
       const helpOverlay = $("help_overlay");
 
@@ -4596,6 +4598,9 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       let pieceVertex = "";
       let pieceBeforeFn = null;
       let pieceAfterFn = null;
+      let pieceRealtimeSource = "";
+      let pieceRealtimeStop = null;
+      let pieceRealtimeGeneration = 0;
       let strudelActive = false;
       let strudelText = "";
       let pieceElement = null;
@@ -5013,6 +5018,58 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
+      function realtimeScoreIsFunction(body) {
+        const stripped = String(body || "")
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/^\s*\/\/.*$/gm, "")
+          .trim();
+        return /^(async\s+)?function\b/.test(stripped)
+          || /^(async\s*)?\([^)]*\)\s*=>/.test(stripped)
+          || /^(async\s*)?[A-Za-z_$][\w$]*\s*=>/.test(stripped);
+      }
+
+      function haltRealtimeScore() {
+        pieceRealtimeGeneration += 1;
+        const stop = pieceRealtimeStop;
+        pieceRealtimeStop = null;
+        if (typeof stop === "function") {
+          try { stop(); } catch (error) { /* The piece cleanup failed. */ }
+        }
+      }
+
+      function startRealtimeScore(csound, token) {
+        const body = String(pieceRealtimeSource || "").trim();
+        if (!body || !csound) return;
+        haltRealtimeScore();
+        const generation = pieceRealtimeGeneration;
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        let runner;
+        try {
+          runner = realtimeScoreIsFunction(body)
+            ? new AsyncFunction("csound", "return await (" + body + ")(csound);")
+            : new AsyncFunction("csound", body);
+        } catch (error) {
+          log("Realtime score failed");
+          return;
+        }
+        Promise.resolve().then(async () => {
+          try {
+            const result = await runner(csound);
+            if (token !== performanceToken || generation !== pieceRealtimeGeneration) {
+              if (typeof result === "function") {
+                try { result(); } catch (error) { /* The piece cleanup failed. */ }
+              }
+              return;
+            }
+            if (typeof result === "function") pieceRealtimeStop = result;
+          } catch (error) {
+            if (token === performanceToken && generation === pieceRealtimeGeneration && transport === "playing") {
+              log("Realtime score failed");
+            }
+          }
+        });
+      }
+
       function strudelEditor() {
         const element = $("strudel");
         return element && element.editor ? element.editor : null;
@@ -5226,6 +5283,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         pieceVertex = meta["cloud7-vertex"] || "";
         pieceBeforeFn = compileHook(meta["cloud7-before"] || "");
         pieceAfterFn = compileHook(meta["cloud7-after"] || "");
+        pieceRealtimeSource = meta["cloud7-score-realtime"] || "";
         pieceSamples = Object.prototype.hasOwnProperty.call(meta, "cloud7-sample");
         resetPixelSampler();
         shaderGeneration += 1;
@@ -5311,6 +5369,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           log("No piece");
           return;
         }
+        haltRealtimeScore();
         resetPixelSampler();
         const token = ++performanceToken;
         clearLog();
@@ -5365,6 +5424,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         elapsed = 0;
         transport = "playing";
         setPlaying(true);
+        startRealtimeScore(csound, token);
         if (record && soundName) {
           recording = true;
           recordTitle = selectedPiece.title;
@@ -5404,6 +5464,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       async function stopPerformance() {
         performanceToken++;
+        haltRealtimeScore();
         const active = transport !== "stopped";
         const engine = globalThis.csound;
         transport = "stopped";

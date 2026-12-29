@@ -26,6 +26,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
 - Set `0dbfs = 1`.
 - For a piece with a `<CsMeta cloud7-score>` generator, Play holds Csound past the last notes, their releases, and the reverb tail. Do not compute that hold, or an `f 0` time for it, in the piece. Strudel pieces, and pieces without a `<CsMeta cloud7-score>` element, keep their own duration.
+- `<CsMeta cloud7-score-realtime>` holds JavaScript that writes score events to the performing `csound` object during Play. It does not generate or replace `<CsScore>`. Play keeps Csound running so the performance can continue indefinitely.
 
 ## CsoundAC
 

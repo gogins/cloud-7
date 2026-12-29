@@ -188,6 +188,7 @@ These `<CsMeta cloud7-...>` elements are read from the current file:
 | `cloud7-controls` | Rows for the Controls popup |
 | `cloud7-strudel` | The Strudel pattern. Play does not add a finite performance hold |
 | `cloud7-score` | Code that generates the score. Play, Record, and MIDI write that score into `CsScore`, replacing its previous contents, and save the piece. Unless the piece is also a Strudel piece, performance then continues past the last notes and reverb tail |
+| `cloud7-score-realtime` | JavaScript that writes score events to the performing `csound` object during Play. It does not generate or replace `CsScore`. Play keeps Csound running so the performance can continue indefinitely |
 | `cloud7-element` | A custom element and its script, for a piece with its own graphics. A live score from that element is written into the performed `CsScore` |
 | `cloud7-prompt` | The prompt stored with the piece |
 | `cloud7-sample` | Reads the shader image and turns it into notes |
