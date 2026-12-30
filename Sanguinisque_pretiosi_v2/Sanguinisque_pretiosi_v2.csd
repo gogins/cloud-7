@@ -25,9 +25,13 @@ movement modulates up 4 semitones to just G-sharp Phrygian. A bridging
 G-sharp hold then yields to section 3 back in E Phrygian, with quartal
 voices in parallel block motion under the cantus as the high voice
 (centered). The section 3 harmonic tempo is the original phrase rate.
+
+The canon is played by ChebyshevMelody, Shiner, ChebyshevPoly and
+FMWaterbell. All canon voices share the same dB trim so that they sound
+equally loud; only the instruments' own matched output scales differ.
 </CsLicense>
 <CsMeta cloud7-prompt>
-Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and Droner. Keep the studio form, just intonation, pans, loudness, and 0dbfs.
+Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and FMWaterbell. Keep the studio form, just intonation, pans, loudness, and 0dbfs. Make canon voices have equal loudness.
 </CsMeta>
 <CsMeta cloud7-controls>
 folder Master
@@ -44,8 +48,8 @@ folder Shiner
 gk_Shiner_level -50 50 2
 folder ChebyshevPoly
 gk_ChebyshevPoly_level -50 50 2
-folder Droner
-gk_Droner_level -50 50 2.5
+folder FMWaterbell
+gk_FMWaterbell_level -50 50 2.5
 </CsMeta>
 <CsMeta cloud7-score>
 async function () {
@@ -55,6 +59,7 @@ async function () {
     const canonEnd = 147;
     const canonLegato = 1.5;
     const canonSectionDb = -4;
+    const canonVoiceDb = 0;
     const db = { bass: 6, bari: 4, tenor: 2, alto: 0 };
     const pan = { center: 0.5, bass: 0.185185, bari: 0.342593, tenor: 0.657407, alto: 0.814815 };
     const cantus = [
@@ -182,12 +187,14 @@ async function () {
     add(1, 67, 7.3333, 35, 40, pan.bari, 4, db.bari);
     add(1, 67, 8.6667, 43, 38, pan.tenor, 4, db.tenor);
     add(1, 67, 10.0000, 50, 36, pan.alto, 4, db.alto);
+    // Canon voices: entry beat, transposition, pan, tonic, extra dB, alt transposition, instrument index.
+    // Every voice gets the same dB trim (canonVoiceDb) so all voices are equally loud.
     const canon = [
-        [73, -24, pan.bass, 8, -1.97, -20, 1],
-        [74.3333, -17, pan.bari, 8, 3.23, -13, 2],
-        [75.6667, -9, pan.tenor, 8, 5.74, -5, 3],
-        [77, -2, pan.center, 8, 4.50, 2, 5],
-        [78.3333, -12, pan.alto, 8, 3.64, -8, 5]
+        [73, -24, pan.bass, 8, canonVoiceDb, -20, 1],
+        [74.3333, -17, pan.bari, 8, canonVoiceDb, -13, 2],
+        [75.6667, -9, pan.tenor, 8, canonVoiceDb, -5, 3],
+        [77, -2, pan.center, 8, canonVoiceDb, 2, 5],
+        [78.3333, -12, pan.alto, 8, canonVoiceDb, -8, 5]
     ];
     for (const [entry, xpose, panValue, tonic, extraDb, xposeAlt, flute] of canon) {
         scheduleCantus(entry, xpose, panValue, 4, 1, canonLegato, extraDb + canonSectionDb, xposeAlt, tonic, flute);
@@ -234,8 +241,8 @@ connect "Shiner", "outleft",  "DroneField",   "inleft"
 connect "Shiner", "outright", "DroneField",   "inright"
 connect "FilteredSines", "outleft",  "DroneField",   "inleft"
 connect "FilteredSines", "outright", "DroneField",   "inright"
-connect "Droner", "outleft",  "DroneField",   "inleft"
-connect "Droner", "outright", "DroneField",   "inright"
+connect "FMWaterbell", "outleft",  "DroneField",   "inleft"
+connect "FMWaterbell", "outright", "DroneField",   "inright"
 connect "DroneField", "outleft",  "MasterOutput", "inleft"
 connect "DroneField", "outright", "MasterOutput", "inright"
 
@@ -282,11 +289,11 @@ gi_Justly_cantus_db init 3
 gi_Justly_canon_legato init 1.5
 ; Beat where section 2 / flute canon must be silent (G# reverse-pivot hold).
 gi_Justly_canon_end init 147
-; Canon voices only (ZakianFlute): section trim vs accomp/final section.
+; Canon voices only: section trim vs accomp/final section.
 gi_Justly_canon_section_db init -4.0
 ; Voice ladder (dB): each lower accomp voice +2 vs the one above (alto = 0).
-; Cantus is +gi_Justly_cantus_db above alto. Canon p11 vs top voice matches
-; accomp vs cantus: (6/4/2/0) − 3 → +3/+1/−1/0.
+; Cantus is +gi_Justly_cantus_db above alto. Canon voices all share one
+; trim so they are equally loud.
 gi_Justly_db_bass init 6
 gi_Justly_db_bari init 4
 gi_Justly_db_tenor init 2
@@ -414,7 +421,7 @@ instr MasterOutput
            "MasterOutput", p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
-; From patches/ZakianFlute.inc -- canon-section cantus notes (Lee Zakian / M. Gogins).
+; From patches/ZakianFlute.inc -- (Lee Zakian / M. Gogins). Not used by the score now.
 instr ZakianFlute, 6
     i_instrument = p1
     i_time = p2
@@ -701,7 +708,6 @@ outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
 prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "Blower", p1, p2, p3, p4, p5, p7, active(p1)
-;;printks "Blower         i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
 endin
 
 gk_ChebyshevMelody_level init 1.5
@@ -796,7 +802,6 @@ outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
 prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "ChebyshevMelody", p1, p2, p3, p4, p5, p7, active(p1)
-;printks "ChebyshevMelody i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", .1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
 endin
 
 gk_ChebyshevPoly_level init 2.0
@@ -867,7 +872,6 @@ outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
 prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "ChebyshevPoly", p1, p2, p3, p4, p5, p7, active(p1)
-;;printks "ChebyshevPoly i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
 endin
 
 gk_FMModulatedChorus_level init 1.5
@@ -946,7 +950,6 @@ outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
 prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FMModulatedChorus", p1, p2, p3, p4, p5, p7, active(p1)
-;;printks "FMModulatedChorus i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
 endin
 
 gk_Shiner_midi_dynamic_range init 127
@@ -1085,19 +1088,15 @@ outleta "outright", a_out_right
 prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FilteredSines", p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
-gk_Droner_partial1 init .55
-gk_Droner_partial2 init .04
-gk_Droner_partial3 init .08
-gk_Droner_partial4 init .1
-gk_Droner_partial5 init .04
-gk_Droner_partial6 init 0
-gk_Droner_partial7 init 0
-gk_Droner_partial8 init 0
-gk_Droner_partial9 init 0
-gk_Droner_partial10 init 0
-gk_Droner_level init 2.5
-gi_Droner_waveform init 0
-instr Droner, 5
+; FMWaterbell: sustained FM bell/water tone for the canon. Harmonic ratios
+; only, so the just intonation of the pitch is preserved. The FM index
+; falls from a bright strike to a soft sine-like body; a detuned twin and a
+; high shimmer partial give the watery motion.
+gk_FMWaterbell_level init 2.5
+gi_FMWaterbell_attack init 0.004
+gi_FMWaterbell_release init 0.3
+gi_FMWaterbell_sine ftgen 0, 0, 65537, 10, 1
+instr FMWaterbell, 5
 i_instrument = p1
 i_time = p2
 i_duration = p3
@@ -1108,62 +1107,40 @@ k_space_left_to_right = p7
 k_space_bottom_to_top = p8
 i_phase = p9
 i_frequency = cpsmidinn(i_midi_key)
-; Adjust the following value until "overall amps" at the end of performance is about -6 dB.
-i_overall_amps = -20 + 98 + 4
+; Level chosen to sit with the other canon instruments (about Droner's scale).
+i_overall_amps = 82
 i_normalization = ampdb(-i_overall_amps) / 2
 i_amplitude = ampdb(i_midi_velocity) * i_normalization
-k_gain = ampdb(gk_Droner_level)
-k1 = gk_Droner_partial1
-k2 = gk_Droner_partial2
-k3 = gk_Droner_partial3
-k4 = gk_Droner_partial4
-k5 = gk_Droner_partial5
-k6 = gk_Droner_partial6
-k7 = gk_Droner_partial7
-k8 = gk_Droner_partial8
-k9 = gk_Droner_partial9
-k10 = gk_Droner_partial10
-iwaveform = gi_Droner_waveform
-iattack = .5
-idecay = .5
-xtratim iattack + idecay
-isustain = p3
-aenvelope transegr 0.0, iattack / 2.0, 1.5, 1 / 2.0, iattack / 2.0, -1.5, 1, isustain, 0.0, 1, idecay / 2.0, 1.5, 1 / 2.0, idecay / 2.0, -1.5, 0
-ihertz = cpsmidinn(i_midi_key)
-isine ftgenonce 0, 0, 65537, 10, 1, 0, .01
-if iwaveform == 0 goto i_waveform_0
-if iwaveform == 1 goto i_waveform_1
-if iwaveform == 2 goto i_waveform_2
-i_waveform_0:
-asignal poscil3 1, ihertz, isine
-goto i_waveform_endif
-i_waveform_1:
-asignal vco2 1, ihertz, 8 ; integrated saw
-goto i_waveform_endif
-i_waveform_2:
-asignal vco2 1, ihertz, 12 ; triangle
-i_waveform_endif:
-asignal chebyshevpoly asignal, 0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10
-; Key-tracked LP after chebyshevpoly (and after vco2 paths).
-i_droner_lp = ihertz * 6.0
-if i_droner_lp > gi_Flute_pre_reverb_lp then
-    i_droner_lp = gi_Flute_pre_reverb_lp
-endif
-if i_droner_lp < 800 then
-    i_droner_lp = 800
-endif
-asignal butterlp asignal, i_droner_lp
-adeclicking linsegr 0, .004, 1, p3 - .014, 1, .1, 0
-a_signal = asignal * adeclicking
-a_signal = a_signal * i_amplitude * k_gain * 1.4
-; Matched to ZakianFlute's sustained level: 7.31 dB above the shared 0.7*20000 scale.
+k_gain = ampdb(gk_FMWaterbell_level)
+xtratim gi_FMWaterbell_release
+i_sustain = p3
+; Strike-to-body index envelope (falls over the first part of the note).
+kindex linseg 3.0, 0.35, 1.3, i_sustain + gi_FMWaterbell_release, 0.7
+; Slow shimmer on the detuned twin.
+kshimmer randi 0.15, 0.7, 0.5
+a1 foscili 1, i_frequency, 1, 1, kindex, gi_FMWaterbell_sine
+a2 foscili 1, i_frequency * 1.0006 + kshimmer, 1, 1, kindex * 0.9, gi_FMWaterbell_sine
+a3 foscili 1, i_frequency * 2, 1, 3, kindex * 0.4, gi_FMWaterbell_sine
+a4 poscil3 1, i_frequency * 4, gi_FMWaterbell_sine
+kshimenv linseg 1, 1.5, 0.25, i_sustain + gi_FMWaterbell_release, 0.15
+asignal = a1 * 0.38 + a2 * 0.32 + a3 * 0.18 * kshimenv + a4 * 0.08 * kshimenv
+a_declicking linsegr 0, gi_FMWaterbell_attack, 1, i_sustain, 1, gi_FMWaterbell_release, 0
+a_signal = asignal * a_declicking * i_amplitude * k_gain * 1.4
 a_signal *= 38000
+i_wb_lp = i_frequency * 7.0
+if i_wb_lp > gi_Flute_pre_reverb_lp then
+    i_wb_lp = gi_Flute_pre_reverb_lp
+endif
+if i_wb_lp < 1000 then
+    i_wb_lp = 1000
+endif
+a_signal butterlp a_signal, i_wb_lp
 a_signal butterlp a_signal, gi_Flute_pre_reverb_lp
 a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "Droner", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FMWaterbell", p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 ; Same voice as drone.csd instr 1: GEN10 harmonics, then distort(..., 0.125, f2).
