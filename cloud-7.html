@@ -1650,32 +1650,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         event.currentTarget.click();
       }
 
-      document.querySelectorAll("#chrome .w3-btn").forEach((item) => {
-        item.addEventListener("keydown", activateOnKey);
-      });
-
-      buttons.pieces.addEventListener("click", () => {
-        const open = !panels.pieces.classList.contains("is-open");
-        setPieces(open);
-        if (open) {
-          refreshPieceList().catch((error) => {
-            log(error && error.message ? error.message : "Could not read the pieces");
-          });
-        }
-      });
-      buttons.prompt.addEventListener("click", () => showContent("prompt"));
-      $("prompt_send").addEventListener("click", () => {
-        applyPrompt();
-      });
-      $("prompt_undo").addEventListener("click", () => {
-        undoVersion();
-      });
-      buttons.editor.addEventListener("click", () => showContent("editor"));
-      buttons.score.addEventListener("click", () => showContent("score"));
-      buttons.strudel.addEventListener("click", () => showContent("strudel"));
-      buttons.log.addEventListener("click", () => showContent("log"));
-      buttons.help.addEventListener("click", () => showContent("help"));
-      buttons.about.addEventListener("click", () => showContent("about"));
       const SETTINGS_FILE = "cloud-7.json";
       const SETTINGS_STORE = "cloud-7-settings";
       const DEFAULT_ROOT = "~/Documents/cloud-7";
@@ -1991,6 +1965,116 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         });
       }
 
+      async function localApi(path, method, body) {
+        const response = await fetch(path, {
+          method: method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body || {})
+        });
+        if (!response.ok) throw new Error("Local pieces need the local server");
+        return response.json().catch(() => ({}));
+      }
+
+      const localStore = {
+        async files() {
+          if (usesNwLocal()) return nwLocalPieceFiles();
+          const data = await localApi("/api/pieces", "POST", {});
+          return data.files || [];
+        },
+        async save(title, filename, text) {
+          if (usesNwLocal()) return nwLocalSave(title, filename, text);
+          await localApi("/api/pieces/file", "PUT", {
+            title: title,
+            filename: filename,
+            text: text
+          });
+          return { stored: true };
+        },
+        async deleteTitle(title) {
+          if (usesNwLocal()) {
+            nwLocalDeleteTitle(title);
+            return;
+          }
+          await localApi("/api/pieces", "DELETE", { title: title });
+        },
+        async deleteFile(title, filename) {
+          if (usesNwLocal()) {
+            nwLocalDeleteFile(title, filename);
+            return;
+          }
+          await localApi("/api/pieces/file", "DELETE", {
+            title: title,
+            filename: filename
+          });
+        },
+        async writeMidi(title, bytes) {
+          if (usesNwLocal()) {
+            nwWriteMidi(title, bytes);
+            return;
+          }
+          const response = await fetch("/api/pieces/midi", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              root: piecesRoot(),
+              title: title,
+              data: midiBase64(bytes)
+            })
+          });
+          if (!response.ok) throw new Error("unavailable");
+        },
+        async writeSoundfile(title, bytes) {
+          if (usesNwLocal()) {
+            nwWriteSoundfile(title, bytes);
+            return;
+          }
+          const response = await fetch("/api/pieces/soundfile", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              root: piecesRoot(),
+              title: title,
+              data: midiBase64(bytes)
+            })
+          });
+          if (!response.ok) throw new Error("unavailable");
+        },
+        async openMidi(title, helper, missing, failed) {
+          if (usesNwLocal()) {
+            await nwOpenHelper(title, ".mid", helper, missing, failed);
+            return;
+          }
+          const response = await fetch("/api/pieces/midi/open", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              root: piecesRoot(),
+              title: title,
+              helper: helper
+            })
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(payload && payload.error ? payload.error : failed);
+        },
+        async openSoundfile(title, helper, missing, failed) {
+          if (usesNwLocal()) {
+            await nwOpenHelper(title, ".wav", helper, missing, failed);
+            return;
+          }
+          const response = await fetch("/api/pieces/soundfile/open", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              root: piecesRoot(),
+              title: title,
+              helper: helper
+            })
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(payload && payload.error ? payload.error : failed);
+        }
+      };
+
       function settingsRecord(data) {
         if (!data || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).length) return null;
         return data;
@@ -2285,23 +2369,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         };
         if (await writeSettings(next)) closePreamble();
       }
-
-      buttons.settings.addEventListener("click", () => {
-        restoreEmptySecrets();
-        showContent("settings", "input");
-      });
-      $("settings_apply").addEventListener("click", applySettings);
-      $("settings_preamble").addEventListener("click", openPreamble);
-      $("preamble_cancel").addEventListener("click", closePreamble);
-      $("preamble_form").addEventListener("submit", (event) => {
-        savePreamble(event);
-      });
-      $("preamble_dialog").addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          closePreamble();
-        }
-      });
 
       function clearLog() {
         logView.replaceChildren();
@@ -2617,196 +2684,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return (settings.root || "").trim() || DEFAULT_ROOT;
       }
 
-      let pieceLibrary = location.protocol === "file:";
-      let directoryRoot = null;
-
-      function openRootDb() {
-        return new Promise((resolve, reject) => {
-          const request = indexedDB.open("cloud-7-root", 1);
-          request.onupgradeneeded = () => {
-            request.result.createObjectStore("handles");
-          };
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      }
-
-      function rootDbRequest(db, mode, run) {
-        return new Promise((resolve, reject) => {
-          const tx = db.transaction("handles", mode);
-          const request = run(tx.objectStore("handles"));
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      }
-
-      async function readDirectoryHandle() {
-        const db = await openRootDb();
-        try {
-          return await rootDbRequest(db, "readonly", (store) => store.get("root"));
-        } finally {
-          db.close();
-        }
-      }
-
-      async function saveDirectoryHandle(handle) {
-        const db = await openRootDb();
-        try {
-          await rootDbRequest(db, "readwrite", (store) => store.put(handle, "root"));
-        } finally {
-          db.close();
-        }
-      }
-
-      async function directoryGranted(handle) {
-        if (!handle || !handle.queryPermission) return !!handle;
-        return (await handle.queryPermission({ mode: "readwrite" })) === "granted";
-      }
-
-      async function restoreDirectoryRoot() {
-        try {
-          const handle = await readDirectoryHandle();
-          if (!handle) return false;
-          directoryRoot = handle;
-          return await directoryGranted(handle);
-        } catch (error) {
-          return false;
-        }
-      }
-
-      async function ensureDirectoryWritable() {
-        if (!directoryRoot) {
-          try {
-            directoryRoot = await readDirectoryHandle();
-          } catch (error) {
-            directoryRoot = null;
-          }
-        }
-        if (!directoryRoot) return false;
-        if (directoryRoot.requestPermission) {
-          const permission = await directoryRoot.requestPermission({ mode: "readwrite" });
-          if (permission !== "granted") {
-            log("Allow Documents/cloud-7");
-            return false;
-          }
-        }
-        pieceLibrary = false;
-        return true;
-      }
-
-      async function chooseDirectoryRoot() {
-        if (!window.showDirectoryPicker) {
-          log("This browser cannot open a folder");
-          return false;
-        }
-        const handle = await window.showDirectoryPicker({
-          id: "cloud-7-root",
-          mode: "readwrite",
-          startIn: "documents"
-        });
-        if (handle.requestPermission) {
-          const permission = await handle.requestPermission({ mode: "readwrite" });
-          if (permission !== "granted") throw new Error("denied");
-        }
-        directoryRoot = handle;
-        await saveDirectoryHandle(handle);
-        return true;
-      }
-
-      async function directoryFiles() {
-        const files = [];
-        for await (const entry of directoryRoot.values()) {
-          if (entry.kind !== "directory") continue;
-          for await (const child of entry.values()) {
-            if (child.kind !== "file" || !/\.csd$/i.test(child.name)) continue;
-            const file = await child.getFile();
-            files.push({ dir: entry.name, name: child.name, text: await file.text() });
-          }
-        }
-        return files;
-      }
-
-      async function directorySave(title, filename, text) {
-        if (!(await ensureDirectoryWritable())) throw new Error("Allow Documents/cloud-7");
-        const directory = await directoryRoot.getDirectoryHandle(title, { create: true });
-        const file = await directory.getFileHandle(filename, { create: true });
-        if (!file.createWritable) throw new Error("This browser cannot write the piece");
-        const writable = await file.createWritable();
-        await writable.write(text);
-        await writable.close();
-        return { stored: true };
-      }
-
-      async function directoryWriteBytes(title, filename, bytes) {
-        if (!(await ensureDirectoryWritable())) throw new Error("Allow Documents/cloud-7");
-        const directory = await directoryRoot.getDirectoryHandle(title, { create: true });
-        const file = await directory.getFileHandle(filename, { create: true });
-        const writable = await file.createWritable();
-        await writable.write(bytes);
-        await writable.close();
-      }
-
-      function openPieceDb() {
-        return new Promise((resolve, reject) => {
-          const request = indexedDB.open("cloud-7-pieces", 1);
-          request.onupgradeneeded = () => {
-            request.result.createObjectStore("files", { keyPath: "id" });
-          };
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      }
-
-      function pieceDbRequest(db, mode, run) {
-        return new Promise((resolve, reject) => {
-          const tx = db.transaction("files", mode);
-          const request = run(tx.objectStore("files"));
-          if (request) {
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-          }
-          tx.oncomplete = () => { if (!request) resolve(); };
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-
-      async function libraryFiles() {
-        const db = await openPieceDb();
-        try {
-          const rows = await pieceDbRequest(db, "readonly", (store) => store.getAll());
-          return (rows || []).map((row) => ({ dir: row.title, name: row.name, text: row.text || "" }));
-        } finally {
-          db.close();
-        }
-      }
-
-      async function librarySave(title, filename, text) {
-        const db = await openPieceDb();
-        try {
-          await pieceDbRequest(db, "readwrite", (store) => {
-            store.put({ id: title + "/" + filename, title: title, name: filename, text: text });
-          });
-        } finally {
-          db.close();
-        }
-      }
-
-      async function libraryDelete(title, filename) {
-        const db = await openPieceDb();
-        try {
-          await pieceDbRequest(db, "readwrite", (store) => store.delete(title + "/" + filename));
-        } finally {
-          db.close();
-        }
-      }
-
-      async function libraryDeleteTitle(title) {
-        const files = await libraryFiles();
-        for (const file of files) {
-          if (file.dir === title) await libraryDelete(title, file.name);
-        }
-      }
-
       function githubMissing() {
         return new Error("Set the GitHub repository and token in Settings");
       }
@@ -2983,59 +2860,19 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function localPieceFiles() {
-        if (usesNwLocal()) return nwLocalPieceFiles();
-        const response = await fetch("/api/pieces", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({})
-        });
-        if (!response.ok) throw new Error("Local pieces need the local server");
-        const data = await response.json();
-        return data.files || [];
+        return localStore.files();
       }
 
       async function localSave(title, filename, text) {
-        if (usesNwLocal()) return nwLocalSave(title, filename, text);
-        const response = await fetch("/api/pieces/file", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: title,
-            filename: filename,
-            text: text
-          })
-        });
-        if (!response.ok) throw new Error("Local pieces need the local server");
-        return { stored: true };
+        return localStore.save(title, filename, text);
       }
 
       async function localDeleteTitle(title) {
-        if (usesNwLocal()) {
-          nwLocalDeleteTitle(title);
-          return;
-        }
-        const response = await fetch("/api/pieces", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: title })
-        });
-        if (!response.ok) throw new Error("Local pieces need the local server");
+        return localStore.deleteTitle(title);
       }
 
       async function localDeleteFile(title, filename) {
-        if (usesNwLocal()) {
-          nwLocalDeleteFile(title, filename);
-          return;
-        }
-        const response = await fetch("/api/pieces/file", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: title,
-            filename: filename
-          })
-        });
-        if (!response.ok) throw new Error("Local pieces need the local server");
+        return localStore.deleteFile(title, filename);
       }
 
       async function pieceFiles() {
@@ -3327,14 +3164,72 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return text.startsWith("cloud7-") ? text : "cloud7-" + text;
       }
 
+      const csdDoc = {
+        section(csd, name) {
+          const pattern = new RegExp("<" + name + ">([\\s\\S]*?)</" + name + ">");
+          const found = pattern.exec(String(csd || ""));
+          return found ? found[1] : null;
+        },
+        setSection(csd, name, body) {
+          const source = String(csd || "");
+          const block = "<" + name + ">\n" + String(body).replace(/^\n/, "").replace(/\s+$/, "") + "\n</" + name + ">";
+          const pattern = new RegExp("<" + name + ">[\\s\\S]*?</" + name + ">");
+          if (pattern.test(source)) return source.replace(pattern, block);
+          if (name === "CsScore" && /<\/CsoundSynthesizer>/.test(source)) {
+            return source.replace("</CsoundSynthesizer>", block + "\n</CsoundSynthesizer>");
+          }
+          if (/<CsoundSynthesizer>/.test(source)) {
+            return source.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n" + block);
+          }
+          return block + "\n" + source;
+        },
+        prependInstruments(csd, insert) {
+          const source = String(csd || "");
+          if (!/<CsInstruments>/.test(source)) return source;
+          return source.replace("<CsInstruments>", "<CsInstruments>\n" + insert);
+        },
+        appendInstruments(csd, insert) {
+          const source = String(csd || "");
+          const marker = "</CsInstruments>";
+          const at = source.lastIndexOf(marker);
+          if (at < 0) return source;
+          return source.slice(0, at) + insert + source.slice(at);
+        },
+        metaMap(csd) {
+          const map = {};
+          const pattern = /<CsMeta\s+(cloud7-[A-Za-z0-9_-]+)\s*>([\s\S]*?)<\/CsMeta>/g;
+          let match;
+          while ((match = pattern.exec(String(csd)))) {
+            if (map[match[1]] == null) map[match[1]] = match[2].replace(/^\n/, "").replace(/\s+$/, "");
+          }
+          return map;
+        },
+        setMeta(csd, name, body) {
+          const tag = csMetaName(name);
+          const block = "<CsMeta " + tag + ">\n" + String(body).replace(/\s+$/, "") + "\n</CsMeta>";
+          const pattern = new RegExp("<CsMeta\\s+" + tag + "\\s*>[\\s\\S]*?</CsMeta>");
+          if (pattern.test(csd)) return csd.replace(pattern, block);
+          if (/<CsOptions>/.test(csd)) return csd.replace("<CsOptions>", block + "\n<CsOptions>");
+          if (/<CsoundSynthesizer>/.test(csd)) return csd.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n" + block);
+          return block + "\n" + csd;
+        },
+        license(csd) {
+          const match = /<CsLicense\b[^>]*>([\s\S]*?)<\/CsLicense>/i.exec(String(csd));
+          if (!match) return "";
+          const text = match[1].replace(/^\n/, "").replace(/\s+$/, "");
+          return text.trim() ? text : "";
+        },
+        scoreBody(csd) {
+          const body = this.section(csd, "CsScore");
+          return body == null ? "" : body;
+        },
+        scoreLines(score) {
+          return String(score || "").replace(/\/\*[\s\S]*?\*\//g, "").split("\n");
+        }
+      };
+
       function upsertCsMeta(csd, name, body) {
-        const tag = csMetaName(name);
-        const block = "<CsMeta " + tag + ">\n" + String(body).replace(/\s+$/, "") + "\n</CsMeta>";
-        const pattern = new RegExp("<CsMeta\\s+" + tag + "\\s*>[\\s\\S]*?</CsMeta>");
-        if (pattern.test(csd)) return csd.replace(pattern, block);
-        if (/<CsOptions>/.test(csd)) return csd.replace("<CsOptions>", block + "\n<CsOptions>");
-        if (/<CsoundSynthesizer>/.test(csd)) return csd.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n" + block);
-        return block + "\n" + csd;
+        return csdDoc.setMeta(csd, name, body);
       }
 
       function setPromptBusy(busy) {
@@ -3515,49 +3410,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
-      $("menu_item_new").addEventListener("click", openNewPiece);
-      $("menu_item_open").addEventListener("click", () => {
-        openPiece();
-      });
-      $("menu_item_save").addEventListener("click", () => {
-        savePiece();
-      });
-      $("menu_item_save_as").addEventListener("click", () => {
-        savePieceAs();
-      });
-      $("open_file").addEventListener("change", () => {
-        const file = $("open_file").files && $("open_file").files[0];
-        $("open_file").value = "";
-        if (file) {
-          openPieceFromFile(file).catch((error) => {
-            if (error && error.name === "AbortError") return;
-            log("Could not save the piece");
-          });
-        }
-      });
-      $("new_piece_title").addEventListener("input", showNewPieceFilename);
-      $("new_piece_cancel").addEventListener("click", closeNewPiece);
-      $("new_piece_form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const title = pieceTitle($("new_piece_title").value);
-        if (!title) {
-          log("Title is empty");
-          $("new_piece_title").focus();
-          return;
-        }
-        if (!storeReady()) return;
-        try {
-          await ensureTemplate();
-        } catch (error) {
-          log("Sample could not be loaded");
-          return;
-        }
-        if (!confirmDiscard()) return;
-        if (await createPiece(title)) closeNewPiece();
-      });
-      $("menu_item_new_version").addEventListener("click", () => {
-        newVersion();
-      });
       async function silencePiece() {
         performanceToken += 1;
         const engine = globalThis.csound;
@@ -3618,25 +3470,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         log("Deleted " + title);
       }
 
-      $("menu_item_delete_piece").addEventListener("click", () => {
-        deleteSelectedPiece();
-      });
-      const display = $("display");
-
-      buttons.fullscreen.addEventListener("click", async () => {
-        try {
-          if (document.fullscreenElement === display) await document.exitFullscreen();
-          else await display.requestFullscreen();
-        } catch (error) {
-          log("Full screen is unavailable");
-        }
-      });
-      document.addEventListener("fullscreenchange", () => {
-        const on = document.fullscreenElement === display;
-        mark(buttons.fullscreen, on, false);
-        log(on ? "Full screen" : "Window");
-      });
-
       let controlsGui = null;
       const controlsState = { shader: true };
 
@@ -3667,22 +3500,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         $("controls_popup").appendChild(controlsGui.domElement);
         return true;
       }
-
-      buttons.controls.addEventListener("click", () => {
-        const popup = $("controls_popup");
-        if (!controlsGui && !setupControls()) {
-          log("Controls could not be loaded");
-          return;
-        }
-        const open = popup.hidden;
-        if (open) {
-          syncControls();
-          placeControls();
-        }
-        popup.hidden = !open;
-        mark(buttons.controls, open, true);
-      });
-      window.addEventListener("resize", placeControls);
 
       let playing = false;
       let recording = false;
@@ -3807,16 +3624,17 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       function pieceForSpeakers(csd, rate, recordFile, native) {
-        let text = csd.replace(/<CsOptions>([\s\S]*?)<\/CsOptions>/, (block, body) => {
-          let args = body.replace(/\bcsound\b/g, " ");
+        let text = String(csd);
+        const options = csdDoc.section(text, "CsOptions");
+        if (options != null) {
+          let args = options.replace(/\bcsound\b/g, " ");
           args = args.replace(/(^|\s)-o\s+\S+/g, " ");
           args = args.replace(/(^|\s)-[WJAhfc8R3](?=\s|$)/g, " ");
           args = args.replace(/\s+/g, " ").trim();
           if (!/(^|\s)-odac\b/.test(" " + args)) args = (args + " -odac").trim();
-          return "<CsOptions>\n" + args + "\n</CsOptions>";
-        });
-        if (!/<CsOptions>/.test(text)) {
-          text = text.replace("<CsoundSynthesizer>", "<CsoundSynthesizer>\n<CsOptions>\n-odac\n</CsOptions>");
+          text = csdDoc.setSection(text, "CsOptions", args);
+        } else {
+          text = csdDoc.setSection(text, "CsOptions", "-odac");
         }
         if (!native && !rate) return withRecorder(text, recordFile);
         let block = 1;
@@ -3826,10 +3644,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           if (rate % block !== 0) {
             block = [100, 64, 50, 32, 25, 20, 16, 10, 8, 5, 4, 2, 1].find((size) => rate % size === 0) || 1;
             if (/^\s*ksmps\s*=/m.test(text)) text = text.replace(/^(\s*ksmps\s*=\s*)\d+/m, "$1" + block);
-            else text = text.replace("<CsInstruments>", "<CsInstruments>\nksmps = " + block);
+            else text = csdDoc.prependInstruments(text, "ksmps = " + block);
           }
           if (/^\s*sr\s*=/m.test(text)) text = text.replace(/^(\s*sr\s*=\s*)[\d.]+/m, "$1" + rate);
-          else text = text.replace("<CsInstruments>", "<CsInstruments>\nsr = " + rate);
+          else text = csdDoc.prependInstruments(text, "sr = " + rate);
           if (/^\s*kr\s*=/m.test(text)) text = text.replace(/^(\s*kr\s*=\s*)[\d.]+/m, "$1" + (rate / block));
         }
         if (!/gi_cloud5_performance_mode\s+init/.test(text)) {
@@ -3842,16 +3660,16 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             "gi_cloud5_fadeout init " + fadeout,
             "gS_cloud5_soundfile_name init \"piece.wav\""
           ].join("\n");
-          text = text.replace("<CsInstruments>", "<CsInstruments>\n" + globals + "\n");
+          text = csdDoc.prependInstruments(text, globals + "\n");
         }
         if (/\bampmidid\b/.test(text) && !/\bopcode\s+ampmidid\b/.test(text)) {
           const udo = "opcode ampmidid, i, ii\nivel, irange xin\nxout ampdbfs((ivel - 127) * irange / 127)\nendop\n";
-          text = text.replace("<CsInstruments>", "<CsInstruments>\n" + udo);
+          text = csdDoc.prependInstruments(text, udo);
         }
         if ((pieceSamples || strudelText.trim() || String(pieceRealtimeSource || "").trim()) && !/(^|\n)\s*f\s+0\s+\d/.test(text)) {
           const hold = "f 0 2000000";
           if (/<CsScore>/.test(text)) text = text.replace("<CsScore>", "<CsScore>\n" + hold);
-          else text = text.replace("</CsoundSynthesizer>", "<CsScore>\n" + hold + "\n</CsScore>\n</CsoundSynthesizer>");
+          else text = csdDoc.setSection(text, "CsScore", hold);
         }
         return withRecorder(text, recordFile);
       }
@@ -3864,10 +3682,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           ? "aL, aR monitor\nfout " + JSON.stringify(recordFile) + ", 18, aL, aR\n"
           : "aL monitor\nfout " + JSON.stringify(recordFile) + ", 18, aL, aL\n";
         const block = "instr Cloud7Record\n" + listen + "endin\nalwayson \"Cloud7Record\"\n";
-        const marker = "</CsInstruments>";
-        const at = text.lastIndexOf(marker);
-        if (at < 0) return text;
-        return text.slice(0, at) + block + text.slice(at);
+        return csdDoc.appendInstruments(text, block);
       }
 
       function openSpeakers() {
@@ -3948,12 +3763,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       function readPianoRoll(csd) {
-        const found = String(csd).match(/<CsScore>([\s\S]*?)<\/CsScore>/);
-        if (!found) return { notes: [], follows: true };
+        const body = csdDoc.section(csd, "CsScore");
+        if (body == null) return { notes: [], follows: true };
         const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
         const rows = [];
-        const text = found[1].replace(/\/\*[\s\S]*?\*\//g, "");
-        for (const raw of text.split("\n")) {
+        for (const raw of csdDoc.scoreLines(body)) {
           const line = raw.replace(/;.*$/, "").replace(/\/\/.*$/, "").trim();
           if (!line || line[0] !== "i") continue;
           const rest = /^i[\d.]/.test(line) ? line.slice(1).trim() : line.replace(/^i\s+/, "");
@@ -4127,24 +3941,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       async function savePieceSoundfile(csound, title, filename) {
         const bytes = await readRecordedFile(csound, filename);
-        if (directoryRoot) {
-          await directoryWriteBytes(title, filename, bytes);
-          return;
-        }
-        if (usesNwLocal()) {
-          nwWriteSoundfile(title, bytes);
-          return;
-        }
-        const response = await fetch("/api/pieces/soundfile", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            root: piecesRoot(),
-            title: title,
-            data: midiBase64(bytes)
-          })
-        });
-        if (!response.ok) throw new Error("unavailable");
+        await localStore.writeSoundfile(title, bytes);
       }
 
       function finishRecording(engine) {
@@ -4189,26 +3986,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
         const filename = selectedPiece.title + ".mid";
         const bytes = encodeMidi(roll.notes);
-        if (directoryRoot) {
-          await directoryWriteBytes(selectedPiece.title, filename, bytes);
-          log(filename);
-          return;
-        }
-        if (usesNwLocal()) {
-          nwWriteMidi(selectedPiece.title, bytes);
-          log(filename);
-          return;
-        }
-        const response = await fetch("/api/pieces/midi", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            root: piecesRoot(),
-            title: selectedPiece.title,
-            data: midiBase64(bytes)
-          })
-        });
-        if (!response.ok) throw new Error("unavailable");
+        await localStore.writeMidi(selectedPiece.title, bytes);
         log(filename);
       }
 
@@ -4232,25 +4010,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           return;
         }
         try {
-          if (usesNwLocal()) {
-            await nwOpenHelper(selectedPiece.title, ".mid", helper, "No MIDI file", "MIDI helper could not open the file");
-            log(selectedPiece.title + ".mid");
-            return;
-          }
-          const response = await fetch("/api/pieces/midi/open", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              root: piecesRoot(),
-              title: selectedPiece.title,
-              helper: helper
-            })
-          });
-          const payload = await response.json().catch(() => null);
-          if (!response.ok) {
-            log(payload && payload.error ? payload.error : "MIDI helper could not open the file");
-            return;
-          }
+          await localStore.openMidi(selectedPiece.title, helper, "No MIDI file", "MIDI helper could not open the file");
           log(selectedPiece.title + ".mid");
         } catch (error) {
           log(error && error.message ? error.message : "MIDI helper could not open the file");
@@ -4268,25 +4028,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           return;
         }
         try {
-          if (usesNwLocal()) {
-            await nwOpenHelper(selectedPiece.title, ".wav", helper, "No soundfile", "Soundfile helper could not open the file");
-            log(selectedPiece.title + ".wav");
-            return;
-          }
-          const response = await fetch("/api/pieces/soundfile/open", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              root: piecesRoot(),
-              title: selectedPiece.title,
-              helper: helper
-            })
-          });
-          const payload = await response.json().catch(() => null);
-          if (!response.ok) {
-            log(payload && payload.error ? payload.error : "Soundfile helper could not open the file");
-            return;
-          }
+          await localStore.openSoundfile(selectedPiece.title, helper, "No soundfile", "Soundfile helper could not open the file");
           log(selectedPiece.title + ".wav");
         } catch (error) {
           log(error && error.message ? error.message : "Soundfile helper could not open the file");
@@ -4465,11 +4207,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         if (panels.score.classList.contains("is-open")) drawPianoRoll();
       }
 
-      scoreCanvas.addEventListener("dblclick", () => {
-        if (!rollScene) return;
-        rollScene.controls.reset();
-        renderRoll();
-      });
       new ResizeObserver(() => {
         if (!panels.score.classList.contains("is-open")) return;
         if (rollScene) resizeRoll();
@@ -4609,20 +4346,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       let pixelSampler = null;
 
       function csMetaMap(csd) {
-        const map = {};
-        const pattern = /<CsMeta\s+(cloud7-[A-Za-z0-9_-]+)\s*>([\s\S]*?)<\/CsMeta>/g;
-        let match;
-        while ((match = pattern.exec(String(csd)))) {
-          if (map[match[1]] == null) map[match[1]] = match[2].replace(/^\n/, "").replace(/\s+$/, "");
-        }
-        return map;
+        return csdDoc.metaMap(csd);
       }
 
       function csLicense(csd) {
-        const match = /<CsLicense\b[^>]*>([\s\S]*?)<\/CsLicense>/i.exec(String(csd));
-        if (!match) return "";
-        const text = match[1].replace(/^\n/, "").replace(/\s+$/, "");
-        return text.trim() ? text : "";
+        return csdDoc.license(csd);
       }
 
       function facilitySignature(text) {
@@ -4792,8 +4520,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       function csScoreBody(csd) {
-        const found = /<CsScore>([\s\S]*?)<\/CsScore>/.exec(String(csd || ""));
-        return found ? found[1] : "";
+        return csdDoc.scoreBody(csd);
       }
 
       function shouldExtendPerformance(csd) {
@@ -4815,9 +4542,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           if (held.length) score += "\n" + held.join("\n");
         }
         if (!/(^|\n)\s*e\s*($|\n)/.test(score + "\n")) score += "\ne";
-        const block = "<CsScore>\n" + score + "\n</CsScore>";
-        if (/<CsScore>[\s\S]*?<\/CsScore>/.test(csd)) return csd.replace(/<CsScore>[\s\S]*?<\/CsScore>/, block);
-        return csd.replace("</CsoundSynthesizer>", block + "\n</CsoundSynthesizer>");
+        return csdDoc.setSection(csd, "CsScore", score);
       }
 
       function scoreIsExecutable(body) {
@@ -5482,56 +5207,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         log("Stopped");
       }
 
-      buttons.play.addEventListener("click", () => {
-        hideOverlays();
-        openSpeakers();
-        if (transportBusy) return;
-        transportBusy = true;
-        const action = transport === "playing" ? pausePerformance : transport === "paused" ? resumePerformance : startPerformance;
-        action().catch(() => {
-          log("Csound could not play");
-        }).finally(() => {
-          transportBusy = false;
-        });
-      });
-
-      buttons.record.addEventListener("click", () => {
-        hideOverlays();
-        openSpeakers();
-        if (transportBusy) return;
-        if (recording && transport === "playing") return;
-        if (recording && transport === "paused") {
-          transportBusy = true;
-          resumePerformance().catch(() => {
-            log("Csound could not play");
-          }).finally(() => {
-            transportBusy = false;
-          });
-          return;
-        }
-        transportBusy = true;
-        startPerformance(true).catch(() => {
-          log("Csound could not play");
-        }).finally(() => {
-          transportBusy = false;
-        });
-      });
-
-      buttons.midi.addEventListener("click", () => {
-        openMidiFile();
-      });
-
-      buttons.soundfile.addEventListener("click", () => {
-        openSoundfile();
-      });
-
-      $("menu_item_stop").addEventListener("click", () => {
-        hideOverlays();
-        stopPerformance().catch(() => {
-          log("Could not save the soundfile");
-        });
-      });
-
       const micMarkup = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm-1 1.93V20H9v2h6v-2h-2v-3.07A7 7 0 0 0 19 11h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93z"/></svg>';
       let listening = null;
 
@@ -5718,21 +5393,6 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
       new ResizeObserver(() => { if (pieceEditor) pieceEditor.resize(); }).observe(panels.editor);
       new ResizeObserver(() => { if (promptEditor) promptEditor.resize(); }).observe(panels.prompt);
-
-      $("editor_find").addEventListener("click", findInEditor);
-      $("editor_search").addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          findInEditor();
-        }
-      });
-      $("editor_replace_btn").addEventListener("click", replaceInEditor);
-      $("editor_replace").addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          replaceInEditor();
-        }
-      });
 
       function findOptions() {
         return { wrap: true, caseSensitive: true, backwards: false, wholeWord: false, regExp: false };
@@ -6279,8 +5939,206 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         };
       }
 
-      window.addEventListener("resize", syncInsets);
+      function bindUi() {
+        document.querySelectorAll("#chrome .w3-btn").forEach((item) => {
+          item.addEventListener("keydown", activateOnKey);
+        });
+
+        buttons.pieces.addEventListener("click", () => {
+          const open = !panels.pieces.classList.contains("is-open");
+          setPieces(open);
+          if (open) {
+            refreshPieceList().catch((error) => {
+              log(error && error.message ? error.message : "Could not read the pieces");
+            });
+          }
+        });
+        buttons.prompt.addEventListener("click", () => showContent("prompt"));
+        $("prompt_send").addEventListener("click", () => {
+          applyPrompt();
+        });
+        $("prompt_undo").addEventListener("click", () => {
+          undoVersion();
+        });
+        buttons.editor.addEventListener("click", () => showContent("editor"));
+        buttons.score.addEventListener("click", () => showContent("score"));
+        buttons.strudel.addEventListener("click", () => showContent("strudel"));
+        buttons.log.addEventListener("click", () => showContent("log"));
+        buttons.help.addEventListener("click", () => showContent("help"));
+        buttons.about.addEventListener("click", () => showContent("about"));
+
+        buttons.settings.addEventListener("click", () => {
+          restoreEmptySecrets();
+          showContent("settings", "input");
+        });
+        $("settings_apply").addEventListener("click", applySettings);
+        $("settings_preamble").addEventListener("click", openPreamble);
+        $("preamble_cancel").addEventListener("click", closePreamble);
+        $("preamble_form").addEventListener("submit", (event) => {
+          savePreamble(event);
+        });
+        $("preamble_dialog").addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closePreamble();
+          }
+        });
+
+        $("menu_item_new").addEventListener("click", openNewPiece);
+        $("menu_item_open").addEventListener("click", () => {
+          openPiece();
+        });
+        $("menu_item_save").addEventListener("click", () => {
+          savePiece();
+        });
+        $("menu_item_save_as").addEventListener("click", () => {
+          savePieceAs();
+        });
+        $("open_file").addEventListener("change", () => {
+          const file = $("open_file").files && $("open_file").files[0];
+          $("open_file").value = "";
+          if (file) {
+            openPieceFromFile(file).catch((error) => {
+              if (error && error.name === "AbortError") return;
+              log("Could not save the piece");
+            });
+          }
+        });
+        $("new_piece_title").addEventListener("input", showNewPieceFilename);
+        $("new_piece_cancel").addEventListener("click", closeNewPiece);
+        $("new_piece_form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const title = pieceTitle($("new_piece_title").value);
+          if (!title) {
+            log("Title is empty");
+            $("new_piece_title").focus();
+            return;
+          }
+          if (!storeReady()) return;
+          try {
+            await ensureTemplate();
+          } catch (error) {
+            log("Sample could not be loaded");
+            return;
+          }
+          if (!confirmDiscard()) return;
+          if (await createPiece(title)) closeNewPiece();
+        });
+        $("menu_item_new_version").addEventListener("click", () => {
+          newVersion();
+        });
+
+        $("menu_item_delete_piece").addEventListener("click", () => {
+          deleteSelectedPiece();
+        });
+        const display = $("display");
+
+        buttons.fullscreen.addEventListener("click", async () => {
+          try {
+            if (document.fullscreenElement === display) await document.exitFullscreen();
+            else await display.requestFullscreen();
+          } catch (error) {
+            log("Full screen is unavailable");
+          }
+        });
+        document.addEventListener("fullscreenchange", () => {
+          const on = document.fullscreenElement === display;
+          mark(buttons.fullscreen, on, false);
+          log(on ? "Full screen" : "Window");
+        });
+
+        buttons.controls.addEventListener("click", () => {
+          const popup = $("controls_popup");
+          if (!controlsGui && !setupControls()) {
+            log("Controls could not be loaded");
+            return;
+          }
+          const open = popup.hidden;
+          if (open) {
+            syncControls();
+            placeControls();
+          }
+          popup.hidden = !open;
+          mark(buttons.controls, open, true);
+        });
+        window.addEventListener("resize", placeControls);
+
+        scoreCanvas.addEventListener("dblclick", () => {
+          if (!rollScene) return;
+          rollScene.controls.reset();
+          renderRoll();
+        });
+
+        buttons.play.addEventListener("click", () => {
+          hideOverlays();
+          openSpeakers();
+          if (transportBusy) return;
+          transportBusy = true;
+          const action = transport === "playing" ? pausePerformance : transport === "paused" ? resumePerformance : startPerformance;
+          action().catch(() => {
+            log("Csound could not play");
+          }).finally(() => {
+            transportBusy = false;
+          });
+        });
+
+        buttons.record.addEventListener("click", () => {
+          hideOverlays();
+          openSpeakers();
+          if (transportBusy) return;
+          if (recording && transport === "playing") return;
+          if (recording && transport === "paused") {
+            transportBusy = true;
+            resumePerformance().catch(() => {
+              log("Csound could not play");
+            }).finally(() => {
+              transportBusy = false;
+            });
+            return;
+          }
+          transportBusy = true;
+          startPerformance(true).catch(() => {
+            log("Csound could not play");
+          }).finally(() => {
+            transportBusy = false;
+          });
+        });
+
+        buttons.midi.addEventListener("click", () => {
+          openMidiFile();
+        });
+
+        buttons.soundfile.addEventListener("click", () => {
+          openSoundfile();
+        });
+
+        $("menu_item_stop").addEventListener("click", () => {
+          hideOverlays();
+          stopPerformance().catch(() => {
+            log("Could not save the soundfile");
+          });
+        });
+
+        $("editor_find").addEventListener("click", findInEditor);
+        $("editor_search").addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            findInEditor();
+          }
+        });
+        $("editor_replace_btn").addEventListener("click", replaceInEditor);
+        $("editor_replace").addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            replaceInEditor();
+          }
+        });
+
+        window.addEventListener("resize", syncInsets);
+      }
+
       log("Ready");
+      bindUi();
       startShader();
       async function loadSamplePiece() {
         try {

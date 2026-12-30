@@ -206,3 +206,7 @@ Additional `<CsMeta cloud7-...>` elements may be developed in the future.
 | Left | Last runtime message |
 | Right | Time |
 | Right | Stereo levels |
+
+## Tests
+
+`tests/studio.html` opens cloud-7 and checks the piece list, editor, settings, and, for the Local store, Play and Stop. `node tests/run.mjs` runs that page in Chrome and in NW.js, once with Local pieces and once with GitHub pieces. GitHub tests read `CLOUD7_GITHUB_REPO` and `CLOUD7_GITHUB_TOKEN`, or the NW.js settings file. They list and open pieces. They do not Play a GitHub piece, because Play can write the generated score back to the repository.
