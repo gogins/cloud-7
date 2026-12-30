@@ -27,16 +27,19 @@ voices in parallel block motion under the cantus as the high voice
 (centered). The section 3 harmonic tempo is the original phrase rate.
 
 The canon is played by ChebyshevMelody, Shiner, ChebyshevPoly and
-FMWaterbell (with a chiming attack). All canon voices share the same dB trim
-so that they sound equally loud; only the instruments' own matched output
-scales differ.
+FMWaterbell. FMWaterbell has a high, chiming, lingering attack: a bright FM
+strike plus high harmonic strike partials (5, 6, 8 and 10 times the
+fundamental, all just harmonics) that ring on for a couple of seconds before
+settling into the soft body. All canon voices share the same dB trim so that
+they sound equally loud; only the instruments' own matched output scales
+differ.
 
 0dbfs = 1. The instruments keep their internal drive scale of 20000 (so the
 loudness and the distort drive are unchanged); the master output stage
 divides by 20000.
 </CsLicense>
 <CsMeta cloud7-prompt>
-Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and FMWaterBell with a chiming attack. Keep the studio form, just intonation, pans, loudness, and 0dbfs. Make canon voices have equal loudness.
+Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and FMWaterBell with a high, chiming, lingering attack. Keep the studio form, just intonation, pans, loudness, and 0dbfs. Make canon voices have equal loudness.
 </CsMeta>
 <CsMeta cloud7-controls>
 folder Master
@@ -1100,13 +1103,14 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 endin
 
 ; FMWaterbell: sustained FM bell/water tone for the canon. Harmonic ratios
-; only, so the just intonation of the pitch is preserved. A chiming attack:
-; a very bright FM strike (high index) plus a short harmonic strike partial,
-; both of which fall away quickly to a soft sine-like body. A detuned twin and
-; a high shimmer partial give the watery motion.
+; only, so the just intonation of the pitch is preserved. A high, chiming,
+; lingering attack: a very bright FM strike (high index) plus high harmonic
+; strike partials (5, 6, 8 and 10 times the fundamental) that ring on for
+; a couple of seconds, then fall away to a soft sine-like body. A detuned
+; twin and a high shimmer partial give the watery motion.
 gk_FMWaterbell_level init 2.5
 gi_FMWaterbell_attack init 0.004
-gi_FMWaterbell_release init 0.3
+gi_FMWaterbell_release init 0.6
 gi_FMWaterbell_sine ftgen 0, 0, 65537, 10, 1
 instr FMWaterbell, 5
 i_instrument = p1
@@ -1126,30 +1130,34 @@ i_amplitude = ampdb(i_midi_velocity) * i_normalization
 k_gain = ampdb(gk_FMWaterbell_level)
 xtratim gi_FMWaterbell_release
 i_sustain = p3
-; Strike-to-body index envelope: bright chime, then settles to the body.
-kindex linseg 5.0, 0.06, 2.6, 0.5, 1.3, i_sustain + gi_FMWaterbell_release, 0.7
+; Strike-to-body index envelope: very bright chime, lingering down to the body.
+kindex linseg 6.0, 0.08, 3.4, 1.2, 1.6, i_sustain + gi_FMWaterbell_release, 0.7
 ; Slow shimmer on the detuned twin.
 kshimmer randi 0.15, 0.7, 0.5
 a1 foscili 1, i_frequency, 1, 1, kindex, gi_FMWaterbell_sine
 a2 foscili 1, i_frequency * 1.0006 + kshimmer, 1, 1, kindex * 0.9, gi_FMWaterbell_sine
 a3 foscili 1, i_frequency * 2, 1, 3, kindex * 0.4, gi_FMWaterbell_sine
 a4 poscil3 1, i_frequency * 4, gi_FMWaterbell_sine
-; Short chiming strike partials (harmonic 5 and 6), gone within about half a second.
-kstrike expseg 1, 0.5, 0.001, i_sustain + gi_FMWaterbell_release, 0.001
+; High chiming strike partials (harmonics 5, 6, 8, 10) that linger for about 2.5 s.
+kstrike expseg 1, 2.5, 0.001, i_sustain + gi_FMWaterbell_release, 0.001
+kstrikehi expseg 1, 1.6, 0.001, i_sustain + gi_FMWaterbell_release, 0.001
 astrike poscil3 1, i_frequency * 5, gi_FMWaterbell_sine
 astrike2 poscil3 1, i_frequency * 6, gi_FMWaterbell_sine
-astrikemix = (astrike * 0.7 + astrike2 * 0.3) * (kstrike - 0.001)
+astrike3 poscil3 1, i_frequency * 8, gi_FMWaterbell_sine
+astrike4 poscil3 1, i_frequency * 10, gi_FMWaterbell_sine
+astrikemix = (astrike * 0.55 + astrike2 * 0.3) * (kstrike - 0.001) + (astrike3 * 0.25 + astrike4 * 0.12) * (kstrikehi - 0.001)
 kshimenv linseg 1, 1.5, 0.25, i_sustain + gi_FMWaterbell_release, 0.15
-asignal = a1 * 0.38 + a2 * 0.32 + a3 * 0.18 * kshimenv + a4 * 0.08 * kshimenv + astrikemix * 0.2
+asignal = a1 * 0.36 + a2 * 0.30 + a3 * 0.18 * kshimenv + a4 * 0.08 * kshimenv + astrikemix * 0.22
 a_declicking linsegr 0, gi_FMWaterbell_attack, 1, i_sustain, 1, gi_FMWaterbell_release, 0
 a_signal = asignal * a_declicking * i_amplitude * k_gain * 1.4
-a_signal *= 38000
-i_wb_lp = i_frequency * 7.0
+a_signal *= 36000
+; Allow a little more of the high chime through than the other canon voices.
+i_wb_lp = i_frequency * 8.0
 if i_wb_lp > gi_Flute_pre_reverb_lp then
     i_wb_lp = gi_Flute_pre_reverb_lp
 endif
-if i_wb_lp < 1000 then
-    i_wb_lp = 1000
+if i_wb_lp < 1400 then
+    i_wb_lp = 1400
 endif
 a_signal butterlp a_signal, i_wb_lp
 a_signal butterlp a_signal, gi_Flute_pre_reverb_lp
@@ -1738,7 +1746,6 @@ i 1 519.690268 7.765487 28 65 0 0.185185
 i 1 519.690268 7.765487 62.175963 64.95 0 0.5
 i 1 522.079648 17.920354 28 70 0 0.185185
 i 1 522.079648 17.920354 64 70.2 0 0.5
-f 0 547.135572
 e
 </CsScore>
 </CsoundSynthesizer>
