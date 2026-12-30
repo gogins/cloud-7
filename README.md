@@ -156,7 +156,7 @@ The menu is two rows, and both rows stay visible.
 | **Stop** | Ends the performance and releases the screen wake lock |
 | **MIDI** | Opens `<title>.mid` with the MIDI helper |
 | **Soundfile** | Opens `<title>.wav` with the soundfile helper |
-| **Controls** | Opens the dat.gui popup at the right of the first row |
+| **Controls** | Opens the dat.gui popup at the right of the first row. Drag the left edge to make the popup wider so long channel names stay readable |
 
 | Item | What it does |
 | --- | --- |

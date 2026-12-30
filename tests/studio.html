@@ -131,6 +131,24 @@
       await waitFor(() => doc.getElementById("settings_overlay").classList.contains("is-open"), 5000, "settings did not open");
       check("settings store", doc.getElementById("setting_pieces_store").value === store, doc.getElementById("setting_pieces_store").value);
 
+      doc.getElementById("menu_item_controls").click();
+      await waitFor(() => !doc.getElementById("controls_popup").hidden && doc.getElementById("controls_popup").offsetWidth > 0, 5000, "Controls did not open");
+      const controlsPopup = doc.getElementById("controls_popup");
+      const resizeHandle = controlsPopup.querySelector(".controls-resize");
+      const widthBefore = controlsPopup.offsetWidth;
+      check("controls resize handle", !!(resizeHandle && win.getComputedStyle(resizeHandle).cursor === "ew-resize"), resizeHandle ? "left edge" : "missing");
+      if (resizeHandle) {
+        const startX = resizeHandle.getBoundingClientRect().left + 4;
+        resizeHandle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: startX, pointerId: 1 }));
+        resizeHandle.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, button: 0, clientX: startX - 80, pointerId: 1 }));
+        resizeHandle.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0, clientX: startX - 80, pointerId: 1 }));
+        await sleep(50);
+        check("controls stretch", controlsPopup.offsetWidth >= widthBefore + 60, widthBefore + " -> " + controlsPopup.offsetWidth);
+      } else {
+        check("controls stretch", false, "no handle");
+      }
+      doc.getElementById("menu_item_controls").click();
+
       if (play && store === "local") {
         doc.getElementById("menu_item_play").click();
         let playing = false;
