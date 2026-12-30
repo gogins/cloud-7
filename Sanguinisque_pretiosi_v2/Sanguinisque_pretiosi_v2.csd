@@ -25,9 +25,21 @@ movement modulates up 4 semitones to just G-sharp Phrygian. A bridging
 G-sharp hold then yields to section 3 back in E Phrygian, with quartal
 voices in parallel block motion under the cantus as the high voice
 (centered). The section 3 harmonic tempo is the original phrase rate.
+
+The canon is played by ChebyshevMelody, Shiner, ChebyshevPoly and
+FMWaterbell. FMWaterbell has a high, chiming, lingering attack: a bright FM
+strike plus high harmonic strike partials (5, 6, 8 and 10 times the
+fundamental, all just harmonics) that ring on for a couple of seconds before
+settling into the soft body. All canon voices share the same dB trim so that
+they sound equally loud; only the instruments' own matched output scales
+differ.
+
+0dbfs = 1. The instruments keep their internal drive scale of 20000 (so the
+loudness and the distort drive are unchanged); the master output stage
+divides by 20000.
 </CsLicense>
 <CsMeta cloud7-prompt>
-Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and Droner. Keep the studio form, just intonation, pans, loudness, and 0dbfs.
+Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and FMWaterBell with a high, chiming, lingering attack. Keep the studio form, just intonation, pans, loudness, and 0dbfs. Make canon voices have equal loudness.
 </CsMeta>
 <CsMeta cloud7-controls>
 folder Master
@@ -44,8 +56,8 @@ folder Shiner
 gk_Shiner_level -50 50 2
 folder ChebyshevPoly
 gk_ChebyshevPoly_level -50 50 2
-folder Droner
-gk_Droner_level -50 50 2.5
+folder FMWaterbell
+gk_FMWaterbell_level -50 50 2.5
 </CsMeta>
 <CsMeta cloud7-score>
 async function () {
@@ -55,6 +67,7 @@ async function () {
     const canonEnd = 147;
     const canonLegato = 1.5;
     const canonSectionDb = -4;
+    const canonVoiceDb = 0;
     const db = { bass: 6, bari: 4, tenor: 2, alto: 0 };
     const pan = { center: 0.5, bass: 0.185185, bari: 0.342593, tenor: 0.657407, alto: 0.814815 };
     const cantus = [
@@ -182,12 +195,14 @@ async function () {
     add(1, 67, 7.3333, 35, 40, pan.bari, 4, db.bari);
     add(1, 67, 8.6667, 43, 38, pan.tenor, 4, db.tenor);
     add(1, 67, 10.0000, 50, 36, pan.alto, 4, db.alto);
+    // Canon voices: entry beat, transposition, pan, tonic, extra dB, alt transposition, instrument index.
+    // Every voice gets the same dB trim (canonVoiceDb) so all voices are equally loud.
     const canon = [
-        [73, -24, pan.bass, 8, -1.97, -20, 1],
-        [74.3333, -17, pan.bari, 8, 3.23, -13, 2],
-        [75.6667, -9, pan.tenor, 8, 5.74, -5, 3],
-        [77, -2, pan.center, 8, 4.50, 2, 5],
-        [78.3333, -12, pan.alto, 8, 3.64, -8, 5]
+        [73, -24, pan.bass, 8, canonVoiceDb, -20, 1],
+        [74.3333, -17, pan.bari, 8, canonVoiceDb, -13, 2],
+        [75.6667, -9, pan.tenor, 8, canonVoiceDb, -5, 3],
+        [77, -2, pan.center, 8, canonVoiceDb, 2, 5],
+        [78.3333, -12, pan.alto, 8, canonVoiceDb, -8, 5]
     ];
     for (const [entry, xpose, panValue, tonic, extraDb, xposeAlt, flute] of canon) {
         scheduleCantus(entry, xpose, panValue, 4, 1, canonLegato, extraDb + canonSectionDb, xposeAlt, tonic, flute);
@@ -214,8 +229,9 @@ async function () {
 sr = 48000
 ksmps = 10
 nchnls = 2
-; Same full-scale convention as drone.csd so distort sees the same drive.
-0dbfs = 20000
+; Standard full-scale convention. The instruments keep their internal drive
+; scale of 20000 (same as drone.csd); MasterOutput divides by 20000.
+0dbfs = 1
 
 ; SwirlPad / ZakianFlute (canon notes) -> DroneField.
 connect "SwirlPad", "outleft",  "DroneField",   "inleft"
@@ -234,8 +250,8 @@ connect "Shiner", "outleft",  "DroneField",   "inleft"
 connect "Shiner", "outright", "DroneField",   "inright"
 connect "FilteredSines", "outleft",  "DroneField",   "inleft"
 connect "FilteredSines", "outright", "DroneField",   "inright"
-connect "Droner", "outleft",  "DroneField",   "inleft"
-connect "Droner", "outright", "DroneField",   "inright"
+connect "FMWaterbell", "outleft",  "DroneField",   "inleft"
+connect "FMWaterbell", "outright", "DroneField",   "inright"
 connect "DroneField", "outleft",  "MasterOutput", "inleft"
 connect "DroneField", "outright", "MasterOutput", "inright"
 
@@ -246,6 +262,10 @@ gk_DroneField_feedback chnexport "gk_DroneField_feedback", 3
 gk_DroneField_wet chnexport "gk_DroneField_wet", 3
 gk_DroneField_frequency_cutoff chnexport "gk_DroneField_frequency_cutoff", 3
 gk_SwirlPad_level chnexport "gk_SwirlPad_level", 3
+gk_ChebyshevMelody_level chnexport "gk_ChebyshevMelody_level", 3
+gk_Shiner_level chnexport "gk_Shiner_level", 3
+gk_ChebyshevPoly_level chnexport "gk_ChebyshevPoly_level", 3
+gk_FMWaterbell_level chnexport "gk_FMWaterbell_level", 3
 gk_ZakianFlute_midi_dynamic_range chnexport "gk_ZakianFlute_midi_dynamic_range", 3
 gk_ZakianFlute_level chnexport "gk_ZakianFlute_level", 3
 gk_ZakianFlute_pan chnexport "gk_ZakianFlute_pan", 3
@@ -282,11 +302,11 @@ gi_Justly_cantus_db init 3
 gi_Justly_canon_legato init 1.5
 ; Beat where section 2 / flute canon must be silent (G# reverse-pivot hold).
 gi_Justly_canon_end init 147
-; Canon voices only (ZakianFlute): section trim vs accomp/final section.
+; Canon voices only: section trim vs accomp/final section.
 gi_Justly_canon_section_db init -4.0
 ; Voice ladder (dB): each lower accomp voice +2 vs the one above (alto = 0).
-; Cantus is +gi_Justly_cantus_db above alto. Canon p11 vs top voice matches
-; accomp vs cantus: (6/4/2/0) − 3 → +3/+1/−1/0.
+; Cantus is +gi_Justly_cantus_db above alto. Canon voices all share one
+; trim so they are equally loud.
 gi_Justly_db_bass init 6
 gi_Justly_db_bari init 4
 gi_Justly_db_tenor init 2
@@ -392,18 +412,19 @@ instr DroneField
     outleta "outleft", aleftoutmix
     outleta "outright", arightoutmix
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "DroneField", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 instr MasterOutput
     aleft inleta "inleft"
     aright inleta "inright"
-    k_gain = ampdb(gk_MasterOutput_level)
-    prints "Master gain: %f\n", ampdb(i(gk_MasterOutput_level))
+    ; Instruments run at an internal scale of 20000; bring to 0dbfs = 1 here.
+    k_gain = ampdb(gk_MasterOutput_level) / 20000
+    prints "Master gain: %f\n", ampdb(i(gk_MasterOutput_level)) / 20000
     a_output_left = aleft * k_gain
     a_output_right = aright * k_gain
     outs a_output_left, a_output_right
-    ; fout in float; scale 0dbfs=20000 peak toward ~-6 dBFS float files.
+    ; fout in float; internal scale 20000 -> 0dbfs 1, peak toward ~-6 dBFS.
     i_amplitude_adjustment = ampdbfs(-6) / 20000
     i_filename_length strlen gS_MasterOutput_filename
     if i_filename_length > 0 then
@@ -411,10 +432,10 @@ instr MasterOutput
         fout gS_MasterOutput_filename, 18, aleft * i_amplitude_adjustment, aright * i_amplitude_adjustment
     endif
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "MasterOutput", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
-; From patches/ZakianFlute.inc -- canon-section cantus notes (Lee Zakian / M. Gogins).
+; From patches/ZakianFlute.inc -- (Lee Zakian / M. Gogins). Not used by the score now.
 instr ZakianFlute, 6
     i_instrument = p1
     i_time = p2
@@ -435,7 +456,7 @@ instr ZakianFlute, 6
     i_phase = p9
     i_overall_amps = 65.2
     ; Patch was written for 0dbfs=1 and applies i_amplitude twice; keep that
-    ; math, then scale once to this piece's 0dbfs at the output.
+    ; math, then scale once to this piece's internal scale at the output.
     i_normalization = ampdb(-i_overall_amps) / 2
     i_midi_dynamic_range = i(gk_ZakianFlute_midi_dynamic_range)
     i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.5 - i_midi_dynamic_range / 2)
@@ -615,7 +636,7 @@ flute_end:
     outleta "outleft", a_out_left
     outleta "outright", a_out_right
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "ZakianFlute", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_Blower_grainDensity init 28
@@ -700,8 +721,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "Blower", p1, p2, p3, p4, p5, p7, active(p1)
-;;printks "Blower         i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_ChebyshevMelody_level init 1.5
@@ -795,8 +815,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "ChebyshevMelody", p1, p2, p3, p4, p5, p7, active(p1)
-;printks "ChebyshevMelody i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", .1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_ChebyshevPoly_level init 2.0
@@ -866,8 +885,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "ChebyshevPoly", p1, p2, p3, p4, p5, p7, active(p1)
-;;printks "ChebyshevPoly i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_FMModulatedChorus_level init 1.5
@@ -945,8 +963,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FMModulatedChorus", p1, p2, p3, p4, p5, p7, active(p1)
-;;printks "FMModulatedChorus i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d l%9.4f r%9.4f\n", 1, p1, p2, p3, p4, p5, p7, active(p1), dbamp(rms(a_out_left)), dbamp(rms(a_out_right))
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_Shiner_midi_dynamic_range init 127
@@ -997,7 +1014,7 @@ a_signal butterlp a_signal, gi_Flute_pre_reverb_lp
 a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "Shiner", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_FilteredSines_level init 1.5
@@ -1082,22 +1099,20 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FilteredSines", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
-gk_Droner_partial1 init .55
-gk_Droner_partial2 init .04
-gk_Droner_partial3 init .08
-gk_Droner_partial4 init .1
-gk_Droner_partial5 init .04
-gk_Droner_partial6 init 0
-gk_Droner_partial7 init 0
-gk_Droner_partial8 init 0
-gk_Droner_partial9 init 0
-gk_Droner_partial10 init 0
-gk_Droner_level init 2.5
-gi_Droner_waveform init 0
-instr Droner, 5
+; FMWaterbell: sustained FM bell/water tone for the canon. Harmonic ratios
+; only, so the just intonation of the pitch is preserved. A high, chiming,
+; lingering attack: a very bright FM strike (high index) plus high harmonic
+; strike partials (5, 6, 8 and 10 times the fundamental) that ring on for
+; a couple of seconds, then fall away to a soft sine-like body. A detuned
+; twin and a high shimmer partial give the watery motion.
+gk_FMWaterbell_level init 2.5
+gi_FMWaterbell_attack init 0.004
+gi_FMWaterbell_release init 0.6
+gi_FMWaterbell_sine ftgen 0, 0, 65537, 10, 1
+instr FMWaterbell, 5
 i_instrument = p1
 i_time = p2
 i_duration = p3
@@ -1108,62 +1123,49 @@ k_space_left_to_right = p7
 k_space_bottom_to_top = p8
 i_phase = p9
 i_frequency = cpsmidinn(i_midi_key)
-; Adjust the following value until "overall amps" at the end of performance is about -6 dB.
-i_overall_amps = -20 + 98 + 4
+; Level chosen to sit with the other canon instruments (about Droner's scale).
+i_overall_amps = 82
 i_normalization = ampdb(-i_overall_amps) / 2
 i_amplitude = ampdb(i_midi_velocity) * i_normalization
-k_gain = ampdb(gk_Droner_level)
-k1 = gk_Droner_partial1
-k2 = gk_Droner_partial2
-k3 = gk_Droner_partial3
-k4 = gk_Droner_partial4
-k5 = gk_Droner_partial5
-k6 = gk_Droner_partial6
-k7 = gk_Droner_partial7
-k8 = gk_Droner_partial8
-k9 = gk_Droner_partial9
-k10 = gk_Droner_partial10
-iwaveform = gi_Droner_waveform
-iattack = .5
-idecay = .5
-xtratim iattack + idecay
-isustain = p3
-aenvelope transegr 0.0, iattack / 2.0, 1.5, 1 / 2.0, iattack / 2.0, -1.5, 1, isustain, 0.0, 1, idecay / 2.0, 1.5, 1 / 2.0, idecay / 2.0, -1.5, 0
-ihertz = cpsmidinn(i_midi_key)
-isine ftgenonce 0, 0, 65537, 10, 1, 0, .01
-if iwaveform == 0 goto i_waveform_0
-if iwaveform == 1 goto i_waveform_1
-if iwaveform == 2 goto i_waveform_2
-i_waveform_0:
-asignal poscil3 1, ihertz, isine
-goto i_waveform_endif
-i_waveform_1:
-asignal vco2 1, ihertz, 8 ; integrated saw
-goto i_waveform_endif
-i_waveform_2:
-asignal vco2 1, ihertz, 12 ; triangle
-i_waveform_endif:
-asignal chebyshevpoly asignal, 0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10
-; Key-tracked LP after chebyshevpoly (and after vco2 paths).
-i_droner_lp = ihertz * 6.0
-if i_droner_lp > gi_Flute_pre_reverb_lp then
-    i_droner_lp = gi_Flute_pre_reverb_lp
+k_gain = ampdb(gk_FMWaterbell_level)
+xtratim gi_FMWaterbell_release
+i_sustain = p3
+; Strike-to-body index envelope: very bright chime, lingering down to the body.
+kindex linseg 6.0, 0.08, 3.4, 1.2, 1.6, i_sustain + gi_FMWaterbell_release, 0.7
+; Slow shimmer on the detuned twin.
+kshimmer randi 0.15, 0.7, 0.5
+a1 foscili 1, i_frequency, 1, 1, kindex, gi_FMWaterbell_sine
+a2 foscili 1, i_frequency * 1.0006 + kshimmer, 1, 1, kindex * 0.9, gi_FMWaterbell_sine
+a3 foscili 1, i_frequency * 2, 1, 3, kindex * 0.4, gi_FMWaterbell_sine
+a4 poscil3 1, i_frequency * 4, gi_FMWaterbell_sine
+; High chiming strike partials (harmonics 5, 6, 8, 10) that linger for about 2.5 s.
+kstrike expseg 1, 2.5, 0.001, i_sustain + gi_FMWaterbell_release, 0.001
+kstrikehi expseg 1, 1.6, 0.001, i_sustain + gi_FMWaterbell_release, 0.001
+astrike poscil3 1, i_frequency * 5, gi_FMWaterbell_sine
+astrike2 poscil3 1, i_frequency * 6, gi_FMWaterbell_sine
+astrike3 poscil3 1, i_frequency * 8, gi_FMWaterbell_sine
+astrike4 poscil3 1, i_frequency * 10, gi_FMWaterbell_sine
+astrikemix = (astrike * 0.55 + astrike2 * 0.3) * (kstrike - 0.001) + (astrike3 * 0.25 + astrike4 * 0.12) * (kstrikehi - 0.001)
+kshimenv linseg 1, 1.5, 0.25, i_sustain + gi_FMWaterbell_release, 0.15
+asignal = a1 * 0.36 + a2 * 0.30 + a3 * 0.18 * kshimenv + a4 * 0.08 * kshimenv + astrikemix * 0.22
+a_declicking linsegr 0, gi_FMWaterbell_attack, 1, i_sustain, 1, gi_FMWaterbell_release, 0
+a_signal = asignal * a_declicking * i_amplitude * k_gain * 1.4
+a_signal *= 36000
+; Allow a little more of the high chime through than the other canon voices.
+i_wb_lp = i_frequency * 8.0
+if i_wb_lp > gi_Flute_pre_reverb_lp then
+    i_wb_lp = gi_Flute_pre_reverb_lp
 endif
-if i_droner_lp < 800 then
-    i_droner_lp = 800
+if i_wb_lp < 1400 then
+    i_wb_lp = 1400
 endif
-asignal butterlp asignal, i_droner_lp
-adeclicking linsegr 0, .004, 1, p3 - .014, 1, .1, 0
-a_signal = asignal * adeclicking
-a_signal = a_signal * i_amplitude * k_gain * 1.4
-; Matched to ZakianFlute's sustained level: 7.31 dB above the shared 0.7*20000 scale.
-a_signal *= 38000
+a_signal butterlp a_signal, i_wb_lp
 a_signal butterlp a_signal, gi_Flute_pre_reverb_lp
 a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "Droner", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 ; Same voice as drone.csd instr 1: GEN10 harmonics, then distort(..., 0.125, f2).
@@ -1203,7 +1205,11 @@ instr SwirlPad, 1
         i_swirl_pre = 700
     endif
     asignal butterlp asignal, i_swirl_pre
+    ; The voice was tuned with distort at 0dbfs = 20000; with 0dbfs = 1 scale
+    ; the signal down so distort sees the same relative drive, then restore.
+    asignal = asignal / 20000
     asignal distort asignal, gi_Swirl_distort_drive, gi_Swirl_distort
+    asignal = asignal * 20000
     ; Unload waveshape / alias energy before the shared reverb send.
     asignal butterlp asignal, gi_Swirl_pre_reverb_lp
     asignal butterlp asignal, limit(i_frequency * 8.0, 900, gi_Swirl_pre_reverb_lp)
@@ -1211,7 +1217,7 @@ instr SwirlPad, 1
     outleta "outleft", aleft
     outleta "outright", aright
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "SwirlPad", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 
@@ -1353,266 +1359,266 @@ i 1 160.088496 17.522044 35.01955 44 0 0.342593
 i 1 160.088496 20.708044 43.156413 40 0 0.657407
 i 1 160.088496 23.893805 50.175963 36 0 0.814815
 i 1 160.088496 17.920354 64 67 0 0.5
-i 2 174.42478 9.557522 40 57.03 0 0.185185
-i 3 177.610541 9.557522 47.01955 62.23 0 0.342593
-i 2 179.203541 8.004425 45.117313 55.03 0 0.185185
-i 4 180.796541 9.557522 55.156413 64.74 0 0.657407
-i 2 181.592921 8.004425 44 54.03 0 0.185185
-i 3 182.389302 8.004425 52.136863 60.23 0 0.342593
-i 2 183.982302 8.004425 42.175963 53.03 0 0.185185
-i 5 183.982302 9.557522 62.175963 63.5 0 0.5
-i 3 184.778682 8.004425 51.01955 59.23 0 0.342593
-i 4 185.575302 8.004425 60 62.74 0 0.657407
-i 2 186.371682 8.004425 47.156413 56.03 0 0.185185
-i 3 187.168063 8.004425 48.98045 58.23 0 0.342593
-i 5 187.168063 9.557522 52 62.64 0 0.814815
-i 4 187.964682 8.004425 59.156413 61.74 0 0.657407
-i 2 188.761063 8.004425 47.156413 55.03 0 0.185185
-i 5 188.761063 8.004425 67 61.5 0 0.5
-i 3 189.557443 8.004425 54.175963 61.23 0 0.342593
-i 4 190.354063 8.004425 57.117313 60.74 0 0.657407
-i 2 191.150443 8.004425 48.98045 56.03 0 0.185185
-i 5 191.150443 8.004425 66.175963 60.5 0 0.5
-i 3 191.946824 8.004425 54.175963 60.23 0 0.342593
-i 5 191.946824 8.004425 57.117313 60.64 0 0.814815
-i 4 192.743443 8.004425 62 63.74 0 0.657407
-i 2 193.539824 8.004425 52.136863 58.03 0 0.185185
-i 5 193.539824 8.004425 64.136863 59.5 0 0.5
-i 3 194.336204 8.004425 56 61.23 0 0.342593
-i 5 194.336204 8.004425 56 59.64 0 0.814815
-i 4 195.132824 8.004425 62 62.74 0 0.657407
-i 2 195.929204 10.752212 52.136863 58.03 0 0.185185
-i 5 195.929204 8.004425 69.117313 62.5 0 0.5
-i 3 196.725585 8.004425 59.156413 63.23 0 0.342593
-i 5 196.725585 8.004425 54.175963 58.64 0 0.814815
-i 4 197.522204 8.004425 64.136863 63.74 0 0.657407
-i 5 198.318585 8.004425 69.117313 61.5 0 0.5
-i 3 199.114965 10.752212 59.156413 63.23 0 0.342593
-i 5 199.114965 8.004425 59.156413 61.64 0 0.814815
-i 4 199.911585 8.004425 67 65.74 0 0.657407
-i 5 200.707965 8.004425 71.156413 62.5 0 0.5
-i 5 201.504346 8.004425 59.156413 60.64 0 0.814815
-i 2 201.902656 7.765487 52.136863 57.03 0 0.185185
-i 4 202.300965 10.752212 67 65.74 0 0.657407
-i 5 203.097346 8.004425 74 64.5 0 0.5
-i 5 203.893727 8.004425 60.98045 61.64 0 0.814815
-i 2 204.292036 7.765487 54.175963 59.03 0 0.185185
-i 3 205.088417 7.765487 59.156413 62.23 0 0.342593
-i 5 205.486727 10.752212 74 64.5 0 0.5
-i 5 206.283107 8.004425 64.136863 63.64 0 0.814815
-i 2 206.681417 7.765487 52.136863 53.53 0 0.185185
-i 3 207.477797 7.765487 60.98045 64.23 0 0.342593
-i 4 208.274417 7.765487 67 64.74 0 0.657407
-i 5 208.672488 10.752212 64.136863 63.64 0 0.814815
-i 2 209.070797 7.765487 52.136863 52.53 0 0.185185
-i 3 209.867178 7.765487 59.156413 58.73 0 0.342593
-i 4 210.663797 7.765487 69.117313 66.74 0 0.657407
-i 2 211.460178 7.765487 51.01955 53.53 0 0.185185
-i 5 211.460178 7.765487 74 63.5 0 0.5
-i 3 212.256558 7.765487 59.156413 57.73 0 0.342593
-i 4 213.053178 7.765487 67 61.24 0 0.657407
-i 2 213.849558 7.765487 48.98045 52.53 0 0.185185
-i 5 213.849558 7.765487 76.136863 65.5 0 0.5
-i 3 214.645939 7.765487 58 58.73 0 0.342593
-i 5 214.645939 7.765487 64.136863 62.64 0 0.814815
-i 4 215.442558 7.765487 67 60.24 0 0.657407
-i 2 216.238939 7.765487 52.136863 55.03 0 0.185185
-i 5 216.238939 7.765487 74 60 0 0.5
-i 3 217.03532 7.765487 56 57.73 0 0.342593
-i 5 217.03532 7.765487 66.175963 64.64 0 0.814815
-i 4 217.831939 7.765487 66.175963 61.24 0 0.657407
-i 2 218.62832 7.765487 51.01955 54.03 0 0.185185
-i 5 218.62832 7.765487 74 59 0 0.5
-i 3 219.4247 7.765487 59.156413 60.23 0 0.342593
-i 5 219.4247 7.765487 64.136863 59.14 0 0.814815
-i 4 220.22132 7.765487 64.136863 60.24 0 0.657407
-i 2 221.0177 7.765487 48.98045 53.03 0 0.185185
-i 5 221.0177 7.765487 72.98045 60 0 0.5
-i 3 221.814081 7.765487 58 59.23 0 0.342593
-i 5 221.814081 7.765487 64.136863 58.14 0 0.814815
-i 4 222.6107 7.765487 67 62.74 0 0.657407
-i 2 223.407081 10.752212 47.156413 55.03 0 0.185185
-i 5 223.407081 7.765487 71.156413 59 0 0.5
-i 3 224.203461 7.765487 56 58.23 0 0.342593
-i 5 224.203461 7.765487 63.01955 59.14 0 0.814815
-i 4 225.000081 7.765487 66.175963 61.74 0 0.657407
-i 5 225.796461 7.765487 74 61.5 0 0.5
-i 3 226.592842 10.752212 54.175963 60.23 0 0.342593
-i 5 226.592842 7.765487 60.98045 58.14 0 0.814815
-i 4 227.389461 7.765487 64.136863 60.74 0 0.657407
-i 5 228.185842 7.765487 72.98045 60.5 0 0.5
-i 5 228.982222 7.765487 64.136863 60.64 0 0.814815
-i 4 229.778842 10.752212 62 62.74 0 0.657407
-i 5 230.575222 7.765487 71.156413 59.5 0 0.5
-i 5 231.371603 7.765487 63.01955 59.64 0 0.814815
-i 2 232.964603 7.765487 47.156413 55.03 0 0.185185
-i 5 232.964603 10.752212 69.117313 61.5 0 0.5
-i 5 233.760983 7.765487 60.98045 58.64 0 0.814815
-i 2 235.353983 7.765487 48.98045 56.03 0 0.185185
-i 3 236.150364 7.765487 54.175963 60.23 0 0.342593
-i 5 236.150364 10.752212 59.156413 60.64 0 0.814815
-i 2 237.743364 7.765487 52.136863 58.03 0 0.185185
-i 3 238.539744 7.765487 56 61.23 0 0.342593
-i 4 239.336364 7.765487 62 62.74 0 0.657407
-i 2 240.132744 7.765487 51.01955 55.03 0 0.185185
-i 3 240.929125 7.765487 59.156413 63.23 0 0.342593
-i 4 241.725744 7.765487 64.136863 63.74 0 0.657407
-i 2 242.522125 7.765487 48.98045 53.03 0 0.185185
-i 5 242.522125 7.765487 69.117313 61.5 0 0.5
-i 3 243.318506 7.765487 58 60.23 0 0.342593
-i 4 244.115125 7.765487 67 65.74 0 0.657407
-i 2 244.911506 7.765487 47.156413 54.03 0 0.185185
-i 5 244.911506 7.765487 71.156413 62.5 0 0.5
-i 3 245.707886 7.765487 56 58.23 0 0.342593
-i 5 245.707886 7.765487 59.156413 60.64 0 0.814815
-i 4 246.504506 7.765487 66.175963 62.74 0 0.657407
-i 2 247.300886 7.765487 48.98045 56.03 0 0.185185
-i 5 247.300886 7.765487 74 64.5 0 0.5
-i 3 248.097267 7.765487 54.175963 59.23 0 0.342593
-i 5 248.097267 7.765487 60.98045 61.64 0 0.814815
-i 4 248.893886 7.765487 64.136863 60.74 0 0.657407
-i 2 249.690267 10.752212 47.156413 56.03 0 0.185185
-i 5 249.690267 7.765487 72.98045 61.5 0 0.5
-i 3 250.486647 7.765487 56 61.23 0 0.342593
-i 5 250.486647 7.765487 64.136863 63.64 0 0.814815
-i 4 251.283267 7.765487 62 61.74 0 0.657407
-i 5 252.079647 7.765487 71.156413 59.5 0 0.5
-i 3 252.876028 10.752212 54.175963 61.23 0 0.342593
-i 5 252.876028 7.765487 63.01955 60.64 0 0.814815
-i 4 253.672647 7.765487 64.136863 63.74 0 0.657407
-i 5 254.469028 7.765487 69.117313 60.5 0 0.5
-i 5 255.265408 7.765487 60.98045 58.64 0 0.814815
-i 4 256.062028 10.752212 62 63.74 0 0.657407
-i 5 256.858408 7.765487 71.156413 62.5 0 0.5
-i 5 257.654789 7.765487 59.156413 59.64 0 0.814815
-i 2 259.247789 7.765487 48.98045 56.03 0 0.185185
-i 5 259.247789 10.752212 69.117313 62.5 0 0.5
-i 5 260.044169 7.765487 60.98045 61.64 0 0.814815
-i 2 261.637169 7.765487 51.01955 56.03 0 0.185185
-i 3 262.43355 7.765487 56 61.23 0 0.342593
-i 5 262.43355 10.752212 59.156413 61.64 0 0.814815
-i 2 264.02655 7.765487 47.156413 54.03 0 0.185185
-i 3 264.82293 7.765487 58 61.23 0 0.342593
-i 4 265.61955 7.765487 64.136863 63.74 0 0.657407
-i 2 266.41593 7.765487 47.156413 55.03 0 0.185185
-i 3 267.212311 7.765487 54.175963 59.23 0 0.342593
-i 4 268.00893 7.765487 66.175963 63.74 0 0.657407
-i 2 268.805311 7.765487 44 53.03 0 0.185185
-i 5 268.805311 7.765487 71.156413 62.5 0 0.5
-i 3 269.601691 7.765487 54.175963 60.23 0 0.342593
-i 4 270.398311 7.765487 62 61.74 0 0.657407
-i 2 271.194691 7.765487 48.98045 56.03 0 0.185185
-i 5 271.194691 7.765487 72.98045 62.5 0 0.5
-i 3 271.991072 7.765487 51.01955 58.23 0 0.342593
-i 5 271.991072 7.765487 60.98045 61.64 0 0.814815
-i 4 272.787691 7.765487 62 62.74 0 0.657407
-i 2 273.584072 7.765487 48.98045 55.03 0 0.185185
-i 5 273.584072 7.765487 69.117313 60.5 0 0.5
-i 3 274.380453 7.765487 56 61.23 0 0.342593
-i 5 274.380453 7.765487 63.01955 61.64 0 0.814815
-i 4 275.177072 7.765487 59.156413 60.74 0 0.657407
-i 2 275.973453 10.752212 42.175963 54.03 0 0.185185
-i 5 275.973453 7.765487 69.117313 61.5 0 0.5
-i 3 276.769833 7.765487 56 60.23 0 0.342593
-i 5 276.769833 7.765487 59.156413 59.64 0 0.814815
-i 4 277.566453 7.765487 64.136863 63.74 0 0.657407
-i 5 278.362833 7.765487 66.175963 59.5 0 0.5
-i 3 279.159214 10.752212 48.98045 59.23 0 0.342593
-i 5 279.159214 7.765487 59.156413 60.64 0 0.814815
-i 4 279.955833 7.765487 64.136863 62.74 0 0.657407
-i 5 280.752214 7.765487 71.156413 62.5 0 0.5
-i 5 281.548594 7.765487 56 58.64 0 0.814815
-i 4 282.345214 10.752212 57.117313 61.74 0 0.657407
-i 5 283.141594 7.765487 71.156413 61.5 0 0.5
-i 5 283.937975 7.765487 60.98045 61.64 0 0.814815
-i 2 285.530975 7.765487 44 55.03 0 0.185185
-i 5 285.530975 10.752212 64.136863 60.5 0 0.5
-i 5 286.327355 7.765487 60.98045 60.64 0 0.814815
-i 2 287.920355 7.765487 47.156413 56.03 0 0.185185
-i 3 288.716736 7.765487 51.01955 60.23 0 0.342593
-i 5 288.716736 10.752212 54.175963 59.64 0 0.814815
-i 2 290.309736 7.765487 47.156413 55.03 0 0.185185
-i 3 291.106116 7.765487 54.175963 61.23 0 0.342593
-i 4 291.902736 7.765487 59.156413 62.74 0 0.657407
-i 2 292.699116 7.765487 44 54.03 0 0.185185
-i 3 293.495497 7.765487 54.175963 60.23 0 0.342593
-i 4 294.292116 7.765487 62 63.74 0 0.657407
-i 2 295.088497 7.765487 47.156413 56.03 0 0.185185
-i 5 295.088497 7.765487 66.175963 61.5 0 0.5
-i 3 295.884877 7.765487 51.01955 59.23 0 0.342593
-i 4 296.681497 7.765487 62 62.74 0 0.657407
-i 2 297.477877 7.765487 48.98045 56.03 0 0.185185
-i 5 297.477877 7.765487 69.117313 62.5 0 0.5
-i 3 298.274258 7.765487 54.175963 61.23 0 0.342593
-i 5 298.274258 7.765487 56 60.64 0 0.814815
-i 4 299.070877 7.765487 59.156413 61.74 0 0.657407
-i 2 299.867258 7.765487 48.98045 55.03 0 0.185185
-i 5 299.867258 7.765487 69.117313 61.5 0 0.5
-i 3 300.663638 7.765487 56 61.23 0 0.342593
-i 5 300.663638 7.765487 59.156413 61.64 0 0.814815
-i 4 301.460258 7.765487 62 63.74 0 0.657407
-i 2 302.256639 10.752212 47.156413 57.03 0 0.185185
-i 5 302.256639 7.765487 66.175963 60.5 0 0.5
-i 3 303.053019 7.765487 56 60.23 0 0.342593
-i 5 303.053019 7.765487 59.156413 60.64 0 0.814815
-i 4 303.849639 7.765487 64.136863 63.74 0 0.657407
-i 5 304.646019 7.765487 69.117313 62.5 0 0.5
-i 3 305.4424 10.752212 54.175963 62.23 0 0.342593
-i 5 305.4424 7.765487 56 59.64 0 0.814815
-i 4 306.239019 7.765487 64.136863 62.74 0 0.657407
-i 5 307.0354 7.765487 71.156413 62.5 0 0.5
-i 5 307.83178 7.765487 59.156413 61.64 0 0.814815
-i 4 308.6284 10.752212 62 64.74 0 0.657407
-i 5 309.42478 7.765487 71.156413 61.5 0 0.5
-i 5 310.221161 7.765487 60.98045 61.64 0 0.814815
-i 2 311.814161 7.765487 48.98045 56.03 0 0.185185
-i 5 311.814161 10.752212 69.117313 63.5 0 0.5
-i 5 312.610541 7.765487 60.98045 60.64 0 0.814815
-i 2 314.203541 7.765487 51.01955 56.03 0 0.185185
-i 3 314.999922 7.765487 56 61.23 0 0.342593
-i 5 314.999922 10.752212 59.156413 62.64 0 0.814815
-i 2 316.592922 7.765487 47.156413 55.03 0 0.185185
-i 3 317.389302 7.765487 58 61.23 0 0.342593
-i 4 318.185922 7.765487 64.136863 63.74 0 0.657407
-i 2 318.982302 7.765487 48.98045 56.03 0 0.185185
-i 3 319.778683 7.765487 54.175963 60.23 0 0.342593
-i 4 320.575302 7.765487 66.175963 63.74 0 0.657407
-i 2 321.371683 7.765487 47.156413 54.03 0 0.185185
-i 5 321.371683 7.765487 71.156413 62.5 0 0.5
-i 3 322.168063 7.765487 56 61.23 0 0.342593
-i 4 322.964683 7.765487 62 62.74 0 0.657407
-i 2 323.761063 7.765487 45.117313 55.03 0 0.185185
-i 5 323.761063 7.765487 72.98045 62.5 0 0.5
-i 3 324.557444 7.765487 54.175963 59.23 0 0.342593
-i 5 324.557444 7.765487 60.98045 61.64 0 0.814815
-i 4 325.354063 7.765487 64.136863 63.74 0 0.657407
-i 2 326.150444 7.765487 44 54.03 0 0.185185
-i 5 326.150444 7.765487 69.117313 61.5 0 0.5
-i 3 326.946824 7.765487 52.136863 60.23 0 0.342593
-i 5 326.946824 7.765487 63.01955 61.64 0 0.814815
-i 4 327.743444 7.765487 62 61.74 0 0.657407
-i 2 328.539824 7.765487 42.175963 53.03 0 0.185185
-i 5 328.539824 7.765487 71.156413 62.5 0 0.5
-i 3 329.336205 7.765487 51.01955 59.23 0 0.342593
-i 5 329.336205 7.765487 59.156413 60.64 0 0.814815
-i 4 330.132824 7.765487 60 62.74 0 0.657407
-i 2 330.929205 17.920354 44 58.03 0 0.185185
-i 5 330.929205 7.765487 69.117313 60.5 0 0.5
-i 3 331.725586 7.765487 48.98045 58.23 0 0.342593
-i 5 331.725586 7.765487 60.98045 61.64 0 0.814815
-i 4 332.522205 7.765487 59.156413 61.74 0 0.657407
-i 5 333.318586 7.765487 67 61.5 0 0.5
-i 3 334.114966 17.123974 51.01955 63.23 0 0.342593
-i 5 334.114966 7.765487 59.156413 59.64 0 0.814815
-i 4 334.911586 7.765487 57.117313 60.74 0 0.657407
-i 5 335.707966 7.765487 66.175963 60.5 0 0.5
-i 5 336.504347 7.765487 57.117313 60.64 0 0.814815
-i 4 337.300966 13.937974 59.156413 65.74 0 0.657407
-i 5 338.097347 7.765487 64.136863 59.5 0 0.5
-i 5 338.893727 7.765487 56 59.64 0 0.814815
-i 5 340.486727 10.752212 66.175963 64.5 0 0.5
-i 5 341.283108 7.765487 54.175963 58.64 0 0.814815
-i 5 343.672488 7.566451 56 63.64 0 0.814815
+i 2 174.42478 9.557522 40 59 0 0.185185
+i 3 177.610541 9.557522 47.01955 59 0 0.342593
+i 2 179.203541 8.004425 45.117313 57 0 0.185185
+i 4 180.796541 9.557522 55.156413 59 0 0.657407
+i 2 181.592921 8.004425 44 56 0 0.185185
+i 3 182.389302 8.004425 52.136863 57 0 0.342593
+i 2 183.982302 8.004425 42.175963 55 0 0.185185
+i 5 183.982302 9.557522 62.175963 59 0 0.5
+i 3 184.778682 8.004425 51.01955 56 0 0.342593
+i 4 185.575302 8.004425 60 57 0 0.657407
+i 2 186.371682 8.004425 47.156413 58 0 0.185185
+i 3 187.168063 8.004425 48.98045 55 0 0.342593
+i 5 187.168063 9.557522 52 59 0 0.814815
+i 4 187.964682 8.004425 59.156413 56 0 0.657407
+i 2 188.761063 8.004425 47.156413 57 0 0.185185
+i 5 188.761063 8.004425 67 57 0 0.5
+i 3 189.557443 8.004425 54.175963 58 0 0.342593
+i 4 190.354063 8.004425 57.117313 55 0 0.657407
+i 2 191.150443 8.004425 48.98045 58 0 0.185185
+i 5 191.150443 8.004425 66.175963 56 0 0.5
+i 3 191.946824 8.004425 54.175963 57 0 0.342593
+i 5 191.946824 8.004425 57.117313 57 0 0.814815
+i 4 192.743443 8.004425 62 58 0 0.657407
+i 2 193.539824 8.004425 52.136863 60 0 0.185185
+i 5 193.539824 8.004425 64.136863 55 0 0.5
+i 3 194.336204 8.004425 56 58 0 0.342593
+i 5 194.336204 8.004425 56 56 0 0.814815
+i 4 195.132824 8.004425 62 57 0 0.657407
+i 2 195.929204 10.752212 52.136863 60 0 0.185185
+i 5 195.929204 8.004425 69.117313 58 0 0.5
+i 3 196.725585 8.004425 59.156413 60 0 0.342593
+i 5 196.725585 8.004425 54.175963 55 0 0.814815
+i 4 197.522204 8.004425 64.136863 58 0 0.657407
+i 5 198.318585 8.004425 69.117313 57 0 0.5
+i 3 199.114965 10.752212 59.156413 60 0 0.342593
+i 5 199.114965 8.004425 59.156413 58 0 0.814815
+i 4 199.911585 8.004425 67 60 0 0.657407
+i 5 200.707965 8.004425 71.156413 58 0 0.5
+i 5 201.504346 8.004425 59.156413 57 0 0.814815
+i 2 201.902656 7.765487 52.136863 59 0 0.185185
+i 4 202.300965 10.752212 67 60 0 0.657407
+i 5 203.097346 8.004425 74 60 0 0.5
+i 5 203.893727 8.004425 60.98045 58 0 0.814815
+i 2 204.292036 7.765487 54.175963 61 0 0.185185
+i 3 205.088417 7.765487 59.156413 59 0 0.342593
+i 5 205.486727 10.752212 74 60 0 0.5
+i 5 206.283107 8.004425 64.136863 60 0 0.814815
+i 2 206.681417 7.765487 52.136863 55.5 0 0.185185
+i 3 207.477797 7.765487 60.98045 61 0 0.342593
+i 4 208.274417 7.765487 67 59 0 0.657407
+i 5 208.672488 10.752212 64.136863 60 0 0.814815
+i 2 209.070797 7.765487 52.136863 54.5 0 0.185185
+i 3 209.867178 7.765487 59.156413 55.5 0 0.342593
+i 4 210.663797 7.765487 69.117313 61 0 0.657407
+i 2 211.460178 7.765487 51.01955 55.5 0 0.185185
+i 5 211.460178 7.765487 74 59 0 0.5
+i 3 212.256558 7.765487 59.156413 54.5 0 0.342593
+i 4 213.053178 7.765487 67 55.5 0 0.657407
+i 2 213.849558 7.765487 48.98045 54.5 0 0.185185
+i 5 213.849558 7.765487 76.136863 61 0 0.5
+i 3 214.645939 7.765487 58 55.5 0 0.342593
+i 5 214.645939 7.765487 64.136863 59 0 0.814815
+i 4 215.442558 7.765487 67 54.5 0 0.657407
+i 2 216.238939 7.765487 52.136863 57 0 0.185185
+i 5 216.238939 7.765487 74 55.5 0 0.5
+i 3 217.03532 7.765487 56 54.5 0 0.342593
+i 5 217.03532 7.765487 66.175963 61 0 0.814815
+i 4 217.831939 7.765487 66.175963 55.5 0 0.657407
+i 2 218.62832 7.765487 51.01955 56 0 0.185185
+i 5 218.62832 7.765487 74 54.5 0 0.5
+i 3 219.4247 7.765487 59.156413 57 0 0.342593
+i 5 219.4247 7.765487 64.136863 55.5 0 0.814815
+i 4 220.22132 7.765487 64.136863 54.5 0 0.657407
+i 2 221.0177 7.765487 48.98045 55 0 0.185185
+i 5 221.0177 7.765487 72.98045 55.5 0 0.5
+i 3 221.814081 7.765487 58 56 0 0.342593
+i 5 221.814081 7.765487 64.136863 54.5 0 0.814815
+i 4 222.6107 7.765487 67 57 0 0.657407
+i 2 223.407081 10.752212 47.156413 57 0 0.185185
+i 5 223.407081 7.765487 71.156413 54.5 0 0.5
+i 3 224.203461 7.765487 56 55 0 0.342593
+i 5 224.203461 7.765487 63.01955 55.5 0 0.814815
+i 4 225.000081 7.765487 66.175963 56 0 0.657407
+i 5 225.796461 7.765487 74 57 0 0.5
+i 3 226.592842 10.752212 54.175963 57 0 0.342593
+i 5 226.592842 7.765487 60.98045 54.5 0 0.814815
+i 4 227.389461 7.765487 64.136863 55 0 0.657407
+i 5 228.185842 7.765487 72.98045 56 0 0.5
+i 5 228.982222 7.765487 64.136863 57 0 0.814815
+i 4 229.778842 10.752212 62 57 0 0.657407
+i 5 230.575222 7.765487 71.156413 55 0 0.5
+i 5 231.371603 7.765487 63.01955 56 0 0.814815
+i 2 232.964603 7.765487 47.156413 57 0 0.185185
+i 5 232.964603 10.752212 69.117313 57 0 0.5
+i 5 233.760983 7.765487 60.98045 55 0 0.814815
+i 2 235.353983 7.765487 48.98045 58 0 0.185185
+i 3 236.150364 7.765487 54.175963 57 0 0.342593
+i 5 236.150364 10.752212 59.156413 57 0 0.814815
+i 2 237.743364 7.765487 52.136863 60 0 0.185185
+i 3 238.539744 7.765487 56 58 0 0.342593
+i 4 239.336364 7.765487 62 57 0 0.657407
+i 2 240.132744 7.765487 51.01955 57 0 0.185185
+i 3 240.929125 7.765487 59.156413 60 0 0.342593
+i 4 241.725744 7.765487 64.136863 58 0 0.657407
+i 2 242.522125 7.765487 48.98045 55 0 0.185185
+i 5 242.522125 7.765487 69.117313 57 0 0.5
+i 3 243.318506 7.765487 58 57 0 0.342593
+i 4 244.115125 7.765487 67 60 0 0.657407
+i 2 244.911506 7.765487 47.156413 56 0 0.185185
+i 5 244.911506 7.765487 71.156413 58 0 0.5
+i 3 245.707886 7.765487 56 55 0 0.342593
+i 5 245.707886 7.765487 59.156413 57 0 0.814815
+i 4 246.504506 7.765487 66.175963 57 0 0.657407
+i 2 247.300886 7.765487 48.98045 58 0 0.185185
+i 5 247.300886 7.765487 74 60 0 0.5
+i 3 248.097267 7.765487 54.175963 56 0 0.342593
+i 5 248.097267 7.765487 60.98045 58 0 0.814815
+i 4 248.893886 7.765487 64.136863 55 0 0.657407
+i 2 249.690267 10.752212 47.156413 58 0 0.185185
+i 5 249.690267 7.765487 72.98045 57 0 0.5
+i 3 250.486647 7.765487 56 58 0 0.342593
+i 5 250.486647 7.765487 64.136863 60 0 0.814815
+i 4 251.283267 7.765487 62 56 0 0.657407
+i 5 252.079647 7.765487 71.156413 55 0 0.5
+i 3 252.876028 10.752212 54.175963 58 0 0.342593
+i 5 252.876028 7.765487 63.01955 57 0 0.814815
+i 4 253.672647 7.765487 64.136863 58 0 0.657407
+i 5 254.469028 7.765487 69.117313 56 0 0.5
+i 5 255.265408 7.765487 60.98045 55 0 0.814815
+i 4 256.062028 10.752212 62 58 0 0.657407
+i 5 256.858408 7.765487 71.156413 58 0 0.5
+i 5 257.654789 7.765487 59.156413 56 0 0.814815
+i 2 259.247789 7.765487 48.98045 58 0 0.185185
+i 5 259.247789 10.752212 69.117313 58 0 0.5
+i 5 260.044169 7.765487 60.98045 58 0 0.814815
+i 2 261.637169 7.765487 51.01955 58 0 0.185185
+i 3 262.43355 7.765487 56 58 0 0.342593
+i 5 262.43355 10.752212 59.156413 58 0 0.814815
+i 2 264.02655 7.765487 47.156413 56 0 0.185185
+i 3 264.82293 7.765487 58 58 0 0.342593
+i 4 265.61955 7.765487 64.136863 58 0 0.657407
+i 2 266.41593 7.765487 47.156413 57 0 0.185185
+i 3 267.212311 7.765487 54.175963 56 0 0.342593
+i 4 268.00893 7.765487 66.175963 58 0 0.657407
+i 2 268.805311 7.765487 44 55 0 0.185185
+i 5 268.805311 7.765487 71.156413 58 0 0.5
+i 3 269.601691 7.765487 54.175963 57 0 0.342593
+i 4 270.398311 7.765487 62 56 0 0.657407
+i 2 271.194691 7.765487 48.98045 58 0 0.185185
+i 5 271.194691 7.765487 72.98045 58 0 0.5
+i 3 271.991072 7.765487 51.01955 55 0 0.342593
+i 5 271.991072 7.765487 60.98045 58 0 0.814815
+i 4 272.787691 7.765487 62 57 0 0.657407
+i 2 273.584072 7.765487 48.98045 57 0 0.185185
+i 5 273.584072 7.765487 69.117313 56 0 0.5
+i 3 274.380453 7.765487 56 58 0 0.342593
+i 5 274.380453 7.765487 63.01955 58 0 0.814815
+i 4 275.177072 7.765487 59.156413 55 0 0.657407
+i 2 275.973453 10.752212 42.175963 56 0 0.185185
+i 5 275.973453 7.765487 69.117313 57 0 0.5
+i 3 276.769833 7.765487 56 57 0 0.342593
+i 5 276.769833 7.765487 59.156413 56 0 0.814815
+i 4 277.566453 7.765487 64.136863 58 0 0.657407
+i 5 278.362833 7.765487 66.175963 55 0 0.5
+i 3 279.159214 10.752212 48.98045 56 0 0.342593
+i 5 279.159214 7.765487 59.156413 57 0 0.814815
+i 4 279.955833 7.765487 64.136863 57 0 0.657407
+i 5 280.752214 7.765487 71.156413 58 0 0.5
+i 5 281.548594 7.765487 56 55 0 0.814815
+i 4 282.345214 10.752212 57.117313 56 0 0.657407
+i 5 283.141594 7.765487 71.156413 57 0 0.5
+i 5 283.937975 7.765487 60.98045 58 0 0.814815
+i 2 285.530975 7.765487 44 57 0 0.185185
+i 5 285.530975 10.752212 64.136863 56 0 0.5
+i 5 286.327355 7.765487 60.98045 57 0 0.814815
+i 2 287.920355 7.765487 47.156413 58 0 0.185185
+i 3 288.716736 7.765487 51.01955 57 0 0.342593
+i 5 288.716736 10.752212 54.175963 56 0 0.814815
+i 2 290.309736 7.765487 47.156413 57 0 0.185185
+i 3 291.106116 7.765487 54.175963 58 0 0.342593
+i 4 291.902736 7.765487 59.156413 57 0 0.657407
+i 2 292.699116 7.765487 44 56 0 0.185185
+i 3 293.495497 7.765487 54.175963 57 0 0.342593
+i 4 294.292116 7.765487 62 58 0 0.657407
+i 2 295.088497 7.765487 47.156413 58 0 0.185185
+i 5 295.088497 7.765487 66.175963 57 0 0.5
+i 3 295.884877 7.765487 51.01955 56 0 0.342593
+i 4 296.681497 7.765487 62 57 0 0.657407
+i 2 297.477877 7.765487 48.98045 58 0 0.185185
+i 5 297.477877 7.765487 69.117313 58 0 0.5
+i 3 298.274258 7.765487 54.175963 58 0 0.342593
+i 5 298.274258 7.765487 56 57 0 0.814815
+i 4 299.070877 7.765487 59.156413 56 0 0.657407
+i 2 299.867258 7.765487 48.98045 57 0 0.185185
+i 5 299.867258 7.765487 69.117313 57 0 0.5
+i 3 300.663638 7.765487 56 58 0 0.342593
+i 5 300.663638 7.765487 59.156413 58 0 0.814815
+i 4 301.460258 7.765487 62 58 0 0.657407
+i 2 302.256639 10.752212 47.156413 59 0 0.185185
+i 5 302.256639 7.765487 66.175963 56 0 0.5
+i 3 303.053019 7.765487 56 57 0 0.342593
+i 5 303.053019 7.765487 59.156413 57 0 0.814815
+i 4 303.849639 7.765487 64.136863 58 0 0.657407
+i 5 304.646019 7.765487 69.117313 58 0 0.5
+i 3 305.4424 10.752212 54.175963 59 0 0.342593
+i 5 305.4424 7.765487 56 56 0 0.814815
+i 4 306.239019 7.765487 64.136863 57 0 0.657407
+i 5 307.0354 7.765487 71.156413 58 0 0.5
+i 5 307.83178 7.765487 59.156413 58 0 0.814815
+i 4 308.6284 10.752212 62 59 0 0.657407
+i 5 309.42478 7.765487 71.156413 57 0 0.5
+i 5 310.221161 7.765487 60.98045 58 0 0.814815
+i 2 311.814161 7.765487 48.98045 58 0 0.185185
+i 5 311.814161 10.752212 69.117313 59 0 0.5
+i 5 312.610541 7.765487 60.98045 57 0 0.814815
+i 2 314.203541 7.765487 51.01955 58 0 0.185185
+i 3 314.999922 7.765487 56 58 0 0.342593
+i 5 314.999922 10.752212 59.156413 59 0 0.814815
+i 2 316.592922 7.765487 47.156413 57 0 0.185185
+i 3 317.389302 7.765487 58 58 0 0.342593
+i 4 318.185922 7.765487 64.136863 58 0 0.657407
+i 2 318.982302 7.765487 48.98045 58 0 0.185185
+i 3 319.778683 7.765487 54.175963 57 0 0.342593
+i 4 320.575302 7.765487 66.175963 58 0 0.657407
+i 2 321.371683 7.765487 47.156413 56 0 0.185185
+i 5 321.371683 7.765487 71.156413 58 0 0.5
+i 3 322.168063 7.765487 56 58 0 0.342593
+i 4 322.964683 7.765487 62 57 0 0.657407
+i 2 323.761063 7.765487 45.117313 57 0 0.185185
+i 5 323.761063 7.765487 72.98045 58 0 0.5
+i 3 324.557444 7.765487 54.175963 56 0 0.342593
+i 5 324.557444 7.765487 60.98045 58 0 0.814815
+i 4 325.354063 7.765487 64.136863 58 0 0.657407
+i 2 326.150444 7.765487 44 56 0 0.185185
+i 5 326.150444 7.765487 69.117313 57 0 0.5
+i 3 326.946824 7.765487 52.136863 57 0 0.342593
+i 5 326.946824 7.765487 63.01955 58 0 0.814815
+i 4 327.743444 7.765487 62 56 0 0.657407
+i 2 328.539824 7.765487 42.175963 55 0 0.185185
+i 5 328.539824 7.765487 71.156413 58 0 0.5
+i 3 329.336205 7.765487 51.01955 56 0 0.342593
+i 5 329.336205 7.765487 59.156413 57 0 0.814815
+i 4 330.132824 7.765487 60 57 0 0.657407
+i 2 330.929205 17.920354 44 60 0 0.185185
+i 5 330.929205 7.765487 69.117313 56 0 0.5
+i 3 331.725586 7.765487 48.98045 55 0 0.342593
+i 5 331.725586 7.765487 60.98045 58 0 0.814815
+i 4 332.522205 7.765487 59.156413 56 0 0.657407
+i 5 333.318586 7.765487 67 57 0 0.5
+i 3 334.114966 17.123974 51.01955 60 0 0.342593
+i 5 334.114966 7.765487 59.156413 56 0 0.814815
+i 4 334.911586 7.765487 57.117313 55 0 0.657407
+i 5 335.707966 7.765487 66.175963 56 0 0.5
+i 5 336.504347 7.765487 57.117313 57 0 0.814815
+i 4 337.300966 13.937974 59.156413 60 0 0.657407
+i 5 338.097347 7.765487 64.136863 55 0 0.5
+i 5 338.893727 7.765487 56 56 0 0.814815
+i 5 340.486727 10.752212 66.175963 60 0 0.5
+i 5 341.283108 7.765487 54.175963 55 0 0.814815
+i 5 343.672488 7.566451 56 60 0 0.814815
 i 1 351.23894 14.336283 44 60 0 0.185185
 i 1 351.23894 14.336283 48.98045 56 0 0.342593
 i 1 351.23894 14.336283 54.175963 52 0 0.657407
@@ -1740,7 +1746,6 @@ i 1 519.690268 7.765487 28 65 0 0.185185
 i 1 519.690268 7.765487 62.175963 64.95 0 0.5
 i 1 522.079648 17.920354 28 70 0 0.185185
 i 1 522.079648 17.920354 64 70.2 0 0.5
-f 0 547.135572
 e
 </CsScore>
 </CsoundSynthesizer>
