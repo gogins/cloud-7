@@ -110,6 +110,11 @@
       preferred.click();
       await waitFor(() => (doc.getElementById("status_title").textContent || "") !== "cloud-7", 15000, "piece did not open");
       check("open piece", (doc.getElementById("status_title").textContent || "").length > 0, doc.getElementById("status_title").textContent);
+      await waitFor(() => {
+        const text = win.ace && doc.getElementById("editor_text") ? (win.ace.edit("editor_text").getValue() || "") : "";
+        return /<CsoundSynthesizer|<CsInstruments/i.test(text);
+      }, store === "github" ? 30000 : 10000, "piece text did not load");
+      check("piece text", true, doc.getElementById("status_title").textContent);
 
       if (!doc.getElementById("editor_overlay").classList.contains("is-open")) {
         doc.getElementById("menu_item_edit").click();
