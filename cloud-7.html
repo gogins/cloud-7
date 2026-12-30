@@ -2261,6 +2261,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       const githubSha = new Map();
+      const githubBlobText = new Map();
 
       function settingsFromForm() {
         const typedRepo = $("setting_github_repo").value.trim();
@@ -2328,10 +2329,14 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         $("setting_github_repo").value = next.githubRepo;
         if (!(await writeSettings(next))) return;
         githubSha.clear();
+        githubBlobText.clear();
         log(storeLabel());
         try {
           await refreshPieceList();
-          if (!selectedPiece && pieces[0]) showPiece(pieces[0], false);
+          if (!selectedPiece && pieces[0]) {
+            await ensurePieceText(pieces[0]);
+            showPiece(pieces[0], false);
+          }
         } catch (error) {
           log(error && error.message ? error.message : "Could not read the pieces");
         }
@@ -2643,10 +2648,15 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         try { await writePreambleFile(embedded); } catch (error) { /* The file is restored when the server can write. */ }
       }
 
-      function selectPiece(piece) {
+      async function selectPiece(piece) {
         if (piece !== selectedPiece && !confirmDiscard()) return;
-        ensureInstalled(piece);
-        showPiece(piece, true);
+        try {
+          await ensureInstalled(piece);
+          await ensurePieceText(piece);
+          showPiece(piece, true);
+        } catch (error) {
+          log(error && error.message ? error.message : "Could not read " + (piece && piece.filename || "the piece"));
+        }
       }
 
       async function createPiece(title) {
@@ -2775,29 +2785,77 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return "Fetching " + info.title + " " + info.version + " from " + source;
       }
 
+      async function githubTreeEntries() {
+        const response = await githubFetch("/git/trees/HEAD?recursive=1");
+        if (response.status === 409) return [];
+        const tree = await githubPayload(response, "GitHub repository could not be read");
+        return tree && Array.isArray(tree.tree) ? tree.tree : [];
+      }
+
+      async function githubBlob(sha) {
+        const key = String(sha || "");
+        if (!key) return "";
+        if (githubBlobText.has(key)) return githubBlobText.get(key);
+        const blobResponse = await githubFetch("/git/blobs/" + encodeURIComponent(key));
+        const blob = await githubPayload(blobResponse, "GitHub repository could not be read");
+        const text = blob && blob.encoding === "base64" ? base64ToUtf8(blob.content) : String(blob && blob.content || "");
+        githubBlobText.set(key, text);
+        return text;
+      }
+
+      async function githubFileText(file) {
+        if (!file) return "";
+        if (file.text) return file.text;
+        if (usesLocal()) return file.text || "";
+        const sha = String(file.sha || "");
+        if (!sha) return "";
+        if (githubBlobText.has(sha)) {
+          file.text = githubBlobText.get(sha);
+          return file.text;
+        }
+        noteGitHubFetch(githubFetchLabel(file.name || file.filename || ""));
+        try {
+          file.text = await githubBlob(sha);
+        } finally {
+          noteGitHubFetch("");
+        }
+        return file.text;
+      }
+
+      async function ensurePieceText(piece) {
+        if (!piece) return "";
+        if (piece.text) return piece.text;
+        if (usesLocal() || piece.embedded) return piece.text || "";
+        const filename = piece.filename || currentFilename(piece.title);
+        const sha = piece.sha || await githubShaOf(piece.title, filename);
+        if (!sha) return piece.text || "";
+        piece.sha = sha;
+        piece.text = await githubFileText({
+          name: filename,
+          filename: filename,
+          sha: sha,
+          text: piece.text || ""
+        });
+        return piece.text;
+      }
+
       async function githubFiles() {
         noteGitHubFetch("Fetching pieces from " + githubFetchSource());
         try {
-          const response = await githubFetch("/git/trees/HEAD?recursive=1");
-          if (response.status === 409) return [];
-          const tree = await githubPayload(response, "GitHub repository could not be read");
-          const entries = tree && Array.isArray(tree.tree) ? tree.tree : [];
-          const wanted = [];
+          const entries = await githubTreeEntries();
+          const files = [];
           for (const entry of entries) {
             if (!entry || entry.type !== "blob" || !entry.path) continue;
             const parts = String(entry.path).split("/");
             if (parts.length !== 2 || !/\.csd$/i.test(parts[1])) continue;
-            wanted.push({ entry: entry, parts: parts });
-          }
-          const files = [];
-          for (let index = 0; index < wanted.length; index += 1) {
-            const item = wanted[index];
-            noteGitHubFetch(githubFetchLabel(item.parts[1]));
-            const blobResponse = await githubFetch("/git/blobs/" + encodeURIComponent(item.entry.sha));
-            const blob = await githubPayload(blobResponse, "GitHub repository could not be read");
-            const text = blob && blob.encoding === "base64" ? base64ToUtf8(blob.content) : String(blob && blob.content || "");
-            githubSha.set(item.parts[0] + "/" + item.parts[1], String(item.entry.sha));
-            files.push({ dir: item.parts[0], name: item.parts[1], text: text });
+            const sha = String(entry.sha);
+            githubSha.set(parts[0] + "/" + parts[1], sha);
+            files.push({
+              dir: parts[0],
+              name: parts[1],
+              sha: sha,
+              text: githubBlobText.has(sha) ? githubBlobText.get(sha) : ""
+            });
           }
           return files;
         } finally {
@@ -2822,7 +2880,11 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           response = await githubFetch(githubContentPath(title, filename), { method: "PUT", body: body });
         }
         const payload = await githubPayload(response, "GitHub repository could not be saved");
-        if (payload && payload.content && payload.content.sha) githubSha.set(key, String(payload.content.sha));
+        if (payload && payload.content && payload.content.sha) {
+          const sha = String(payload.content.sha);
+          githubSha.set(key, sha);
+          githubBlobText.set(sha, text);
+        }
         return { stored: true };
       }
 
@@ -2843,10 +2905,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       }
 
       async function githubDeleteTitle(title) {
-        const response = await githubFetch("/git/trees/HEAD?recursive=1");
-        if (response.status === 409) return;
-        const tree = await githubPayload(response, "GitHub repository could not be read");
-        const entries = tree && Array.isArray(tree.tree) ? tree.tree : [];
+        const entries = await githubTreeEntries();
         const prefix = title + "/";
         for (const entry of entries) {
           if (!entry || entry.type !== "blob" || !entry.path) continue;
@@ -2918,6 +2977,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             version: null,
             filename: info.filename,
             text: info.text,
+            sha: info.sha,
             handle: info.handle
           });
           if (piece.title === selectedTitle) {
@@ -2927,6 +2987,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
         $("piece_empty").hidden = pieces.length > 0;
         if (selectedTitle && !selectedPiece) await clearEditors();
+        else if (selectedPiece) await ensurePieceText(selectedPiece);
       }
 
       async function deleteFromRoot(title, filename) {
@@ -2960,10 +3021,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         for (const file of await pieceFiles()) {
           const info = pieceInfo(file.name);
           if (!info || info.title !== title) continue;
-          if (info.current) return file.text || "";
-          if (!numbered || info.version > numbered.version) numbered = { version: info.version, text: file.text || "" };
+          if (info.current) return githubFileText(file);
+          if (!numbered || info.version > numbered.version) numbered = { version: info.version, file: file };
         }
-        return numbered ? numbered.text : null;
+        return numbered ? githubFileText(numbered.file) : null;
       }
 
       async function migrateLegacyPieces() {
@@ -2978,14 +3039,14 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             groups.set(info.title, group);
           }
           if (info.current) group.current = true;
-          else group.numbered.push({ version: info.version, filename: file.name, text: file.text || "" });
+          else group.numbered.push({ version: info.version, filename: file.name, file: file });
         }
         let changed = false;
         for (const [title, group] of groups) {
           if (group.current || !group.numbered.length) continue;
           group.numbered.sort((a, b) => b.version - a.version);
           const latest = group.numbered[0];
-          await saveIntoRoot(title, currentFilename(title), latest.text);
+          await saveIntoRoot(title, currentFilename(title), await githubFileText(latest.file));
           await deleteFromRoot(title, latest.filename);
           changed = true;
         }
@@ -3003,6 +3064,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             version: null,
             filename: currentFilename(info.title),
             text: file.text || "",
+            sha: file.sha,
             handle: { stored: true }
           });
         }
@@ -3030,24 +3092,37 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             const existing = pieces.find((piece) => piece.title === info.title);
             if (existing) {
               if (existing === selectedPiece && dirty()) continue;
-              const changed = existing.text !== text || existing.filename !== info.filename;
+              const shaChanged = !!(info.sha && existing.sha !== info.sha);
+              const textChanged = !info.sha && existing.text !== text;
+              const changed = shaChanged || textChanged || existing.filename !== info.filename;
               existing.version = null;
               existing.filename = info.filename;
-              existing.text = text;
+              if (info.sha) {
+                existing.sha = info.sha;
+                if (shaChanged) existing.text = text;
+                else if (!existing.text && text) existing.text = text;
+              } else {
+                existing.text = text;
+              }
               existing.handle = info.handle;
               existing.button.textContent = info.filename;
-              if (changed && existing === selectedPiece) showPiece(existing, false);
+              if (changed && existing === selectedPiece) {
+                await ensurePieceText(existing);
+                showPiece(existing, false);
+              }
             } else {
               rememberPiece({
                 title: info.title,
                 version: info.version,
                 filename: info.filename,
                 text: text,
+                sha: info.sha,
                 handle: info.handle
               });
             }
           }
           if (!selectedPiece && pieces[0]) {
+            await ensurePieceText(pieces[0]);
             showPiece(pieces[0], false);
             log(pieces[0].filename);
           }
@@ -3069,7 +3144,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           await mergePiecesFromDisk();
           const existing = pieces.find((piece) => piece.title === title);
           if (existing || await pieceOnDisk(title)) {
-            const currentText = existing ? existing.text : await readStoredCurrent(title);
+            const currentText = existing ? await ensurePieceText(existing) : await readStoredCurrent(title);
             if (currentText != null) await archiveCurrentFile(title, currentText);
           }
           handle = (await writeCurrentFile(title, text)).handle;
@@ -3380,22 +3455,23 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           for (const file of await pieceFiles()) {
             const info = pieceInfo(file.name);
             if (!info || info.title !== title || !info.version) continue;
-            if (!best || info.version > best.version) best = { version: info.version, filename: file.name, text: file.text || "" };
+            if (!best || info.version > best.version) best = { version: info.version, filename: file.name, file: file };
           }
           if (!best) {
             log("Nothing to undo");
             return;
           }
-          const written = await writeCurrentFile(title, best.text);
+          const restored = await githubFileText(best.file);
+          const written = await writeCurrentFile(title, restored);
           selectedPiece.version = null;
           selectedPiece.filename = filename;
-          selectedPiece.text = best.text;
+          selectedPiece.text = restored;
           selectedPiece.handle = written.handle;
           selectedPiece.button.textContent = filename;
-          editor.value = best.text;
+          editor.value = restored;
           savedText = editor.value;
           $("status_title").textContent = title;
-          await syncFacilities(best.text);
+          await syncFacilities(restored);
           try {
             await deleteFromRoot(title, best.filename);
           } catch (error) {
@@ -6172,8 +6248,13 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           }
         }
         if (!selectedPiece && pieces[0]) {
-          showPiece(pieces[0], false);
-          log(pieces[0].filename);
+          try {
+            await ensurePieceText(pieces[0]);
+            showPiece(pieces[0], false);
+            log(pieces[0].filename);
+          } catch (error) {
+            log(error && error.message ? error.message : "Could not read " + pieces[0].filename);
+          }
         }
       }).catch(() => {
         if (selectedPiece) showPiece(selectedPiece, false);
