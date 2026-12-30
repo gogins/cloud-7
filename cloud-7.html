@@ -3503,6 +3503,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         if (active && engine) {
           try { await engine.stop(); } catch (error) { /* The performance is already finished. */ }
         }
+        await releaseScreenWakeLock();
         tick();
       }
 
@@ -3773,6 +3774,44 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return outputContext;
       }
 
+      let screenWakeLock = null;
+      let screenWakeLockWanted = false;
+
+      async function requestScreenWakeLock() {
+        screenWakeLockWanted = true;
+        if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+        if (screenWakeLock) return;
+        try {
+          const lock = await navigator.wakeLock.request("screen");
+          if (!screenWakeLockWanted) {
+            try { await lock.release(); } catch (error) { /* The lock is already released. */ }
+            return;
+          }
+          screenWakeLock = lock;
+          lock.addEventListener("release", () => {
+            if (screenWakeLock === lock) screenWakeLock = null;
+          });
+        } catch (error) {
+          screenWakeLock = null;
+        }
+      }
+
+      async function releaseScreenWakeLock() {
+        screenWakeLockWanted = false;
+        const lock = screenWakeLock;
+        screenWakeLock = null;
+        if (!lock) return;
+        try { await lock.release(); } catch (error) { /* The lock is already released. */ }
+      }
+
+      function resumeVisibleAudio() {
+        if (document.visibilityState && document.visibilityState !== "visible") return;
+        if (outputContext && outputContext.state !== "closed" && outputContext.resume) {
+          outputContext.resume().catch(() => { /* The next Play can resume the speakers. */ });
+        }
+        if (transport === "playing" || transport === "paused") requestScreenWakeLock();
+      }
+
       async function connectSpeakers(csound) {
         const context = outputContext;
         if (!context) return "missing";
@@ -3799,6 +3838,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const engine = globalThis.csound;
         transport = "stopped";
         setPlaying(false);
+        releaseScreenWakeLock();
         const saving = Promise.all([
           recording ? finishRecording(engine) : Promise.resolve(),
           saveControlState()
@@ -5225,6 +5265,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         elapsed = 0;
         transport = "playing";
         setPlaying(true);
+        requestScreenWakeLock();
         startRealtimeScore(csound, token);
         if (record && soundName) {
           recording = true;
@@ -5260,6 +5301,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         resumeStrudel();
         transport = "playing";
         setPlaying(true);
+        requestScreenWakeLock();
         log("Playing " + (selectedPiece ? selectedPiece.filename : ""));
       }
 
@@ -5279,6 +5321,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
         if (recording) await finishRecording(engine);
         if (active) await saveControlState();
+        await releaseScreenWakeLock();
         tick();
         log("Stopped");
       }
@@ -6148,6 +6191,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         buttons.play.addEventListener("click", () => {
           hideOverlays();
           openSpeakers();
+          requestScreenWakeLock();
           if (transportBusy) return;
           transportBusy = true;
           const action = transport === "playing" ? pausePerformance : transport === "paused" ? resumePerformance : startPerformance;
@@ -6155,12 +6199,14 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             log("Csound could not play");
           }).finally(() => {
             transportBusy = false;
+            if (transport === "stopped") releaseScreenWakeLock();
           });
         });
 
         buttons.record.addEventListener("click", () => {
           hideOverlays();
           openSpeakers();
+          requestScreenWakeLock();
           if (transportBusy) return;
           if (recording && transport === "playing") return;
           if (recording && transport === "paused") {
@@ -6169,6 +6215,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
               log("Csound could not play");
             }).finally(() => {
               transportBusy = false;
+              if (transport === "stopped") releaseScreenWakeLock();
             });
             return;
           }
@@ -6177,6 +6224,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             log("Csound could not play");
           }).finally(() => {
             transportBusy = false;
+            if (transport === "stopped") releaseScreenWakeLock();
           });
         });
 
@@ -6194,6 +6242,9 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             log("Could not save the soundfile");
           });
         });
+
+        document.addEventListener("visibilitychange", resumeVisibleAudio);
+        window.addEventListener("pageshow", resumeVisibleAudio);
 
         $("editor_find").addEventListener("click", findInEditor);
         $("editor_search").addEventListener("keydown", (event) => {
