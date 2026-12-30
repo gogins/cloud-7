@@ -27,11 +27,16 @@ voices in parallel block motion under the cantus as the high voice
 (centered). The section 3 harmonic tempo is the original phrase rate.
 
 The canon is played by ChebyshevMelody, Shiner, ChebyshevPoly and
-FMWaterbell. All canon voices share the same dB trim so that they sound
-equally loud; only the instruments' own matched output scales differ.
+FMWaterbell (with a chiming attack). All canon voices share the same dB trim
+so that they sound equally loud; only the instruments' own matched output
+scales differ.
+
+0dbfs = 1. The instruments keep their internal drive scale of 20000 (so the
+loudness and the distort drive are unchanged); the master output stage
+divides by 20000.
 </CsLicense>
 <CsMeta cloud7-prompt>
-Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and FMWaterbell. Keep the studio form, just intonation, pans, loudness, and 0dbfs. Make canon voices have equal loudness.
+Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon uses ChebyshevMelody, Shiner, ChebyshevPoly, and FMWaterBell with a chiming attack. Keep the studio form, just intonation, pans, loudness, and 0dbfs. Make canon voices have equal loudness.
 </CsMeta>
 <CsMeta cloud7-controls>
 folder Master
@@ -221,8 +226,9 @@ async function () {
 sr = 48000
 ksmps = 10
 nchnls = 2
-; Same full-scale convention as drone.csd so distort sees the same drive.
-0dbfs = 20000
+; Standard full-scale convention. The instruments keep their internal drive
+; scale of 20000 (same as drone.csd); MasterOutput divides by 20000.
+0dbfs = 1
 
 ; SwirlPad / ZakianFlute (canon notes) -> DroneField.
 connect "SwirlPad", "outleft",  "DroneField",   "inleft"
@@ -253,6 +259,10 @@ gk_DroneField_feedback chnexport "gk_DroneField_feedback", 3
 gk_DroneField_wet chnexport "gk_DroneField_wet", 3
 gk_DroneField_frequency_cutoff chnexport "gk_DroneField_frequency_cutoff", 3
 gk_SwirlPad_level chnexport "gk_SwirlPad_level", 3
+gk_ChebyshevMelody_level chnexport "gk_ChebyshevMelody_level", 3
+gk_Shiner_level chnexport "gk_Shiner_level", 3
+gk_ChebyshevPoly_level chnexport "gk_ChebyshevPoly_level", 3
+gk_FMWaterbell_level chnexport "gk_FMWaterbell_level", 3
 gk_ZakianFlute_midi_dynamic_range chnexport "gk_ZakianFlute_midi_dynamic_range", 3
 gk_ZakianFlute_level chnexport "gk_ZakianFlute_level", 3
 gk_ZakianFlute_pan chnexport "gk_ZakianFlute_pan", 3
@@ -399,18 +409,19 @@ instr DroneField
     outleta "outleft", aleftoutmix
     outleta "outright", arightoutmix
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "DroneField", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 instr MasterOutput
     aleft inleta "inleft"
     aright inleta "inright"
-    k_gain = ampdb(gk_MasterOutput_level)
-    prints "Master gain: %f\n", ampdb(i(gk_MasterOutput_level))
+    ; Instruments run at an internal scale of 20000; bring to 0dbfs = 1 here.
+    k_gain = ampdb(gk_MasterOutput_level) / 20000
+    prints "Master gain: %f\n", ampdb(i(gk_MasterOutput_level)) / 20000
     a_output_left = aleft * k_gain
     a_output_right = aright * k_gain
     outs a_output_left, a_output_right
-    ; fout in float; scale 0dbfs=20000 peak toward ~-6 dBFS float files.
+    ; fout in float; internal scale 20000 -> 0dbfs 1, peak toward ~-6 dBFS.
     i_amplitude_adjustment = ampdbfs(-6) / 20000
     i_filename_length strlen gS_MasterOutput_filename
     if i_filename_length > 0 then
@@ -418,7 +429,7 @@ instr MasterOutput
         fout gS_MasterOutput_filename, 18, aleft * i_amplitude_adjustment, aright * i_amplitude_adjustment
     endif
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "MasterOutput", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 ; From patches/ZakianFlute.inc -- (Lee Zakian / M. Gogins). Not used by the score now.
@@ -442,7 +453,7 @@ instr ZakianFlute, 6
     i_phase = p9
     i_overall_amps = 65.2
     ; Patch was written for 0dbfs=1 and applies i_amplitude twice; keep that
-    ; math, then scale once to this piece's 0dbfs at the output.
+    ; math, then scale once to this piece's internal scale at the output.
     i_normalization = ampdb(-i_overall_amps) / 2
     i_midi_dynamic_range = i(gk_ZakianFlute_midi_dynamic_range)
     i_midi_velocity = p5 * i_midi_dynamic_range / 127 + (63.5 - i_midi_dynamic_range / 2)
@@ -622,7 +633,7 @@ flute_end:
     outleta "outleft", a_out_left
     outleta "outright", a_out_right
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "ZakianFlute", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_Blower_grainDensity init 28
@@ -707,7 +718,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "Blower", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_ChebyshevMelody_level init 1.5
@@ -801,7 +812,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "ChebyshevMelody", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_ChebyshevPoly_level init 2.0
@@ -871,7 +882,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "ChebyshevPoly", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_FMModulatedChorus_level init 1.5
@@ -949,7 +960,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FMModulatedChorus", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_Shiner_midi_dynamic_range init 127
@@ -1000,7 +1011,7 @@ a_signal butterlp a_signal, gi_Flute_pre_reverb_lp
 a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "Shiner", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 gk_FilteredSines_level init 1.5
@@ -1085,13 +1096,14 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FilteredSines", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 ; FMWaterbell: sustained FM bell/water tone for the canon. Harmonic ratios
-; only, so the just intonation of the pitch is preserved. The FM index
-; falls from a bright strike to a soft sine-like body; a detuned twin and a
-; high shimmer partial give the watery motion.
+; only, so the just intonation of the pitch is preserved. A chiming attack:
+; a very bright FM strike (high index) plus a short harmonic strike partial,
+; both of which fall away quickly to a soft sine-like body. A detuned twin and
+; a high shimmer partial give the watery motion.
 gk_FMWaterbell_level init 2.5
 gi_FMWaterbell_attack init 0.004
 gi_FMWaterbell_release init 0.3
@@ -1114,16 +1126,21 @@ i_amplitude = ampdb(i_midi_velocity) * i_normalization
 k_gain = ampdb(gk_FMWaterbell_level)
 xtratim gi_FMWaterbell_release
 i_sustain = p3
-; Strike-to-body index envelope (falls over the first part of the note).
-kindex linseg 3.0, 0.35, 1.3, i_sustain + gi_FMWaterbell_release, 0.7
+; Strike-to-body index envelope: bright chime, then settles to the body.
+kindex linseg 5.0, 0.06, 2.6, 0.5, 1.3, i_sustain + gi_FMWaterbell_release, 0.7
 ; Slow shimmer on the detuned twin.
 kshimmer randi 0.15, 0.7, 0.5
 a1 foscili 1, i_frequency, 1, 1, kindex, gi_FMWaterbell_sine
 a2 foscili 1, i_frequency * 1.0006 + kshimmer, 1, 1, kindex * 0.9, gi_FMWaterbell_sine
 a3 foscili 1, i_frequency * 2, 1, 3, kindex * 0.4, gi_FMWaterbell_sine
 a4 poscil3 1, i_frequency * 4, gi_FMWaterbell_sine
+; Short chiming strike partials (harmonic 5 and 6), gone within about half a second.
+kstrike expseg 1, 0.5, 0.001, i_sustain + gi_FMWaterbell_release, 0.001
+astrike poscil3 1, i_frequency * 5, gi_FMWaterbell_sine
+astrike2 poscil3 1, i_frequency * 6, gi_FMWaterbell_sine
+astrikemix = (astrike * 0.7 + astrike2 * 0.3) * (kstrike - 0.001)
 kshimenv linseg 1, 1.5, 0.25, i_sustain + gi_FMWaterbell_release, 0.15
-asignal = a1 * 0.38 + a2 * 0.32 + a3 * 0.18 * kshimenv + a4 * 0.08 * kshimenv
+asignal = a1 * 0.38 + a2 * 0.32 + a3 * 0.18 * kshimenv + a4 * 0.08 * kshimenv + astrikemix * 0.2
 a_declicking linsegr 0, gi_FMWaterbell_attack, 1, i_sustain, 1, gi_FMWaterbell_release, 0
 a_signal = asignal * a_declicking * i_amplitude * k_gain * 1.4
 a_signal *= 38000
@@ -1140,7 +1157,7 @@ a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
 outleta "outleft", a_out_left
 outleta "outright", a_out_right
 
-prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", "FMWaterbell", p1, p2, p3, p4, p5, p7, active(p1)
+prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 ; Same voice as drone.csd instr 1: GEN10 harmonics, then distort(..., 0.125, f2).
@@ -1180,7 +1197,11 @@ instr SwirlPad, 1
         i_swirl_pre = 700
     endif
     asignal butterlp asignal, i_swirl_pre
+    ; The voice was tuned with distort at 0dbfs = 20000; with 0dbfs = 1 scale
+    ; the signal down so distort sees the same relative drive, then restore.
+    asignal = asignal / 20000
     asignal distort asignal, gi_Swirl_distort_drive, gi_Swirl_distort
+    asignal = asignal * 20000
     ; Unload waveshape / alias energy before the shared reverb send.
     asignal butterlp asignal, gi_Swirl_pre_reverb_lp
     asignal butterlp asignal, limit(i_frequency * 8.0, 900, gi_Swirl_pre_reverb_lp)
@@ -1188,7 +1209,7 @@ instr SwirlPad, 1
     outleta "outleft", aleft
     outleta "outright", aright
     prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", \
-           "SwirlPad", p1, p2, p3, p4, p5, p7, active(p1)
+           nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
 endin
 
 
@@ -1717,7 +1738,5 @@ i 1 519.690268 7.765487 28 65 0 0.185185
 i 1 519.690268 7.765487 62.175963 64.95 0 0.5
 i 1 522.079648 17.920354 28 70 0 0.185185
 i 1 522.079648 17.920354 64 70.2 0 0.5
-f 0 547.135572
-e
 </CsScore>
 </CsoundSynthesizer>
