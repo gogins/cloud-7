@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cloud-7 studio tests</title>
+  <style>
+    html, body { margin: 0; background: #111; color: #fdf5e6; font: 14px/1.4 Verdana, sans-serif; }
+    header { padding: 0.8rem 1rem; }
+    iframe { width: 100%; height: 70vh; border: 0; background: #000; }
+    #results { padding: 0.8rem 1rem 1.2rem; white-space: pre-wrap; }
+    .pass { color: #8bc34a; }
+    .fail { color: #e57373; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>cloud-7 studio tests</strong>
+    <span id="mode"></span>
+  </header>
+  <iframe id="studio" title="cloud-7"></iframe>
+  <div id="results">Waiting…</div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const store = params.get("store") === "github" ? "github" : "local";
+    const play = params.get("play") !== "0";
+    const results = [];
+    const mode = document.getElementById("mode");
+    const out = document.getElementById("results");
+    mode.textContent = " — " + store;
+
+    function report() {
+      const failed = results.filter((row) => !row.ok);
+      out.innerHTML = results.map((row) => {
+        return '<div class="' + (row.ok ? "pass" : "fail") + '">' + (row.ok ? "PASS" : "FAIL") + "  " + row.name + (row.detail ? " — " + row.detail : "") + "</div>";
+      }).join("");
+      document.title = failed.length ? "cloud-7 tests failed" : "cloud-7 tests passed";
+      window.cloud7TestResult = {
+        store: store,
+        ok: failed.length === 0,
+        results: results
+      };
+    }
+
+    function check(name, ok, detail) {
+      results.push({ name: name, ok: !!ok, detail: detail || "" });
+      report();
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function waitFor(test, timeout, label) {
+      const start = Date.now();
+      while (Date.now() - start < timeout) {
+        const value = test();
+        if (value) return value;
+        await sleep(100);
+      }
+      throw new Error(label || "timed out");
+    }
+
+    function seedSettings() {
+      let current = {};
+      try { current = JSON.parse(localStorage.getItem("cloud-7-settings") || "{}") || {}; } catch (error) { current = {}; }
+      const next = {
+        root: current.root || "~/Documents/cloud-7",
+        midi: current.midi || "",
+        soundfile: current.soundfile || "",
+        apiKey: current.apiKey || "",
+        githubRepo: params.get("repo") || current.githubRepo || "",
+        githubToken: params.get("token") || current.githubToken || "",
+        piecesStore: store,
+        preamble: current.preamble || ""
+      };
+      localStorage.setItem("cloud-7-settings", JSON.stringify(next));
+    }
+
+    async function run() {
+      seedSettings();
+      const frame = document.getElementById("studio");
+      frame.src = new URL("../cloud-7.html", location.href).href;
+      const studio = await waitFor(() => frame.contentWindow && frame.contentDocument && frame.contentDocument.getElementById("status_message"), 20000, "cloud-7 did not load");
+      const win = frame.contentWindow;
+      const doc = frame.contentDocument;
+      const status = () => (doc.getElementById("status_message").textContent || "");
+      const logLines = () => Array.from(doc.querySelectorAll("#log_view div")).map((row) => row.textContent || "");
+      const logText = () => logLines().join("\n");
+
+      await waitFor(() => logLines().includes("Ready"), 20000, "page did not become ready");
+      await waitFor(() => logLines().some((line) => line === "Local" || line.startsWith("GitHub")), 20000, "settings did not load");
+      await waitFor(() => doc.querySelectorAll(".piece-item").length > 0 || /Could not read|Set the GitHub/.test(logText() + status()), store === "github" ? 180000 : 30000, "piece list did not load");
+      check("page loads", !!doc.getElementById("menu_item_play"), status());
+
+      const piecesButton = doc.getElementById("menu_item_pieces");
+      piecesButton.click();
+      const timeout = store === "github" ? 180000 : 30000;
+      if (store === "github") {
+        await waitFor(() => !/^Fetching /.test(status()) && doc.querySelectorAll(".piece-item").length > 0, timeout, "GitHub pieces did not arrive");
+      } else {
+        await waitFor(() => doc.querySelectorAll(".piece-item").length > 0, timeout, "Local pieces did not arrive");
+      }
+      const items = Array.from(doc.querySelectorAll(".piece-item"));
+      check("piece list", items.length > 0, items.length + " pieces; " + status());
+
+      const preferred = items.find((item) => /^local-test\.csd$/.test(item.textContent))
+        || items.find((item) => /local-test|Sample/.test(item.textContent))
+        || items[0];
+      preferred.click();
+      await waitFor(() => (doc.getElementById("status_title").textContent || "") !== "cloud-7", 15000, "piece did not open");
+      check("open piece", (doc.getElementById("status_title").textContent || "").length > 0, doc.getElementById("status_title").textContent);
+
+      if (!doc.getElementById("editor_overlay").classList.contains("is-open")) {
+        doc.getElementById("menu_item_edit").click();
+      }
+      await waitFor(() => doc.getElementById("editor_overlay").classList.contains("is-open"), 5000, "editor did not open");
+      const editorText = win.ace && doc.getElementById("editor_text") ? (doc.querySelector("#editor_text") && true) : true;
+      check("editor opens", doc.getElementById("editor_overlay").classList.contains("is-open") && editorText, "Edit");
+
+      doc.getElementById("menu_item_settings").click();
+      await waitFor(() => doc.getElementById("settings_overlay").classList.contains("is-open"), 5000, "settings did not open");
+      check("settings store", doc.getElementById("setting_pieces_store").value === store, doc.getElementById("setting_pieces_store").value);
+
+      if (play && store === "local") {
+        doc.getElementById("menu_item_play").click();
+        try {
+          await waitFor(() => logLines().some((line) => /^Playing /.test(line) || /could not play|Compile returned|Csound could not/.test(line)) || doc.getElementById("menu_item_play").getAttribute("aria-label") === "Pause", 45000, "Play did not start");
+          const playing = logLines().some((line) => /^Playing /.test(line)) || doc.getElementById("menu_item_play").getAttribute("aria-label") === "Pause";
+          check("play", playing, logLines().slice(-6).join(" | ") || status());
+          doc.getElementById("menu_item_stop").click();
+          await waitFor(() => logLines().some((line) => line === "Stopped" || line === "End of performance"), 15000, "Stop did not finish");
+          check("stop", logLines().some((line) => line === "Stopped" || line === "End of performance"), status());
+        } catch (error) {
+          check("play", false, error.message + "; " + status());
+        }
+      } else {
+        check("play skipped", true, store === "github" ? "GitHub Play can rewrite the piece" : "play=0");
+      }
+    }
+
+    run().catch((error) => {
+      check("run", false, error && error.message ? error.message : String(error));
+    });
+  </script>
+</body>
+</html>
