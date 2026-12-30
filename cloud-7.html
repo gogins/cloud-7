@@ -109,11 +109,31 @@
       overflow: visible;
     }
 
+    #main_menu {
+      display: flex;
+      flex-direction: column;
+    }
+
     #main_menu .menu,
     #pieces_menu {
       display: flex;
       flex-wrap: nowrap;
       align-items: flex-start;
+    }
+
+    #seek_slider {
+      display: block;
+      width: calc(100% - 12px);
+      margin: 0 6px;
+      height: 1.15rem;
+      accent-color: #8bc34a;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    #seek_slider:disabled {
+      cursor: default;
+      opacity: 0.45;
     }
 
     #main_menu .menu > li,
@@ -1285,6 +1305,7 @@
         <li id="menu_item_soundfile" class="w3-btn w3-hover-text-light-green transport" role="button" tabindex="0" aria-label="Soundfile" title="Soundfile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9h2v6H3zm4-4h2v14H7zm4-2h2v18h-2zm4 3h2v12h-2zm4 2h2v8h-2z"/></svg></li>
         <li id="menu_item_controls" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="controls_popup" aria-label="Controls" title="Controls"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h2v18H5zm6 0h2v18h-2zm6 0h2v18h-2zM4 8h4v3H4zm5 5h4v3H9zm5-3h4v3h-4z"/></svg></li>
       </ul>
+      <input id="seek_slider" type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Position in the piece" title="Go to a point in the piece. Notes that began before it are not heard.">
       <ul class="menu" id="menu_view" aria-label="View">
         <li id="menu_item_score" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="score_overlay" aria-label="Score" title="Score"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 11V7.5l2.2-2.21c.8-.79.95-2.05.39-3.03A2.47 2.47 0 0 0 13.45 1c-.21 0-.45.03-.64.09C11.73 1.38 11 2.38 11 3.5v3.24L7.86 9.91a5.95 5.95 0 0 0-1.25 6.43c.77 1.9 2.45 3.21 4.39 3.55v.61c0 .26-.23.5-.5.5H9v2h1.5c1.35 0 2.5-1.11 2.5-2.5V20c2.03 0 4.16-1.92 4.16-4.75c0-2.3-1.92-4.25-4.16-4.25m0-7.5c0-.23.11-.41.32-.47c.22-.06.45.03.56.23a.5.5 0 0 1-.08.61l-.8.86zm-2 8c-.97.64-1.7 1.74-1.96 2.76l1.96.52v3.05a3.86 3.86 0 0 1-2.57-2.26c-.59-1.46-.27-3.12.83-4.24L11 9.5zm2 6.5v-5.06c1.17 0 2.18 1.1 2.18 2.31C15.18 17 13.91 18 13 18"/></svg></li>
         <li id="menu_item_strudel" class="w3-btn w3-hover-text-light-green" role="button" tabindex="0" aria-expanded="false" aria-controls="strudel_overlay" aria-label="Strudel" title="Strudel"><svg viewBox="0 0 213 213" aria-hidden="true" focusable="false"><path d="M199.905,102.467c-0,17.959 -3.695,33.45 -11.078,46.468c-7.369,13.024 -17.9,23.079 -31.586,30.173c-13.673,7.093 -29.994,10.64 -48.961,10.64c-19.964,0 -37.183,-3.874 -51.66,-11.617c-14.482,-7.749 -25.592,-18.775 -33.334,-33.103c-7.749,-14.322 -11.617,-31.407 -11.617,-51.248l17.143,-0c-0,16.95 3.187,31.503 9.561,43.666c6.373,12.15 15.485,21.48 27.346,27.989c11.874,6.509 26.061,9.766 42.561,9.766c15.485,0 28.798,-2.898 39.94,-8.687c11.154,-5.789 19.693,-14.11 25.624,-24.956c5.943,-10.858 8.918,-23.812 8.918,-38.86c-0,-20.85 -5.5,-37.202 -16.5,-49.063c-11,-11.874 -26.344,-17.811 -46.031,-17.811c-17.515,-0 -31.266,4.883 -41.251,14.649c-9.991,9.767 -14.983,23.337 -14.983,40.711c-0,15.781 4.015,28.13 12.054,37.035c8.031,8.893 19.07,13.339 33.103,13.339c12.452,0 22.186,-3.431 29.196,-10.306c7.023,-6.888 10.538,-16.333 10.538,-28.348c-0,-10.281 -2.57,-18.415 -7.711,-24.416c-5.14,-6.014 -12.413,-9.021 -21.82,-9.021c-7.813,-0 -13.93,2.178 -18.351,6.528c-4.407,4.337 -6.605,10.197 -6.605,17.579c0,1.44 0.064,2.815 0.206,4.112c4.485,-7.363 11.141,-11.051 19.97,-11.051c5.5,-0 9.875,1.561 13.133,4.678c3.27,3.103 4.909,7.324 4.909,12.67c-0,5.796 -1.966,10.506 -5.886,14.136c-3.906,3.617 -9.265,5.423 -16.063,5.423c-8.533,-0 -15.337,-2.814 -20.407,-8.456c-5.076,-5.654 -7.607,-13.114 -7.607,-22.386c-0,-11.135 3.431,-19.957 10.306,-26.472c6.888,-6.528 16.121,-9.792 27.706,-9.792c13.467,0 24.03,4.164 31.689,12.491c7.672,8.327 11.515,19.584 11.515,33.771c-0,16.057 -4.884,28.753 -14.65,38.089c-9.767,9.343 -23.195,14.008 -40.274,14.008c-12.594,-0 -23.491,-2.603 -32.692,-7.814c-9.188,-5.204 -16.243,-12.625 -21.178,-22.257c-4.921,-9.625 -7.376,-21.023 -7.376,-34.182c0,-14.342 2.93,-26.64 8.79,-36.907c5.873,-10.281 14.271,-18.203 25.187,-23.774c10.93,-5.584 23.928,-8.379 38.989,-8.379c16.359,0 30.469,3.258 42.33,9.767c11.874,6.515 20.985,15.819 27.346,27.911c6.374,12.08 9.561,26.518 9.561,43.307Zm-86.408,-6.939c-7.235,-0 -11.867,4.491 -13.904,13.467c2.756,3.033 6.528,4.549 11.308,4.549c7.659,0 11.489,-3.11 11.489,-9.329c-0,-2.757 -0.797,-4.89 -2.39,-6.4c-1.581,-1.523 -3.746,-2.287 -6.503,-2.287Z"/></svg></li>
@@ -2446,6 +2467,8 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         showPiecePrompt(csMetaMap(piece.text || "")["cloud7-prompt"] || "");
         $("status_title").textContent = piece.title;
         if (reveal) openEditor();
+        seekSeconds = 0;
+        setSeekDuration(piece.text || "");
         syncFacilities(piece.text || "").catch(() => log("Piece facilities could not be loaded"));
       }
 
@@ -3491,6 +3514,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const engine = globalThis.csound;
         const active = transport !== "stopped";
         transport = "stopped";
+        performanceArmed = false;
         resetPixelSampler();
         setPlaying(false);
         elapsed = 0;
@@ -3503,6 +3527,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         if (active && engine) {
           try { await engine.stop(); } catch (error) { /* The performance is already finished. */ }
         }
+        seekSeconds = 0;
+        seekDragging = false;
+        seekHolding = false;
+        showSeek(0);
         await releaseScreenWakeLock();
         tick();
       }
@@ -3584,10 +3612,18 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       let recordFile = "";
       let recordSave = null;
       let ignorePerformanceEnd = 0;
+      let performanceArmed = false;
+      let performanceEndWait = null;
       let elapsed = 0;
       let transport = "stopped";
       let transportBusy = false;
       let performanceToken = 0;
+      let seekSeconds = 0;
+      let seekDuration = 0;
+      let seekDragging = false;
+      let seekHolding = false;
+      let seekUsesScoreTime = true;
+      let seekOffset = 0;
       let clockBusy = false;
       let outputContext = null;
       let speakerGain = null;
@@ -3663,6 +3699,73 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         paintMeter(meterRightEl, "R", levelDb(meterAnalyserRight));
       }
 
+      function performanceDuration(csd) {
+        const score = csScoreBody(csd);
+        const hold = scoreHoldSeconds(score);
+        if (hold > 0 && hold < 86400) return hold;
+        const end = scoreNoteEnd(score);
+        if (!(end > 0)) return 0;
+        return end + Math.max(maxReleaseSeconds(csd) + reverbTailSeconds(csd), 2);
+      }
+
+      function showSeek(seconds) {
+        const slider = $("seek_slider");
+        if (!slider) return;
+        const time = Math.max(0, Number(seconds) || 0);
+        slider.disabled = !(seekDuration > 0);
+        slider.max = seekDuration > 0 ? String(seekDuration) : "1";
+        if (!seekDragging && !seekHolding) slider.value = String(seekDuration > 0 ? Math.min(time, seekDuration) : 0);
+        slider.setAttribute("aria-valuetext", formatTime(time * 1000));
+      }
+
+      function setSeekDuration(csd) {
+        seekDuration = performanceDuration(csd || "");
+        showSeek(seekSeconds);
+      }
+
+      function playedSeconds(scoreTime) {
+        const time = Number(scoreTime);
+        if (!Number.isFinite(time)) return seekSeconds;
+        return seekUsesScoreTime ? time : time + seekOffset;
+      }
+
+      function scoreAfterOffset(score, offset) {
+        const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+        let previous = null;
+        const lines = [];
+        for (const raw of String(score || "").split("\n")) {
+          const trimmed = raw.replace(/;.*$/, "").replace(/\/\/.*$/, "").trim();
+          if (/^f\s*0\s+/i.test(trimmed)) {
+            const hold = Number(trimmed.replace(/^f\s*0\s+/i, "").split(/\s+/)[0]);
+            if (hold > 0) {
+              lines.push("f 0 " + Math.max(0.001, hold - offset));
+              continue;
+            }
+          }
+          if (!trimmed || (trimmed[0] !== "i" && trimmed[0] !== "I")) {
+            lines.push(raw);
+            continue;
+          }
+          const rest = /^i[\d.]/i.test(trimmed) ? trimmed.slice(1).trim() : trimmed.replace(/^i\s+/i, "");
+          const tokens = rest ? rest.split(/\s+/) : [];
+          if (previous) {
+            for (let i = 0; i < tokens.length; i++) {
+              if (tokens[i] === "." && previous[i] != null) tokens[i] = previous[i];
+            }
+          }
+          if (tokens.length < 3 || !tokens.every((token) => number.test(token))) {
+            lines.push(raw);
+            continue;
+          }
+          previous = tokens.slice();
+          const start = Number(tokens[1]);
+          if (start < offset) continue;
+          tokens[1] = String(start - offset);
+          lines.push("i " + tokens.join(" "));
+        }
+        return lines.join("\n");
+      }
+
       function tick() {
         updateMeters();
         if (transport !== "stopped" && globalThis.csound) {
@@ -3671,16 +3774,29 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           globalThis.csound.getScoreTime().then((seconds) => {
             clockBusy = false;
             if (transport === "stopped") return;
-            const time = Number(seconds);
+            if (seekDragging || seekHolding) {
+              statusTime.textContent = formatTime(seekSeconds * 1000);
+              showSeek(seekSeconds);
+              return;
+            }
+            const time = playedSeconds(seconds);
+            seekSeconds = time;
             statusTime.textContent = formatTime(time * 1000);
             if (Number.isFinite(time)) rollTime = time;
+            showSeek(time);
           }).catch(() => {
             clockBusy = false;
             statusTime.textContent = formatTime(shownMs());
           });
           return;
         }
+        if (seekDragging || seekHolding) {
+          statusTime.textContent = formatTime(seekSeconds * 1000);
+          showSeek(seekSeconds);
+          return;
+        }
         statusTime.textContent = formatTime(shownMs());
+        showSeek(seekSeconds);
       }
 
       function setPlaying(next) {
@@ -3832,12 +3948,39 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return context.state;
       }
 
+      function finishPerformanceEndWait() {
+        if (!performanceEndWait) return;
+        const done = performanceEndWait;
+        performanceEndWait = null;
+        done();
+      }
+
+      function waitForPerformanceEnd(ms) {
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            if (performanceEndWait === finish) performanceEndWait = null;
+            resolve();
+          }, ms);
+          function finish() {
+            clearTimeout(timer);
+            resolve();
+          }
+          performanceEndWait = finish;
+        });
+      }
+
       function onPerformanceEnded() {
-        if (ignorePerformanceEnd || transport === "stopped") return;
+        finishPerformanceEndWait();
+        if (ignorePerformanceEnd || !performanceArmed || transport === "stopped") return;
+        performanceArmed = false;
         haltRealtimeScore();
         const engine = globalThis.csound;
         transport = "stopped";
         setPlaying(false);
+        seekSeconds = 0;
+        seekDragging = false;
+        seekHolding = false;
+        showSeek(0);
         releaseScreenWakeLock();
         const saving = Promise.all([
           recording ? finishRecording(engine) : Promise.resolve(),
@@ -5205,14 +5348,16 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return next;
       }
 
-      async function startPerformance(record) {
+      async function startPerformance(record, fromSeconds) {
         if (!selectedPiece) {
           log("No piece");
           return;
         }
+        const requestedOffset = fromSeconds == null ? seekSeconds : Math.max(0, Number(fromSeconds) || 0);
         haltRealtimeScore();
         resetPixelSampler();
         const token = ++performanceToken;
+        performanceArmed = false;
         clearLog();
         haltStrudel();
         const prepared = await preparePerformanceScore(editor.value);
@@ -5241,12 +5386,25 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             if (nodeRequire) soundName = nodeRequire("path").resolve(process.cwd(), soundName);
           } catch (error) { /* Keep the relative soundfile name. */ }
         }
-        const csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate, soundName, native);
+        let csd = pieceForSpeakers(prepared, outputContext && outputContext.sampleRate, soundName, native);
+        setSeekDuration(csd);
+        const offset = seekDuration > 0 ? Math.max(0, Math.min(requestedOffset, Math.max(0, seekDuration - 0.05))) : Math.max(0, requestedOffset);
+        seekSeconds = offset;
+        seekOffset = offset;
+        if (offset > 0 && typeof csound.setScoreOffsetSeconds !== "function") {
+          csd = csdDoc.setSection(csd, "CsScore", scoreAfterOffset(csScoreBody(csd), offset));
+          seekUsesScoreTime = false;
+        } else {
+          seekUsesScoreTime = true;
+        }
         const compiled = await csound.compileCSD(csd);
         if (token !== performanceToken) return;
         if (compiled !== 0) {
           log("Compile returned " + compiled);
           return;
+        }
+        if (offset > 0 && typeof csound.setScoreOffsetSeconds === "function") {
+          await csound.setScoreOffsetSeconds(offset);
         }
         const started = await csound.start();
         if (token !== performanceToken) {
@@ -5264,6 +5422,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
         elapsed = 0;
         transport = "playing";
+        performanceArmed = true;
         setPlaying(true);
         requestScreenWakeLock();
         startRealtimeScore(csound, token);
@@ -5311,6 +5470,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         const active = transport !== "stopped";
         const engine = globalThis.csound;
         transport = "stopped";
+        performanceArmed = false;
         resetPixelSampler();
         setPlaying(false);
         elapsed = 0;
@@ -5321,9 +5481,38 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
         if (recording) await finishRecording(engine);
         if (active) await saveControlState();
+        seekSeconds = 0;
+        seekDragging = false;
+        seekHolding = false;
+        showSeek(0);
         await releaseScreenWakeLock();
         tick();
         log("Stopped");
+      }
+
+      async function seekPerformance(seconds) {
+        const duration = seekDuration;
+        const next = duration > 0 ? Math.max(0, Math.min(Number(seconds) || 0, Math.max(0, duration - 0.05))) : Math.max(0, Number(seconds) || 0);
+        seekHolding = true;
+        seekSeconds = next;
+        showSeek(next);
+        $("seek_slider").value = String(next);
+        statusTime.textContent = formatTime(next * 1000);
+        try {
+          if (transport === "playing" || transport === "paused") {
+            while (transportBusy) await new Promise((resolve) => setTimeout(resolve, 40));
+            transportBusy = true;
+            try {
+              await startPerformance(recording, next);
+            } finally {
+              transportBusy = false;
+            }
+            return;
+          }
+          if (next > 0) log("Play will start from " + formatTime(next * 1000));
+        } finally {
+          seekHolding = false;
+        }
       }
 
       const micMarkup = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm-1 1.93V20H9v2h6v-2h-2v-3.07A7 7 0 0 0 19 11h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93z"/></svg>';
@@ -6243,6 +6432,21 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           });
         });
 
+        $("seek_slider").addEventListener("input", () => {
+          seekDragging = true;
+          seekSeconds = Number($("seek_slider").value) || 0;
+          statusTime.textContent = formatTime(seekSeconds * 1000);
+          $("seek_slider").setAttribute("aria-valuetext", formatTime(seekSeconds * 1000));
+        });
+        $("seek_slider").addEventListener("change", () => {
+          seekHolding = true;
+          seekDragging = false;
+          seekSeconds = Number($("seek_slider").value) || 0;
+          seekPerformance(seekSeconds).catch(() => {
+            log("Could not seek");
+          });
+        });
+
         document.addEventListener("visibilitychange", resumeVisibleAudio);
         window.addEventListener("pageshow", resumeVisibleAudio);
 
@@ -6360,10 +6564,13 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
       async function replaceCsound() {
         const previous = globalThis.csound;
+        performanceArmed = false;
         ignorePerformanceEnd++;
         try {
           if (previous) {
+            const ended = waitForPerformanceEnd(400);
             try { await previous.stop(); } catch (error) { /* The previous performance is already finished. */ }
+            await ended;
           }
           if (recording) await finishRecording(previous);
           if (previous) {

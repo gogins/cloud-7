@@ -92,6 +92,10 @@
       await waitFor(() => logLines().some((line) => line === "Local" || line.startsWith("GitHub")), 20000, "settings did not load");
       await waitFor(() => doc.querySelectorAll(".piece-item").length > 0 || /Could not read|Set the GitHub/.test(logText() + status()), store === "github" ? 180000 : 30000, "piece list did not load");
       check("page loads", !!doc.getElementById("menu_item_play"), status());
+      const seek = doc.getElementById("seek_slider");
+      const compose = doc.getElementById("menu_compose");
+      const view = doc.getElementById("menu_view");
+      check("seek slider", !!(seek && compose && view && compose.nextElementSibling === seek && seek.nextElementSibling === view), seek ? "between the menu bars" : "missing");
 
       const piecesButton = doc.getElementById("menu_item_pieces");
       piecesButton.click();
@@ -129,15 +133,26 @@
 
       if (play && store === "local") {
         doc.getElementById("menu_item_play").click();
+        let playing = false;
         try {
           await waitFor(() => logLines().some((line) => /^Playing /.test(line) || /could not play|Compile returned|Csound could not/.test(line)) || doc.getElementById("menu_item_play").getAttribute("aria-label") === "Pause", 45000, "Play did not start");
-          const playing = logLines().some((line) => /^Playing /.test(line)) || doc.getElementById("menu_item_play").getAttribute("aria-label") === "Pause";
+          playing = logLines().some((line) => /^Playing /.test(line)) || doc.getElementById("menu_item_play").getAttribute("aria-label") === "Pause";
           check("play", playing, logLines().slice(-6).join(" | ") || status());
+          await sleep(800);
+          const slider = doc.getElementById("seek_slider");
+          const beforeSeek = Number(slider.value) || 0;
+          const target = Math.min(Number(slider.max) || 0, Math.max(beforeSeek + 2, 4));
+          slider.value = String(target);
+          slider.dispatchEvent(new Event("input", { bubbles: true }));
+          slider.dispatchEvent(new Event("change", { bubbles: true }));
+          await waitFor(() => logLines().some((line) => /^Playing /.test(line)) && (Number(slider.value) || 0) >= target - 0.4, 45000, "Seek did not restart from the slider");
+          const afterSeek = Number(slider.value) || 0;
+          check("seek", afterSeek >= target - 0.4, "from " + beforeSeek.toFixed(1) + " to " + afterSeek.toFixed(1) + ", target " + target.toFixed(1));
           doc.getElementById("menu_item_stop").click();
           await waitFor(() => logLines().some((line) => line === "Stopped" || line === "End of performance"), 15000, "Stop did not finish");
           check("stop", logLines().some((line) => line === "Stopped" || line === "End of performance"), status());
         } catch (error) {
-          check("play", false, error.message + "; " + status());
+          check(playing ? "seek" : "play", false, error.message + "; " + status());
         }
       } else {
         check("play skipped", true, store === "github" ? "GitHub Play can rewrite the piece" : "play=0");
