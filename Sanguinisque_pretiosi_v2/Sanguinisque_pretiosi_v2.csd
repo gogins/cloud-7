@@ -54,11 +54,11 @@ gk_Shiner_level -50 50 2
 folder ChebyshevPoly
 gk_ChebyshevPoly_level -50 50 2
 folder FMWaterBell
-gk_FMWaterBell_level -50 50 5
+gk_FMWaterBell_level -50 50 10.653165
 gi_FMWaterBell_attack 0 0.1 0.002
 gi_FMWaterBell_release 0 0.1 0.01
 gi_FMWaterBell_sustain 0 20 20
-gk_FMWaterBell_index 0 15 0.5
+gk_FMWaterBell_index 0 15 1.636649
 gk_FMWaterBell_crossfade 0 1 0.5
 gk_FMWaterBell_vibrato_depth 0 10 0.05
 gk_FMWaterBell_vibrato_rate 0 10 6
