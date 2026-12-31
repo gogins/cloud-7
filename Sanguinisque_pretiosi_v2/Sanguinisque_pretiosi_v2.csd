@@ -40,8 +40,8 @@ Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon
 folder Master
 gk_MasterOutput_level -50 50 -9
 folder Reverb
-gk_DroneField_feedback 0 1 0.9
-gk_DroneField_wet 0 1 0.8
+gk_DroneField_feedback 0 1 0.769873
+gk_DroneField_wet 0 1 0.565668
 gk_DroneField_frequency_cutoff 0 20000 4800
 folder SwirlPad
 gk_SwirlPad_level -50 50 27.5
