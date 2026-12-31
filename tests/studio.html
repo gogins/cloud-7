@@ -92,6 +92,15 @@
       await waitFor(() => logLines().some((line) => line === "Local" || line.startsWith("GitHub")), 20000, "settings did not load");
       await waitFor(() => doc.querySelectorAll(".piece-item").length > 0 || /Could not read|Set the GitHub/.test(logText() + status()), store === "github" ? 180000 : 30000, "piece list did not load");
       check("page loads", !!doc.getElementById("menu_item_play"), status());
+      const shaderButton = doc.getElementById("menu_item_shader");
+      const viewMenu = doc.getElementById("menu_view");
+      check("shader button", !!(shaderButton && viewMenu && viewMenu.contains(shaderButton)), shaderButton ? "lower menu" : "missing");
+      const shaderCanvas = doc.getElementById("shader_canvas");
+      const shaderWasOn = !!(shaderCanvas && shaderCanvas.classList.contains("is-open"));
+      if (shaderButton) shaderButton.click();
+      const shaderToggled = !!(shaderCanvas && shaderCanvas.classList.contains("is-open") !== shaderWasOn);
+      if (shaderButton) shaderButton.click();
+      check("shader toggle", shaderToggled && !!(shaderCanvas && shaderCanvas.classList.contains("is-open") === shaderWasOn), shaderWasOn ? "hid and showed the canvas" : "showed and hid the canvas");
       const seek = doc.getElementById("seek_slider");
       const compose = doc.getElementById("menu_compose");
       const view = doc.getElementById("menu_view");
@@ -137,6 +146,9 @@
       const resizeHandle = controlsPopup.querySelector(".controls-resize");
       const widthBefore = controlsPopup.offsetWidth;
       check("controls resize handle", !!(resizeHandle && win.getComputedStyle(resizeHandle).cursor === "ew-resize"), resizeHandle ? "left edge" : "missing");
+      const controlButtons = Array.from(controlsPopup.querySelectorAll(".dg .cr.function .property-name")).map((button) => (button.textContent || "").trim());
+      check("controls save restore", controlButtons[0] === "Save" && controlButtons[1] === "Restore", controlButtons.slice(0, 4).join(", ") || "missing");
+      check("controls shader moved", !controlButtons.includes("Shader") && !Array.from(controlsPopup.querySelectorAll(".property-name")).some((node) => (node.textContent || "").trim() === "Shader"), "Shader is on the lower menu");
       if (resizeHandle) {
         const startX = resizeHandle.getBoundingClientRect().left + 4;
         resizeHandle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: startX, pointerId: 1 }));
@@ -148,6 +160,64 @@
         check("controls stretch", false, "no handle");
       }
       doc.getElementById("menu_item_controls").click();
+
+      const controlPiece = items.find((item) => /^Sanguinisque_pretiosi_v2\.csd$/.test(item.textContent))
+        || items.find((item) => /^trichord_space\.csd$/.test(item.textContent))
+        || items.find((item) => /^parametric-lindenmayer\.csd$/.test(item.textContent));
+      if (controlPiece) {
+        controlPiece.click();
+        await waitFor(() => {
+          const text = win.ace && doc.getElementById("editor_text") ? (win.ace.edit("editor_text").getValue() || "") : "";
+          return /<CsMeta\s+cloud7-controls/.test(text);
+        }, store === "github" ? 30000 : 15000, "control piece did not load");
+        doc.getElementById("menu_item_controls").click();
+        await waitFor(() => !doc.getElementById("controls_popup").hidden && doc.getElementById("controls_popup").querySelector("input[type=number], input[type=text]"), 5000, "control sliders did not appear");
+        const savedPieceText = win.ace.edit("editor_text").getValue();
+        const numberInput = Array.from(doc.getElementById("controls_popup").querySelectorAll("input")).find((input) => input.type === "number" || (input.type === "text" && /^-?\d/.test(input.value)));
+        if (numberInput) {
+          const original = numberInput.value;
+          const nextValue = String(Number(original) + 0.25);
+          const folders = Array.from(doc.getElementById("controls_popup").querySelectorAll("li.folder"));
+          for (const folder of folders) {
+            const list = folder.querySelector("ul");
+            const title = folder.querySelector(".title");
+            if (list && title && list.classList.contains("closed")) title.click();
+          }
+          const openBefore = folders.filter((folder) => {
+            const list = folder.querySelector("ul");
+            return list && !list.classList.contains("closed");
+          }).length;
+          numberInput.value = nextValue;
+          numberInput.dispatchEvent(new Event("input", { bubbles: true }));
+          numberInput.dispatchEvent(new Event("change", { bubbles: true }));
+          await sleep(50);
+          check("controls change", numberInput.value !== original, original + " -> " + numberInput.value);
+          const restoreButton = Array.from(doc.getElementById("controls_popup").querySelectorAll(".dg .cr.function")).find((button) => ((button.querySelector(".property-name") || {}).textContent || "").trim() === "Restore");
+          win.ace.edit("editor_text").setValue(savedPieceText.replace("</CsoundSynthesizer>", "; restore-test\n</CsoundSynthesizer>"), -1);
+          if (restoreButton) restoreButton.click();
+          await waitFor(() => {
+            const again = Array.from(doc.getElementById("controls_popup").querySelectorAll("input")).find((input) => input.type === "number" || (input.type === "text" && /^-?\d/.test(input.value)));
+            return again && again.value === original && win.ace.edit("editor_text").getValue() === savedPieceText;
+          }, 5000, "Restore did not put the saved piece back");
+          const restored = Array.from(doc.getElementById("controls_popup").querySelectorAll("input")).find((input) => input.type === "number" || (input.type === "text" && /^-?\d/.test(input.value)));
+          check("controls restore", restored && restored.value === original, original + " -> " + nextValue + " -> " + (restored ? restored.value : "missing"));
+          check("controls restore piece", win.ace.edit("editor_text").getValue() === savedPieceText, win.ace.edit("editor_text").getValue() === savedPieceText ? "saved .csd" : "piece text changed");
+          const popupAfter = doc.getElementById("controls_popup");
+          const openAfter = Array.from(popupAfter.querySelectorAll("li.folder")).filter((folder) => {
+            const list = folder.querySelector("ul");
+            return list && !list.classList.contains("closed");
+          }).length;
+          const rootClosed = !!(popupAfter.querySelector(".dg.main > ul") && popupAfter.querySelector(".dg.main > ul").classList.contains("closed"));
+          check("controls restore stays open", !popupAfter.hidden && !rootClosed && openAfter === openBefore, openBefore + " folders open, popup " + (popupAfter.hidden ? "hidden" : "shown"));
+        } else {
+          check("controls restore", false, "no numeric control");
+        }
+        doc.getElementById("menu_item_controls").click();
+        preferred.click();
+        await waitFor(() => (doc.getElementById("status_title").textContent || "") === (preferred.textContent || "").replace(/\.csd$/, ""), 15000, "local-test did not reopen");
+      } else {
+        check("controls restore skipped", true, "no piece with cloud7-controls");
+      }
 
       if (play && store === "local") {
         doc.getElementById("menu_item_play").click();

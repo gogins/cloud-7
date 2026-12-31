@@ -156,7 +156,7 @@ The menu is two rows, and both rows stay visible.
 | **Stop** | Ends the performance and releases the screen wake lock |
 | **MIDI** | Opens `<title>.mid` with the MIDI helper |
 | **Soundfile** | Opens `<title>.wav` with the soundfile helper |
-| **Controls** | Opens the dat.gui popup at the right of the first row. Drag the left edge to make the popup wider so long channel names stay readable |
+| **Controls** | Opens the dat.gui popup at the right of the first row. Drag the left edge to make the popup wider so long channel names stay readable. **Save** writes the current control values and the current piece `.csd`. **Restore** puts back the last saved piece `.csd` and its control values |
 
 | Item | What it does |
 | --- | --- |
@@ -164,6 +164,7 @@ The menu is two rows, and both rows stay visible.
 | **Strudel** | Opens the Strudel editor |
 | **Log** | Opens the runtime messages. Play clears the log, then Csound's messages accumulate there |
 | **Full screen** | Shows the display full screen |
+| **Shader** | Shows or hides the shader canvas |
 | **Settings** | Opens the settings sidebar |
 | **Help** | Opens this document |
 | **About** | Opens this document |
@@ -172,7 +173,7 @@ Opening one of Prompt, Edit, Score, Strudel, Log, About, Help, Pieces, or Settin
 
 ## Overlays
 
-The shader canvas sits behind the other overlays and does not take focus. Until a piece supplies its own shader, the canvas shows a moving green field so the overlay is visible. The **Shader** checkbox in Controls shows or hides it.
+The shader canvas sits behind the other overlays and does not take focus. Until a piece supplies its own shader, the canvas shows a moving green field so the overlay is visible. The **Shader** button on the lower menu shows or hides it.
 
 **Pieces** is the list of current files, with no title of its own. While GitHub is being read, that list names the repository, and then the piece being opened. **Settings** holds **Pieces store**, the MIDI helper, the soundfile helper, the API key, the GitHub repository, the GitHub token, **Prompt preamble**, and **Apply**. The API key and the GitHub token stay in IndexedDB on that device. Prompt preamble edits `cloud-7-preamble.md`.
 
@@ -185,7 +186,7 @@ These `<CsMeta cloud7-...>` elements are read from the current file:
 | Element | Role |
 | --- | --- |
 | `cloud7-shader`, `cloud7-vertex` | Fragment and vertex sources for the shader canvas |
-| `cloud7-controls` | Rows for the Controls popup |
+| `cloud7-controls` | Rows for the Controls popup. Save writes the current values into these rows and saves the piece. Restore puts back the last saved `.csd`. Opening the piece restores the saved values |
 | `cloud7-strudel` | The Strudel pattern. Play does not add a finite performance hold |
 | `cloud7-score` | Code that generates the score. Play, Record, and MIDI write that score into `CsScore`, replacing its previous contents, and save the piece. Unless the piece is also a Strudel piece, performance then continues past the last notes and reverb tail |
 | `cloud7-score-realtime` | JavaScript that writes score events to the performing `csound` object during Play. It does not generate or replace `CsScore`. Play keeps Csound running so the performance can continue indefinitely |
