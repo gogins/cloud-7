@@ -82,7 +82,7 @@ The piece list shows only the chosen store. Switching stores reloads the list. I
 
 ### Local store
 
-**Local** keeps each piece in the cloud-7 root, beside `cloud-7.html`. The current file is `<title>/<title>.csd`.
+**Local** keeps each piece in the cloud-7 root, beside `cloud-7.html`. The current file is `<title>/<title>.csd`. Directories `deps`, `pieces`, and `attic` are not listed as pieces.
 
 1. Set **Pieces store** to **Local**.
 2. Click **Apply**.

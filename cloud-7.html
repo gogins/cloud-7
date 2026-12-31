@@ -1796,7 +1796,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         }
       }
 
-      const LOCAL_SKIP_DIRS = { deps: true, pieces: true };
+      const LOCAL_SKIP_DIRS = { deps: true, pieces: true, attic: true };
 
       function usesNwLocal() {
         return runningInNwjs() && !!cloud7PageDir();
@@ -2889,6 +2889,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
             if (!entry || entry.type !== "blob" || !entry.path) continue;
             const parts = String(entry.path).split("/");
             if (parts.length !== 2 || !/\.csd$/i.test(parts[1])) continue;
+            if (parts[0] === "attic" || parts[0] === "deps" || parts[0] === "pieces") continue;
             const sha = String(entry.sha);
             githubSha.set(parts[0] + "/" + parts[1], sha);
             files.push({

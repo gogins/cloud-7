@@ -38,11 +38,11 @@ Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon
 </CsMeta>
 <CsMeta cloud7-controls>
 folder Master
-gk_MasterOutput_level -50 50 -9
+gk_MasterOutput_level -50 50 -4.776342
 folder Reverb
 gk_DroneField_feedback 0 1 0.9
 gk_DroneField_wet 0 1 0.8
-gk_DroneField_frequency_cutoff 0 20000 4800
+gk_DroneField_frequency_cutoff 0 20000 6643.856921
 folder SwirlPad
 gk_SwirlPad_level -50 50 27.5
 folder ChebyshevMelody

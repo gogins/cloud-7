@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 PAGE_DIR = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = 8765
-SKIP_DIRS = {"deps", "pieces"}
+SKIP_DIRS = {"deps", "pieces", "attic"}
 
 
 def resolve_root(raw=None):
