@@ -38,11 +38,11 @@ Pange Lingua in just E Phrygian. Sections 1 and 3 use SwirlPad; the middle canon
 </CsMeta>
 <CsMeta cloud7-controls>
 folder Master
-gk_MasterOutput_level -50 50 -4.776342
+gk_MasterOutput_level -50 50 -9
 folder Reverb
-gk_DroneField_feedback 0 1 0.9
-gk_DroneField_wet 0 1 0.8
-gk_DroneField_frequency_cutoff 0 20000 6643.856921
+gk_DroneField_feedback 0 1 0.769873
+gk_DroneField_wet 0 1 0.565668
+gk_DroneField_frequency_cutoff 0 20000 4800
 folder SwirlPad
 gk_SwirlPad_level -50 50 27.5
 folder ChebyshevMelody
@@ -52,14 +52,14 @@ gk_Shiner_level -50 50 2
 folder ChebyshevPoly
 gk_ChebyshevPoly_level -50 50 2
 folder FMWaterBell
-gk_FMWaterBell_level -50 50 9.284647
-gi_FMWaterBell_attack 0 0.1 0.002
-gi_FMWaterBell_release 0 0.1 0.010352
-gi_FMWaterBell_sustain 0 20 20
-gk_FMWaterBell_index 0 15 0.540469
-gk_FMWaterBell_crossfade 0 1 0.677212
-gk_FMWaterBell_vibrato_depth 0 10 0.05
-gk_FMWaterBell_vibrato_rate 0 10 6
+gk_FMWaterBell_level -50 50 13.043992
+gi_FMWaterBell_attack 0 0.1 0.006216
+gi_FMWaterBell_release 0 0.1 0.018175
+gi_FMWaterBell_sustain 0 20 10.738519
+gk_FMWaterBell_index 0 15 0.392938
+gk_FMWaterBell_crossfade 0 1 0.867822
+gk_FMWaterBell_vibrato_depth 0 10 0.046157
+gk_FMWaterBell_vibrato_rate 0 10 0.333892
 </CsMeta>
 <CsMeta cloud7-score>
 async function () {
@@ -1750,7 +1750,7 @@ i 1 519.690268 7.765487 28 65 0 0.185185
 i 1 519.690268 7.765487 62.175963 64.95 0 0.5
 i 1 522.079648 17.920354 28 70 0 0.185185
 i 1 522.079648 17.920354 64 70.2 0 0.5
-f 0 547.135572
+f 0 545.000002
 e
 </CsScore>
 </CsoundSynthesizer>
