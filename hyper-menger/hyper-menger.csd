@@ -165,7 +165,7 @@ function() {
 folder Master
 gk_MasterOutput_level -50 50 0
 gk_Iterations 3 12 8 1
-gk_Note_count 200 4000 1200 1
+gk_Note_count 200 4000 200 1
 gk_Duration_factor 0 20 4.56429
 gk_Angle_xw -180 180 -17.111517
 gk_Angle_yw -180 180 -13.601463
