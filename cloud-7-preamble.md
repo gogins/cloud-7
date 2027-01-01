@@ -2,6 +2,14 @@
 
 These instructions apply when you are asked to create or revise a cloud-7 composition.
 
+Treat the compositional prompt as a cumulative, chronologically ordered specification of the composition. All compositional instructions remain operative unless explicitly modified or superseded by subsequent instructions.
+
+When new instructions are appended, interpret them in the context of the entire accumulated prompt and the current realization of the composition. Modify or extend the existing composition to satisfy the complete specification, preserving previously realized musical properties, structural relationships, and generative procedures except where changes are required by the new instructions.
+
+Prefer incremental modification to wholesale regeneration. Do not silently disregard, reinterpret, or weaken earlier instructions. Where instructions conflict, give precedence to the most recent applicable instruction.
+
+Preserve the complete accumulated compositional prompt verbatim alongside each successive realization, as an integral part of the composition itself.
+
 ## What you may touch
 
 - Create and change files only in the cloud-7 directory, and only .csd files.
@@ -32,4 +40,26 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
 
 - Use only methods that exist. 
 - Prefer explicitly named methods over overloads.
+
+## Porting Csound instrument definitions
+
+The following apply when you are prompted to port a .csd file or Csound instrument definition for use in a cloud-7 composition.
+
+- In general, follow the pattern of the .inc files in gogins/csound-ac/patches; this is more fully described in gogins/csound-ac/patches/modular_csound.pdf.
+
+- An instrument will have a string name in camel case.
+
+- Use the p-field convention and log message convention defined above. Translate my standard p-fields units to the units used within the ported instrument definition.
+
+- Use the signal flow graph opcodes for receiving audio input and sending audio output. Change all other audio output opcodes to use outleta.
+
+- Analyze the Csound code for aliasing, clicks, and other artifacts, and remove them if that is possible without breaking the sound of the code.
+
+- Audio output should be -6 dBFS for MIDI velocity 80 (p-field 5).
+
+- If the code uses p-fields with semantics beyond my standard, analyze the meaning of those fields and translate them to global variables written just above insdef, with the variable prefixed by rate and instrument name, e.g. gkInsName_channel. Variables are linked with control channels and may be read or set by dat.gui controls in cloud-7 pieces.
+
+- Similarly, move function tables out of the score and create them as global variables just above insdef.
+
+- Use audio rate envelopes and modulators wherever possible.
 
