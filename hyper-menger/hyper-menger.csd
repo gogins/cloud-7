@@ -167,10 +167,10 @@ gk_MasterOutput_level -50 50 0
 gk_Iterations 3 12 8 1
 gk_Note_count 200 4000 1200 1
 gk_Duration_factor 0 20 4.56429
-gk_Angle_xw -180 180 -180
-gk_Angle_yw -180 180 -180
-gk_Angle_zw -180 180 -180
-gk_Angle_xy -180 180 -180
+gk_Angle_xw -180 180 -17.111517
+gk_Angle_yw -180 180 -13.601463
+gk_Angle_zw -180 180 -20.621572
+gk_Angle_xy -180 180 95.210238
 gk_Modulation_level 1 4 2 1
 gk_Progression_offset 1 3 2 1
 folder Reverbsc
