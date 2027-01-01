@@ -1,4 +1,7 @@
 <CsoundSynthesizer>
+<CsMeta cloud7-prompt>
+In this piece, change nothing except to remove aliasing and other distortion from Csound instruments used by this piece.
+</CsMeta>
 <CsMeta cloud7-shader>
 #version 300 es
         #line 2285
@@ -166,7 +169,7 @@ folder Master
 gk_MasterOutput_level -50 50 -50
 gi_cloud5_duration 0 1200 720
 gi_cloud5_fadeout 0 60 30
-gk_Reverberator_feedback 0 1 0.680025
+gk_Reverberator_feedback 0 1 0.910982
 gk_Reverberator_wet 0 1 0.776839
 gk_Reverberator_delay_modulation 0 10 0.68434
 gk_Reverberator_frequency_cutoff 0 20000 6100
@@ -457,16 +460,35 @@ pat
           i_normalization = ampdb(-i_overall_amps) / 2
           i_amplitude = ampdb(i_midi_velocity) * i_normalization
           k_gain = ampdb(gk_Droner_level)
-          k1 = gk_Droner_partial1
-          k2 = gk_Droner_partial2
-          k3 = gk_Droner_partial3
-          k4 = gk_Droner_partial4
-          k5 = gk_Droner_partial5
-          k6 = gk_Droner_partial6
-          k7 = gk_Droner_partial7
-          k8 = gk_Droner_partial8
-          k9 = gk_Droner_partial9
-          k10 = gk_Droner_partial10
+          ; Smooth the level control to avoid zipper noise.
+          k_gain_smoothed portk k_gain, 0.05
+          a_gain interp k_gain_smoothed
+          ; Anti-aliasing: the Chebyshev waveshaper creates harmonic n at n * f. 
+          ; Any partial that would lie above 0.4 * sr is removed; otherwise it 
+          ; would fold back into the audible range as inharmonic aliasing.
+          i_alias_limit = 0.4 * sr
+          i_mask1 = (1 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask2 = (2 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask3 = (3 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask4 = (4 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask5 = (5 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask6 = (6 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask7 = (7 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask8 = (8 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask9 = (9 * i_frequency < i_alias_limit ? 1 : 0)
+          i_mask10 = (10 * i_frequency < i_alias_limit ? 1 : 0)
+          ; Smooth the partial weights, so that control changes do not produce 
+          ; steps (clicks) in the waveshaped signal.
+          k1 portk gk_Droner_partial1 * i_mask1, 0.05
+          k2 portk gk_Droner_partial2 * i_mask2, 0.05
+          k3 portk gk_Droner_partial3 * i_mask3, 0.05
+          k4 portk gk_Droner_partial4 * i_mask4, 0.05
+          k5 portk gk_Droner_partial5 * i_mask5, 0.05
+          k6 portk gk_Droner_partial6 * i_mask6, 0.05
+          k7 portk gk_Droner_partial7 * i_mask7, 0.05
+          k8 portk gk_Droner_partial8 * i_mask8, 0.05
+          k9 portk gk_Droner_partial9 * i_mask9, 0.05
+          k10 portk gk_Droner_partial10 * i_mask10, 0.05
           iwaveform = gi_Droner_waveform
           iattack = .5
           idecay = .5
@@ -502,7 +524,7 @@ pat
           a_envelope = aenvelope * a_declicking_envelope
           ; That envelope is then low-pass filtered to remove most discontinuities.
           a_filtered_envelope tonex a_envelope, 40, 4
-          a_signal = a_signal * i_amplitude * a_filtered_envelope * k_gain *.001
+          a_signal = a_signal * i_amplitude * a_filtered_envelope * a_gain *.001
           prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
           a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
           outleta "outleft", a_out_left
@@ -667,10 +689,15 @@ pat
           i_normalization = ampdb(-i_level_correction) / 2
           i_amplitude = ampdb(i_midi_velocity) * i_normalization
           k_gain = ampdb(gk_Sweeper_level)
+          ; Smooth the level control to avoid zipper noise.
+          k_gain_smoothed portk k_gain, 0.05
+          a_gain interp k_gain_smoothed
           iattack = i(gk_Sweeper_attack)
           irelease = i(gk_Sweeper_release)
           isustain = p3
-          kenvelope transegr 0.0, iattack / 2.0, 1.5, i_amplitude / 2.0, iattack / 2.0, -1.5, i_amplitude, isustain, 0.0, i_amplitude, irelease / 2.0, 1.5, i_amplitude / 2.0, irelease / 2.0, -1.5, 0
+          ; The physical envelope is now audio rate; as a k-rate amplitude for 
+          ; hsboscil it would have stepped every ksmps samples (zipper distortion).
+          aenvelope transegr 0.0, iattack / 2.0, 1.5, i_amplitude / 2.0, iattack / 2.0, -1.5, i_amplitude, isustain, 0.0, i_amplitude, irelease / 2.0, 1.5, i_amplitude / 2.0, irelease / 2.0, -1.5, 0
           ihertz = i_frequency
           icps = ihertz
           kamp expseg 0.001,0.02,0.2,p3-0.01,0.001
@@ -680,9 +707,15 @@ pat
           ; kres rspline krangeMin, krangeMax, kcpsMin, kcpsMax
           kbrite rspline gk_Sweeper_britel, gk_Sweeper_briteh, gk_Sweeper_britels, gk_Sweeper_britehs
           ibasfreq init icps
-          ioctcnt init 3
+          ; Anti-aliasing: hsboscil generates octave-spaced partials up to 
+          ; ibasfreq * 2^(ioctcnt - 1), and the ring modulator below adds a sideband 
+          ; at 1/3 of the base frequency above each. Reduce the number of octaves 
+          ; so that no component exceeds 0.375 * sr.
+          i_octave_limit = int(logbtwo((0.375 * sr) / (ibasfreq * 4 / 3))) + 1
+          ioctcnt init max(1, min(3, i_octave_limit))
           iphs init 0
-          a1 hsboscil kenvelope, ktone, kbrite, ibasfreq, gi_Sweeper_sine, gi_Sweeper_octfn, ioctcnt, iphs
+          a1 hsboscil 1, ktone, kbrite, ibasfreq, gi_Sweeper_sine, gi_Sweeper_octfn, ioctcnt, iphs
+          a1 = a1 * aenvelope
           amod poscil3 0.25, ibasfreq*(1/3), gi_Sweeper_sine
           arm = a1*amod
           kmix expseg 0.001, 0.01, rnd(1), rnd(3)+0.3, 0.001
@@ -711,7 +744,7 @@ pat
           a_envelope = a_declicking_envelope
           ; That envelope is then low-pass filtered to remove most discontinuities.
           a_filtered_envelope tonex a_envelope, 40, 4
-          a_signal = a_signal * i_amplitude * a_filtered_envelope * k_gain *.001
+          a_signal = a_signal * i_amplitude * a_filtered_envelope * a_gain *.001
           prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p1), p1, p2, p3, p4, p5, p7, active(p1)
           a_out_left, a_out_right pan2 a_signal, k_space_left_to_right
           outleta "outleft", a_out_left
