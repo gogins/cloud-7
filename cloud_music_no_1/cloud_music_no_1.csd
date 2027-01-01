@@ -153,7 +153,7 @@ row
 </CsMeta>
 <CsMeta cloud7-controls>
 folder Master
-gk_overlap 0 20 4.262228
+gk_overlap 0 20 8.250271
 gk_MasterOutput_level -50 50 -10.207256
 gi_Composition_density 0 127 96.847711
 gi_Composition_tempo 2 480 293.305704
