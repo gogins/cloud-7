@@ -169,7 +169,7 @@ folder Master
 gk_MasterOutput_level -50 50 -50
 gi_cloud5_duration 0 1200 720
 gi_cloud5_fadeout 0 60 30
-gk_Reverberator_feedback 0 1 0.680025
+gk_Reverberator_feedback 0 1 0.910982
 gk_Reverberator_wet 0 1 0.776839
 gk_Reverberator_delay_modulation 0 10 0.68434
 gk_Reverberator_frequency_cutoff 0 20000 6100
