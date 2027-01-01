@@ -226,7 +226,7 @@ async function runBrowser(store, creds) {
             preamble: ""
           })) + ")");
         }
-        return await runPage(cdp, url, store === "github" ? 200000 : 90000);
+        return await runPage(cdp, url, store === "github" ? 200000 : 120000);
       } finally {
         ws.close();
       }

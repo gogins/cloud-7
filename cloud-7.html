@@ -3409,6 +3409,24 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         return reply;
       }
 
+      async function savePromptIntoPiece(prompt) {
+        if (!selectedPiece) return false;
+        const next = upsertCsMeta(pieceTextWithControls(), "prompt", prompt);
+        try {
+          if (!storeReady()) return false;
+          selectedPiece.handle = await saveIntoRoot(selectedPiece.title, selectedPiece.filename, next);
+          selectedPiece.text = next;
+          editor.value = next;
+          savedText = next;
+          log("Saved prompt in " + selectedPiece.filename);
+          return true;
+        } catch (error) {
+          if (error && error.name === "AbortError") return false;
+          log(error && error.message && error.message !== "unavailable" ? error.message : "Could not save the prompt in " + selectedPiece.filename);
+          return false;
+        }
+      }
+
       async function applyPrompt() {
         if (promptBusy) return;
         if (!selectedPiece) {
@@ -3434,8 +3452,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
           return;
         }
         setPromptBusy(true);
-        log("Waiting for response...");
         try {
+          const saved = await savePromptIntoPiece(prompt);
+          if (!saved) return;
+          log("Waiting for response...");
           const reply = await requestPiece(key, selectedPiece.title, prompt, editor.value);
           const csd = extractCsd(reply);
           if (!csd) {

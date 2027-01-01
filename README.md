@@ -138,7 +138,7 @@ The piece list shows the current files in the chosen store. Opening **Pieces**, 
 
 **Play** becomes **Pause** and resumes from there. **Stop** ends the performance, and the next **Play** starts from the beginning. The slider between the two menu bars shows the play position and can be moved to seek. Notes that began before the seek point are not heard. **Play** asks the phone to keep the screen on, and **Stop** releases that request. When the page becomes visible again, cloud-7 resumes the audio context. iPhone Safari still needs the screen to stay on; a wake lock is the page asking the phone not to sleep. When the piece has a `<CsMeta cloud7-score>` generator, Play, Record, and MIDI write the generated notes into `<CsScore>`, replacing whatever was there, and save the `.csd`. That saved score gets an `f 0` statement that keeps Csound running past the last notes, their releases, and the reverb tail, so the file can then be played with standalone Csound. Pieces do not need to compute that hold themselves. Live scores from a piece element are written into the performed `CsScore`. Strudel pieces, and pieces without a `<CsMeta cloud7-score>` element, keep their own duration, which may be indefinite. In the browser, Csound plays through Web Audio. In NW.js with `csound.node`, Csound plays through the native audio device, and the log says **Csound.node**. **Record** writes `<title>.wav`. **MIDI** and **Soundfile** open those files with the helpers in Settings.
 
-**Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in IndexedDB. **Send** archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
+**Prompt** sends the preamble, the prompt, and the current piece to Claude. The API key is an Anthropic key and stays in IndexedDB. **Send** first writes the prompt into `<CsMeta cloud7-prompt>` of the current `.csd` and saves that file, so the prompt can be recovered if the reply is not received. It then archives the current file, replaces it with the reply, and opens the editor. **Undo** puts the newest numbered file back. The prompt editor wraps lines. Both the prompt and the piece editor have a **Speech** button that dictates into that editor.
 
 **Help** and **About** show this document.
 
@@ -191,7 +191,7 @@ These `<CsMeta cloud7-...>` elements are read from the current file:
 | `cloud7-score` | Code that generates the score. Play, Record, and MIDI write that score into `CsScore`, replacing its previous contents, and save the piece. Unless the piece is also a Strudel piece, performance then continues past the last notes and reverb tail |
 | `cloud7-score-realtime` | JavaScript that writes score events to the performing `csound` object during Play. It does not generate or replace `CsScore`. Play keeps Csound running so the performance can continue indefinitely |
 | `cloud7-element` | A custom element and its script, for a piece with its own graphics. A live score from that element is written into the performed `CsScore` |
-| `cloud7-prompt` | The prompt stored with the piece |
+| `cloud7-prompt` | The prompt stored with the piece. **Send** writes it before the request goes out |
 | `cloud7-sample` | Reads the shader image and turns it into notes |
 | `cloud7-before`, `cloud7-after` | Hooks around Play |
 

@@ -176,7 +176,7 @@
         const numberInput = Array.from(doc.getElementById("controls_popup").querySelectorAll("input")).find((input) => input.type === "number" || (input.type === "text" && /^-?\d/.test(input.value)));
         if (numberInput) {
           const original = numberInput.value;
-          const nextValue = String(Number(original) + 0.25);
+          const nextValue = String(Number(original) + (String(original).includes(".") ? 0.25 : 1));
           const folders = Array.from(doc.getElementById("controls_popup").querySelectorAll("li.folder"));
           for (const folder of folders) {
             const list = folder.querySelector("ul");
@@ -217,6 +217,73 @@
         await waitFor(() => (doc.getElementById("status_title").textContent || "") === (preferred.textContent || "").replace(/\.csd$/, ""), 15000, "local-test did not reopen");
       } else {
         check("controls restore skipped", true, "no piece with cloud7-controls");
+      }
+
+      if (store === "local") {
+        const promptPiece = items.find((item) => /^local-test\.csd$/.test(item.textContent)) || preferred;
+        const promptText = "Recover this prompt if the reply is missing.";
+        let releaseFetch = null;
+        const heldFetch = new Promise((resolve) => { releaseFetch = resolve; });
+        const originalFetch = win.fetch.bind(win);
+        let originalPiece = "";
+        let originalKey = "";
+        win.fetch = function (url, options) {
+          if (String(url).indexOf("https://api.anthropic.com/v1/messages") === 0) {
+            return heldFetch.then(() => new Response(JSON.stringify({ error: { message: "held" } }), { status: 599, headers: { "content-type": "application/json" } }));
+          }
+          return originalFetch(url, options);
+        };
+        try {
+          doc.getElementById("menu_item_settings").click();
+          await waitFor(() => doc.getElementById("settings_overlay").classList.contains("is-open"), 5000, "settings did not reopen");
+          originalKey = doc.getElementById("setting_api_key").value;
+          doc.getElementById("setting_api_key").value = "sk-ant-test-prompt-save";
+          const localLogsBefore = logLines().filter((line) => line === "Local").length;
+          doc.getElementById("settings_apply").click();
+          await waitFor(() => logLines().filter((line) => line === "Local").length > localLogsBefore, 10000, "settings did not apply");
+          const openedPromptPiece = Array.from(doc.querySelectorAll(".piece-item")).find((item) => /^local-test\.csd$/.test(item.textContent)) || promptPiece;
+          openedPromptPiece.click();
+          await waitFor(() => (doc.getElementById("status_title").textContent || "") === "local-test", 15000, "prompt piece did not open");
+          await waitFor(() => {
+            const text = win.ace && doc.getElementById("editor_text") ? (win.ace.edit("editor_text").getValue() || "") : "";
+            return /<CsoundSynthesizer|<CsInstruments/i.test(text);
+          }, 10000, "prompt piece text did not load");
+          originalPiece = win.ace.edit("editor_text").getValue();
+          doc.getElementById("menu_item_prompt").click();
+          await waitFor(() => doc.getElementById("prompt_overlay").classList.contains("is-open"), 5000, "prompt did not open");
+          win.ace.edit("prompt_text").setValue(promptText, -1);
+          doc.getElementById("prompt_send").click();
+          await waitFor(() => /Saved prompt in /.test(logText()), 15000, "prompt was not saved before the request");
+          const saved = await originalFetch(new URL("../local-test/local-test.csd", location.href).href, { cache: "no-store" }).then((response) => response.text());
+          check("prompt saved before reply", saved.indexOf("<CsMeta cloud7-prompt>") >= 0 && saved.indexOf(promptText) >= 0, /Saved prompt in /.test(logText()) ? "local-test.csd" : "save log missing");
+          check("prompt request still waiting", doc.getElementById("prompt_send").disabled && /Waiting for response/.test(logText()), logLines().slice(-4).join(" | "));
+        } catch (error) {
+          check("prompt saved before reply", false, error && error.message ? error.message : String(error));
+        } finally {
+          if (releaseFetch) releaseFetch();
+          await waitFor(() => !doc.getElementById("prompt_send").disabled, 10000, "prompt send did not finish").catch(() => {});
+          win.fetch = originalFetch;
+          if (originalPiece) {
+            await originalFetch("/api/pieces/file", {
+              method: "PUT",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ title: "local-test", filename: "local-test.csd", text: originalPiece })
+            });
+          }
+          doc.getElementById("menu_item_settings").click();
+          await waitFor(() => doc.getElementById("settings_overlay").classList.contains("is-open"), 5000, "settings did not reopen for restore").catch(() => {});
+          doc.getElementById("setting_api_key").value = originalKey;
+          const restoreLogsBefore = logLines().filter((line) => line === "Local").length;
+          doc.getElementById("settings_apply").click();
+          await waitFor(() => logLines().filter((line) => line === "Local").length > restoreLogsBefore, 10000, "settings key was not restored").catch(() => {});
+          const restoredPiece = Array.from(doc.querySelectorAll(".piece-item")).find((item) => /^local-test\.csd$/.test(item.textContent));
+          if (restoredPiece) {
+            restoredPiece.click();
+            await waitFor(() => (doc.getElementById("status_title").textContent || "") === "local-test", 15000, "local-test did not reopen after prompt save").catch(() => {});
+          }
+        }
+      } else {
+        check("prompt saved before reply skipped", true, "GitHub store");
       }
 
       if (play && store === "local") {
