@@ -166,8 +166,8 @@ folder Master
 gk_MasterOutput_level -50 50 0
 gk_Iterations 3 12 7 1
 gk_Note_count 200 4000 1200 1
-gk_Duration_factor 0 20 2.4
-gk_Angle_xw -180 180 -180
+gk_Duration_factor 0 20 6.904327
+gk_Angle_xw -180 180 -38.171846
 gk_Angle_yw -180 180 -129.433272
 gk_Angle_zw -180 180 180
 gk_Angle_xy -180 180 90
