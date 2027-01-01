@@ -155,7 +155,7 @@ row
 folder Master
 gk_overlap 0 20 8.250271
 gk_MasterOutput_level -50 50 -10.207256
-gi_Composition_density 0 127 96.847711
+gi_Composition_density 0 127 102.405023
 gi_Composition_tempo 2 480 293.305704
 gk_ReverbSC_wet 0 1 0.850097
 gk_ReverbSC_feedback 0 1 0.944907
