@@ -1,8 +1,7 @@
-const CACHE = "cloud-7-deps-v3";
+const CACHE = "cloud-7-deps-v4";
 const PRECACHE = [
   "https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.min.js",
-  "https://unpkg.com/@strudel/repl@1.4.0",
-  "https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js"
+  "https://unpkg.com/@strudel/repl@1.4.0"
 ];
 
 function kept(url) {

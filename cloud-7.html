@@ -1636,7 +1636,10 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
         setOpen(panel, true);
         mark(buttons[name], true, true);
         if (!already) focusOverlay(name, focusSelector);
-        if (name === "score") requestAnimationFrame(() => rollScene ? resizeRoll() : drawPianoRoll());
+        if (name === "score") requestAnimationFrame(() => {
+          if (rollScene) resizeRoll();
+          drawPianoRoll();
+        });
         if (!already && (name === "editor" || name === "prompt")) {
           const ed = name === "editor" ? pieceEditor : promptEditor;
           requestAnimationFrame(() => {
@@ -6908,7 +6911,7 @@ prints "%-24s i %9.4f t %9.4f d %9.4f k %9.4f v %9.4f p %9.4f #%3d\n", nstrstr(p
       async function embedBrowserCsound() {
         const context = outputContext;
         if (!context) return null;
-        const module = await import("https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js");
+        const module = await import("./deps/csound.js");
         const Csound = module.Csound || module.default;
         const csound = await Csound({ audioContext: context, autoConnect: true });
         csound.on("message", (message) => log(message));
