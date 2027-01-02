@@ -164,14 +164,14 @@ function() {
 <CsMeta cloud7-controls>
 folder Master
 gk_MasterOutput_level -50 50 -13.36814
-gk_Iterations 1 5 3 1
+gk_Iterations 1 5 4 1
 gk_Duration_factor 0 20 0.01
 gk_Angle_xw -180 180 -164.83537
 gk_Angle_yw -180 180 7.158409
 gk_Angle_zw -180 180 -148.45501
 gk_Angle_xy -180 180 87.012664
 gk_Modulation_level 1 5 2 1
-gk_Progression_offset 1 3 1 1
+gk_Progression_offset 1 3 2 1
 folder Reverbsc
 gk_Reverbsc_level -50 50 0
 gk_Reverbsc_feedback 0 0.99 0.95
